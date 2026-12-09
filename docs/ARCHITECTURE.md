@@ -185,7 +185,7 @@ Expo Router with one area per role. The root navigator (`src/navigation/RootNavi
 
 **Each role has its own URL prefix** (`/muallim`, `/parent`, `/student`) instead of a pathless `(muallim)` group. With pathless groups, `(muallim)/index`, `(parent)/index` and `(student)/index` would all be `/`, and screens such as `(parent)/homework` and `(student)/homework` would share `/homework`, so URLs and deep links would be ambiguous. Only `(auth)` stays pathless (`/login`). `change-password.tsx` sits outside `(auth)` because `(auth)` is only mounted for signed-out users, while changing a password needs a signed-in one (MU-007).
 
-MU-003 built the areas with placeholder homes and the guard driven by a session that is always signed out. MU-005 supplies the real session; MU-009 adds each role's tab layout. Target tree:
+MU-003 built the areas with placeholder homes and the guard driven by a session that is always signed out. MU-005 supplies the real session; MU-051 (covering MU-009) added each role's tab layout from `expo-router/js-tabs` (labels only, no icon set yet), with later stories' tabs as placeholders. The parent and student Profile is reached from a header button. Target tree:
 
 ```
 src/app/

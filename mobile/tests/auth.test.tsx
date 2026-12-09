@@ -8,6 +8,7 @@ import {
   fillAndSubmit,
   invalidCredentials,
   mockApi,
+  openAccount,
   openApp,
   sessionEnded,
   tokenExpired,
@@ -251,6 +252,7 @@ describe('signing out', () => {
     await openApp();
     await fillAndSubmit(`${role}.one`, 'correct horse battery');
     await screen.findByTestId(`${role}-home`);
+    await openAccount(role);
     return calls;
   }
 

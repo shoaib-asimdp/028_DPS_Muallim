@@ -3,7 +3,16 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, validateChangePassword } from '@/auth';
 
-import { API, fillAndSubmit, mockApi, openApp, tokens, user, type Reply } from './appHarness';
+import {
+  API,
+  fillAndSubmit,
+  mockApi,
+  openAccount,
+  openApp,
+  tokens,
+  user,
+  type Reply,
+} from './appHarness';
 import { mockSecureStore } from './secureStoreMock';
 
 const NEW = 'my own new passphrase';
@@ -184,9 +193,10 @@ describe('forced change after signing in with a temporary password', () => {
 });
 
 describe('voluntary change from the home screen', () => {
-  it('opens from the home and can be cancelled', async () => {
+  it('opens from More and can be cancelled', async () => {
     await signInWith('muallim', false);
     await screen.findByTestId('muallim-home');
+    await openAccount('muallim');
 
     await userEvent.setup().press(screen.getByRole('button', { name: 'Change password' }));
     expect(await screen.findByTestId('change-password-screen')).toBeOnTheScreen();
@@ -195,17 +205,18 @@ describe('voluntary change from the home screen', () => {
     ).toBeOnTheScreen();
 
     await userEvent.setup().press(screen.getByRole('button', { name: 'Cancel' }));
-    expect(await screen.findByTestId('muallim-home')).toBeOnTheScreen();
+    expect(await screen.findByTestId('muallim-more')).toBeOnTheScreen();
   });
 
-  it('returns to the home after a successful change', async () => {
+  it('returns to More after a successful change', async () => {
     await signInWith('muallim', false, { 'POST /auth/change-password': changed('muallim') });
     await screen.findByTestId('muallim-home');
+    await openAccount('muallim');
     await userEvent.setup().press(screen.getByRole('button', { name: 'Change password' }));
     await screen.findByTestId('change-password-screen');
 
     await fillChange('temporary password', NEW);
 
-    expect(await screen.findByTestId('muallim-home')).toBeOnTheScreen();
+    expect(await screen.findByTestId('muallim-more')).toBeOnTheScreen();
   });
 });

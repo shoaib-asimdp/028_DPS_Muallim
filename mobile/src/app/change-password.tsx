@@ -33,6 +33,15 @@ export default function ChangePasswordScreen() {
   const newRef = useRef<TextInputInstance>(null);
   const confirmRef = useRef<TextInputInstance>(null);
 
+  /** Back to where the user came from; after a forced change, on to their home. */
+  function leave() {
+    if (!forced && router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  }
+
   async function submit() {
     if (submitting) {
       return;
@@ -47,7 +56,7 @@ export default function ChangePasswordScreen() {
     setSubmitting(true);
     try {
       await changePassword(checked.values.currentPassword, checked.values.newPassword);
-      router.replace('/');
+      leave();
     } catch (error) {
       if (isApiError(error) && error.status === 422) {
         const mapped: ChangePasswordErrors = {};
@@ -148,7 +157,7 @@ export default function ChangePasswordScreen() {
           title={t('auth.changePassword.cancel')}
           variant="ghost"
           disabled={submitting}
-          onPress={() => router.replace('/')}
+          onPress={leave}
         />
       )}
     </Screen>

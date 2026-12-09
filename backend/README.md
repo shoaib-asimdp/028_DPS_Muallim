@@ -82,6 +82,29 @@ docker compose run --rm api python -m app.cli create-muallim
 - Errors use `401 UNAUTHENTICATED`, or `401 TOKEN_EXPIRED` for an expired access token, with `WWW-Authenticate: Bearer`.
 - Set `JWT_SECRET` in `.env` (see `.env.example`). Without it, dev uses a random secret per process and logs a warning.
 
+## Account lockout (MU-008, in MU-051)
+
+Five wrong passwords in a row (at sign-in, or as the current password in change-password) lock the account for 15 minutes: `423 ACCOUNT_LOCKED` with `Retry-After`, even for the right password. Attempts during a lock are not counted and do not extend it. A successful sign-in resets the counter, and the lock expires by itself. Each lock writes an `account_locked` audit row. Unknown login IDs never lock, so they still look like any wrong password. A locked account does reveal that the login ID exists; MU-008 accepts that so a locked user is told why.
+
+## Students and subjects API (MU-051)
+
+| Endpoint | Who | Notes |
+|---|---|---|
+| `GET /api/v1/students` | everyone, scoped | Muallim: all students; parent: linked children; student: themself. `?q=` (part of the name, case ignored), `?status=current\|active\|paused\|left\|all` (Muallim default `current` hides archived; others default `all`), `?limit=1-100&offset=`. Returns `{items, total, limit, offset}`. |
+| `POST /api/v1/students` | Muallim | `{full_name, enrolled_on, muallim_notes?}`; always starts `active`. No birth date, phone, email or photo (BR8). 201. |
+| `GET /api/v1/students/{id}` | everyone, scoped | 404 when it doesn't exist or isn't yours to see (same message). |
+| `PATCH /api/v1/students/{id}` | Muallim | Only the fields sent change. Archive: `{"status": "left", "left_on": "YYYY-MM-DD"}`; going back to `active`/`paused` clears `left_on`. There is no delete. |
+| `GET /api/v1/subjects` | everyone | Active subjects in teaching order; the Muallim can add `?include_inactive=true`. |
+| `POST /api/v1/subjects` | Muallim | `{name, kind?, sort_order?}`; names are unique ignoring case (409 `CONFLICT`). |
+| `PATCH /api/v1/subjects/{id}` | Muallim | Rename, change kind, reorder (`sort_order`) or deactivate (`is_active: false`). No delete. |
+| `GET /api/v1/quran/surahs` | everyone | The 114 surahs with Arabic and English names and ayah counts (6236 in total). |
+
+- **Private notes:** `muallim_notes` (and `has_login`, timestamps) are only in the Muallim's view; parents and students get `id, full_name, enrolled_on, status, left_on`.
+- **Writes are Muallim-only:** they use `MuallimDep` (403 `FORBIDDEN` for parents and students). `tests/integration/test_permission_matrix.py` discovers every write route and checks this automatically.
+- **Scoped reads:** every route that reads a student must go through `services.students.get_accessible_student` or `list_students`.
+- **Audit:** every write adds one audit row; edits record only the changed fields, before and after. Notes are recorded as `(set)`, never their text.
+- `parent_student_links` exists (it scopes parents' reads); the routes that create links come with MU-014.
+
 ## Checks (run before every commit)
 
 ```bash
@@ -100,13 +123,13 @@ app/
   core/            config (env settings), errors (standard envelope), logging, request ID,
                    passwords (policy + bcrypt), tokens (JWT access + opaque refresh)
   db/              declarative base (naming convention), engine + session dependency
-  api/v1/          routers under /api/v1 (health, auth)
+  api/v1/          routers under /api/v1 (health, auth, students, subjects + quran)
   api/deps.py      shared dependencies: DB session, settings, current user
   schemas/         Pydantic models (APIModel forbids unknown fields)
   services/        business logic (no FastAPI imports); audit helper
-  models/          SQLAlchemy models, one migration per story (users, audit_logs from MU-004)
+  models/          SQLAlchemy models (users, audit_logs, refresh_tokens, students, parent_student_links, subjects, quran_surahs)
   cli.py           server commands: create-muallim
-alembic/           migrations: 0001 empty baseline, 0002 users + audit_logs, 0003 refresh_tokens
+alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs
 tests/unit/        pure logic
 tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 ```
