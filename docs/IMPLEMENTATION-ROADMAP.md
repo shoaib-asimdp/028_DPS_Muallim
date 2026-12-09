@@ -1,5 +1,7 @@
 # Implementation Roadmap
 
+Stories for each phase are listed in [product/RELEASE-PLAN.md](product/RELEASE-PLAN.md) and detailed in [product/USER-STORIES.md](product/USER-STORIES.md); work follows [development/DEVELOPMENT-WORKFLOW.md](development/DEVELOPMENT-WORKFLOW.md).
+
 Each phase ends with a report (files changed, decisions, tests actually run with results, risks, remaining work) and **waits for approval** before the next phase.
 
 ## Phase 0 — Planning ✅ (this phase)

@@ -82,4 +82,4 @@ Legend: **RW** read+write · **R** read · **R(own)** student's own data · **R(
 
 ## 6. Required permission tests
 
-See [TESTING-STRATEGY.md](TESTING-STRATEGY.md) §4. Every endpoint is covered by a parametrised matrix test: (endpoint × role × own/other student) → expected status.
+See [development/TESTING-STRATEGY.md](development/TESTING-STRATEGY.md) §5–7. Every endpoint is covered by a parametrised matrix test: (endpoint × role × own/other student) → expected status.

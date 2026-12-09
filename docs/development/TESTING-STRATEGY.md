@@ -1,6 +1,8 @@
 # Testing Strategy
 
-Principle: **a test result is only reported if it was actually executed**, with the command and output summary recorded in the phase report.
+Principle: **a test result is only reported if it was actually executed**, with the command and output summary recorded in the story report and phase report.
+
+Tests are traced to user stories: each story in [../product/USER-STORIES.md](../product/USER-STORIES.md) names the test IDs below that it must make pass. A story cannot be committed with failing required tests ([DEVELOPMENT-WORKFLOW.md §4](DEVELOPMENT-WORKFLOW.md#4-testing-gate)).
 
 ## 1. Tooling
 
@@ -12,6 +14,7 @@ Principle: **a test result is only reported if it was actually executed**, with 
 | Lint/type | `ruff`, `mypy` (backend, lenient start); `tsc --noEmit`, `expo lint` (mobile) | |
 | Mobile unit/component | **Jest** (`jest-expo` preset) + **React Native Testing Library** | Install with `npx expo install` to get SDK-58-compatible versions. |
 | Mobile API mocking | Mock the API client module (or MSW if needed later) | |
+| End-to-end | **Maestro** flows against an Expo development build | Used where an emulator/device is available. Otherwise a manual device checklist, reported as *manual*, never as automated. Flows live in `mobile/e2e/`. |
 | Manual / device | Expo dev build on one Android + one iOS device per phase | Checklist in each phase report. |
 | CI | GitHub Actions (once a repo exists): backend job with Postgres service; mobile job with Jest + tsc | |
 
@@ -125,7 +128,16 @@ Additional cases:
 
 Navigation tests use Expo Router's testing utilities (`expo-router/testing-library` `renderRouter`) — verify availability for SDK 58 when setting up.
 
-## 10. Definition of done per phase
+## 10. Test levels per story
+
+| Level | Scope | Required when |
+|---|---|---|
+| Unit | Pure functions, validators, components in isolation | Every story with code |
+| Integration | API + real test DB; screen + navigation + mocked API | Every story touching an endpoint or screen flow |
+| End-to-end | Real app build against a running backend | Stories marked with E2E tests, at least the critical flows: login per role, record progress, parent views child |
+| Regression | Full backend + mobile suites | Before every PR merge into `develop` and at phase completion |
+
+## 11. Definition of done per phase
 
 1. All new endpoints covered by permission matrix + isolation tests.
 2. `pytest`, `ruff`, `tsc --noEmit`, `jest`, `expo lint` executed; actual output summarised in the phase report.

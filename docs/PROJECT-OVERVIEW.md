@@ -76,4 +76,9 @@ Open questions for the product owner:
 | [API-DESIGN.md](API-DESIGN.md) | Endpoints, conventions, auth flow, error format |
 | [ROLE-PERMISSIONS.md](ROLE-PERMISSIONS.md) | Authentication & authorization rules, permission matrix |
 | [IMPLEMENTATION-ROADMAP.md](IMPLEMENTATION-ROADMAP.md) | Phase-wise plan with exit criteria |
-| [TESTING-STRATEGY.md](TESTING-STRATEGY.md) | Test layers, required test cases, tooling |
+| [development/TESTING-STRATEGY.md](development/TESTING-STRATEGY.md) | Test layers, required test cases, tooling |
+| [development/DEVELOPMENT-WORKFLOW.md](development/DEVELOPMENT-WORKFLOW.md) | Story-based workflow, branching, PRs, Definition of Done |
+| [development/COMMIT-CONVENTION.md](development/COMMIT-CONVENTION.md) | Conventional Commits with story IDs |
+| [product/USER-STORIES.md](product/USER-STORIES.md) | All user stories MU-001 – MU-050 |
+| [product/PRODUCT-BACKLOG.md](product/PRODUCT-BACKLOG.md) | Story status, priority, issue and PR links |
+| [product/RELEASE-PLAN.md](product/RELEASE-PLAN.md) | Phases as releases, story allocation |

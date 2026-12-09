@@ -1,0 +1,1098 @@
+# User Stories
+
+Traceable list of all Muallim user stories. IDs are permanent and never reused. Status lives in [PRODUCT-BACKLOG.md](PRODUCT-BACKLOG.md); phase grouping in [RELEASE-PLAN.md](RELEASE-PLAN.md).
+
+**Conventions used below**
+- Test IDs such as `A1`, `D3`, `PC2`, `N4` refer to cases in [../development/TESTING-STRATEGY.md](../development/TESTING-STRATEGY.md).
+- **Standard DoD** = the Definition of Done in [../development/DEVELOPMENT-WORKFLOW.md §9](../development/DEVELOPMENT-WORKFLOW.md#9-definition-of-done-every-story). Each story lists only its *additional* DoD items.
+- "Scoped read" = Muallim: any student; Parent: linked children only; Student: self only; otherwise **404** ([../ROLE-PERMISSIONS.md](../ROLE-PERMISSIONS.md)).
+- E2E tests are Maestro flows on a development build where an emulator/device is available; otherwise a manual device checklist, reported as manual.
+- Enabler stories (technical groundwork) name the role that ultimately benefits.
+
+## Epics
+
+| Epic | Name | Stories |
+|---|---|---|
+| E0 | Project process & documentation | MU-001 |
+| E1 | Platform foundation | MU-002, MU-003 |
+| E2 | Authentication & access | MU-004 – MU-009 |
+| E3 | Student & account management | MU-010 – MU-019 |
+| E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027 |
+| E5 | Attendance | MU-023, MU-025 |
+| E6 | Homework | MU-028, MU-029, MU-034, MU-036 |
+| E7 | Mistakes & corrections | MU-030, MU-031, MU-035, MU-037 |
+| E8 | Revision | MU-032, MU-033, MU-038 |
+| E9 | Notifications | MU-039, MU-040 |
+| E10 | Dashboards & reports | MU-041 – MU-045 |
+| E11 | Release & operations | MU-046 – MU-050 |
+
+---
+
+# Phase 0 — Planning
+
+### MU-001 — Development process and user story documentation
+**Epic:** E0 · **Phase:** 0 · **Role:** Muallim (project owner) · **Priority:** Must
+
+**Story:** As the Muallim (project owner), I want every piece of work to be traceable to a documented user story with a clear Git workflow, so that I can follow progress, review changes, and trust what is merged.
+
+**Business value:** Predictable delivery, reviewable history, no surprise changes to a public repository.
+
+**Acceptance criteria**
+1. `docs/product/USER-STORIES.md`, `PRODUCT-BACKLOG.md`, `RELEASE-PLAN.md` exist and every story has a unique `MU-###` ID with all required fields.
+2. `docs/development/DEVELOPMENT-WORKFLOW.md`, `COMMIT-CONVENTION.md`, `TESTING-STRATEGY.md` exist and describe branching, commits, testing gate and Definition of Done.
+3. `develop` branch exists on GitHub; work happens on `feature/MU-###-…` branches.
+4. Issue and PR templates exist in `.github/`.
+5. Links between docs resolve (no broken relative links).
+
+**Backend tasks:** None.
+**Mobile tasks:** None.
+**Database tasks:** None.
+**Security considerations:** Repository is public — workflow documents the secrets and personal-data checklist.
+**Unit tests:** Not applicable (documentation).
+**Integration tests:** Relative-link check across `docs/` (script run, result reported).
+**E2E tests:** Not applicable.
+**Definition of Done:** Standard DoD; PR `MU-001` open into `develop`; Phase 1 issues created on GitHub.
+
+---
+
+# Phase 1 — Foundations
+
+### MU-002 — Backend project foundation
+**Epic:** E1 · **Phase:** 1 · **Role:** Muallim (enabler) · **Priority:** Must
+
+**Story:** As the Muallim, I want a reliable, secure backend foundation, so that every later feature stores my students' records safely and consistently.
+
+**Business value:** Avoids rework; establishes error handling, configuration and testing once.
+
+**Acceptance criteria**
+1. Backend runs on Python 3.12 with dependencies declared in `backend/pyproject.toml` (FastAPI, SQLAlchemy 2, Alembic, psycopg 3, pydantic-settings, PyJWT, bcrypt; dev: pytest, httpx, ruff, mypy). python-jose and passlib are not used.
+2. `docker-compose.yml` starts PostgreSQL 16 on host port 5434 with `muallim_dev` and `muallim_test` databases.
+3. Config is read only from environment; `.env.example` documents every variable with placeholders; startup fails in `prod` if `JWT_SECRET` is missing or < 32 bytes.
+4. `GET /api/v1/health` returns `{status, db}`.
+5. Every error response uses the standard envelope with `code`, `message`, `details`, `request_id`; unhandled errors return 500 without stack traces.
+6. Alembic is configured with the naming convention; an empty baseline migration upgrades and downgrades.
+7. `pytest` runs against `muallim_test` with per-test transaction rollback.
+
+**Backend tasks:** app factory; `core/config.py`, `core/errors.py`, `core/logging.py`; request-ID middleware; `db/base.py`, `db/session.py`; Alembic init; test `conftest.py`; ruff + mypy config.
+**Mobile tasks:** None.
+**Database tasks:** Docker Compose service, init script creating the test DB, Alembic baseline.
+**Security considerations:** No secrets committed; Swagger disabled in prod; CORS restricted by config; logs exclude bodies.
+**Unit tests:** settings validation (missing/short secret in prod), error envelope builder.
+**Integration tests:** `/health` with DB up; unknown route → 404 envelope; forced exception → 500 envelope without trace (V7); migration up/down.
+**E2E tests:** Not applicable.
+**Definition of Done:** Standard DoD; `pytest`, `ruff`, `mypy` executed and green; README quick-start for the backend.
+
+### MU-003 — Mobile app foundation and design system
+**Epic:** E1 · **Phase:** 1 · **Role:** Muallim, Parent, Student (enabler) · **Priority:** Must
+
+**Story:** As any app user, I want a consistent, readable and accessible interface, so that the app is easy to use every day.
+
+**Business value:** One set of components and tokens keeps every later screen consistent and quicker to build.
+
+**Acceptance criteria**
+1. Routes moved to `mobile/src/app/`; template screens removed; app name/slug/scheme set to Muallim.
+2. Theme tokens (colors, spacing, typography, radii) from ARCHITECTURE §6 exist in `src/theme/`.
+3. Core components exist: `Screen`, `AppText`, `Button`, `TextField`, `Card`, `StatusChip`, `EmptyState`, `ErrorState`, `LoadingState`.
+4. Jest (`jest-expo`) and React Native Testing Library are installed via `npx expo install` and run.
+5. A typed API client converts the error envelope into an `ApiError`.
+6. `tsc --noEmit` and `expo lint` pass.
+
+**Backend tasks:** None.
+**Mobile tasks:** restructure, tokens, components, API client, `t()` string helper, test setup.
+**Database tasks:** None.
+**Security considerations:** Only `EXPO_PUBLIC_API_URL` in config; no secrets in the bundle.
+**Unit tests:** each core component renders its variants; `Button` loading/disabled; API client error mapping.
+**Integration tests:** Not applicable beyond component tests.
+**E2E tests:** App launches on a development build (manual check if no emulator).
+**Definition of Done:** Standard DoD; `jest`, `tsc`, `expo lint` executed and green.
+
+### MU-004 — Muallim account bootstrap
+**Epic:** E2 · **Phase:** 1 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want my single administrator account created securely during deployment, so that only I control the application.
+
+**Business value:** Guarantees one owner; no public sign-up attack surface.
+
+**Acceptance criteria**
+1. `python -m app.cli create-muallim` prompts for name, login ID and password (password not echoed, not accepted as a CLI argument).
+2. Running it a second time fails with a clear message; the database also rejects a second `muallim` user.
+3. No HTTP endpoint can create a Muallim.
+4. Password is stored as a bcrypt hash only.
+
+**Backend tasks:** `users` model; CLI command; password hashing helpers.
+**Mobile tasks:** None.
+**Database tasks:** migration for `user_role` enum, `users` table, `uq_users_login_id_lower`, `uq_users_single_muallim`, `audit_logs`.
+**Security considerations:** Password policy 10–72 bytes; hash never logged; audit row for creation.
+**Unit tests:** hash/verify; password policy validation.
+**Integration tests:** D1 (second Muallim rejected), D2 (case-insensitive login ID), CLI creates user and refuses second run.
+**E2E tests:** Not applicable.
+**Definition of Done:** Standard DoD; deployment doc explains the command.
+
+### MU-005 — User login
+**Epic:** E2 · **Phase:** 1 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As a Muallim, parent or student, I want to sign in with my login ID and password, so that I can securely see the information meant for me.
+
+**Business value:** Entry point for every role; protects student data.
+
+**Acceptance criteria**
+1. `POST /auth/login` returns access token (15 min), refresh token (30 days) and the user's role/profile.
+2. Wrong password and unknown login ID return the same 401 `INVALID_CREDENTIALS`.
+3. Inactive users cannot log in.
+4. Every protected endpoint rejects missing, malformed, expired, wrongly-signed or `alg=none` tokens with 401.
+5. `GET /auth/me` returns the current user.
+6. Mobile login screen validates input, shows server errors, stores tokens only in SecureStore.
+
+**Backend tasks:** JWT encode/decode (PyJWT, HS256); `get_current_user` dependency (checks active + token_version); login and me routes; `refresh_tokens` model.
+**Mobile tasks:** `(auth)/login.tsx`; AuthProvider; SecureStore token storage; login form with zod.
+**Database tasks:** migration for `refresh_tokens`.
+**Security considerations:** generic error messages; role read from DB not token; tokens never logged; `last_login_at` updated; audit `login`.
+**Unit tests:** token create/decode/expiry/type checks; login form validation.
+**Integration tests:** A1, A2, A4, A5, A6, A8, A11.
+**E2E tests:** Log in as each role on a device/emulator.
+**Definition of Done:** Standard DoD.
+
+### MU-006 — Session refresh and logout
+**Epic:** E2 · **Phase:** 1 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As a signed-in user, I want to stay signed in safely and be able to sign out, so that I don't have to log in repeatedly and my account is protected on a shared phone.
+
+**Business value:** Convenience without long-lived access tokens.
+
+**Acceptance criteria**
+1. `POST /auth/refresh` rotates the refresh token; the old one stops working.
+2. Reusing an already-rotated refresh token revokes all of that user's sessions.
+3. `POST /auth/logout` revokes the presented token; `?all=true` signs out everywhere.
+4. Mobile silently refreshes once on `TOKEN_EXPIRED` and retries; on failure it signs out to the login screen.
+5. Logout clears SecureStore and the query cache.
+
+**Backend tasks:** refresh rotation service, reuse detection, logout routes.
+**Mobile tasks:** refresh interceptor in API client; logout action in profile/More.
+**Database tasks:** None (table from MU-005).
+**Security considerations:** refresh tokens stored hashed (SHA-256); `token_version` bump on reuse.
+**Unit tests:** rotation logic; API client refresh-once behaviour (N6).
+**Integration tests:** A7, A9; logout then refresh → 401.
+**E2E tests:** Log in, log out, confirm protected screens are no longer reachable.
+**Definition of Done:** Standard DoD.
+
+### MU-007 — Change password and forced first-login change
+**Epic:** E2 · **Phase:** 1 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As a parent or student given a temporary password, I want to be required to set my own password on first login, so that only I know it.
+
+**Business value:** Temporary passwords set by the Muallim are not left in use.
+
+**Acceptance criteria**
+1. Users with `must_change_password` get 403 `PASSWORD_CHANGE_REQUIRED` on every endpoint except `/auth/me`, `/auth/change-password`, `/auth/logout`.
+2. `POST /auth/change-password` requires the current password, enforces policy, rejects reuse of the same password, clears the flag and bumps `token_version` (other sessions end).
+3. Mobile routes such users to `change-password` before anything else.
+
+**Backend tasks:** dependency enforcing the flag; change-password route.
+**Mobile tasks:** `(auth)/change-password.tsx`; guard in root layout.
+**Database tasks:** None.
+**Security considerations:** audit `password_change`; never echo passwords.
+**Unit tests:** password policy; guard redirect logic.
+**Integration tests:** A10; wrong current password → 401/422; other session invalidated.
+**E2E tests:** First login with temporary password → forced change → home.
+**Definition of Done:** Standard DoD.
+
+### MU-008 — Account lockout after failed logins
+**Epic:** E2 · **Phase:** 1 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As the Muallim, I want accounts to lock temporarily after repeated failed logins, so that nobody can guess a password to see a child's records.
+
+**Business value:** Protects student data without extra infrastructure.
+
+**Acceptance criteria**
+1. After 5 consecutive failed attempts the account is locked for 15 minutes (423 `ACCOUNT_LOCKED`), even with the correct password.
+2. A successful login resets the counter.
+3. The lock expires automatically.
+
+**Backend tasks:** counter/lock logic in login service.
+**Mobile tasks:** show lockout message.
+**Database tasks:** None (`failed_login_count`, `locked_until` from MU-004).
+**Security considerations:** same timing path for unknown vs known users where practical; audit lock events.
+**Unit tests:** lock/unlock time calculation.
+**Integration tests:** A3; counter reset after success; lock expiry (time frozen in test).
+**E2E tests:** Not applicable.
+**Definition of Done:** Standard DoD.
+
+### MU-009 — Role-based navigation
+**Epic:** E2 · **Phase:** 1 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As a user, I want the app to open the home screen and tabs for my role, so that I only see what is relevant to me.
+
+**Business value:** Simple experience per role; prevents confusing or unauthorized screens.
+
+**Acceptance criteria**
+1. Signed-out users see only the login flow.
+2. Muallim, parent and student each land on their own tab layout (labels per ARCHITECTURE §5) with placeholder home screens.
+3. Deep links into another role's routes redirect to the user's own home.
+4. Protected-route API verified against Expo Router SDK 58 docs before use.
+
+**Backend tasks:** None.
+**Mobile tasks:** `(muallim)`, `(parent)`, `(student)` groups and tab layouts; guard in root `_layout.tsx`.
+**Database tasks:** None.
+**Security considerations:** UX guard only — server enforcement already covered by MU-005/MU-007.
+**Unit tests:** guard selection logic per role.
+**Integration tests:** N1, N2, N3, N4 using Expo Router testing utilities.
+**E2E tests:** Log in as each role and verify tabs.
+**Definition of Done:** Standard DoD.
+
+---
+
+# Phase 2 — Students, parents and subjects
+
+### MU-010 — Create a student record
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to add a student with basic details, so that I can start recording their learning.
+
+**Business value:** Every other feature depends on student records.
+
+**Acceptance criteria**
+1. `POST /students` (Muallim only) creates a student with full name, enrolment date, optional DOB and private notes; status `active`.
+2. Validation: name 1–120 chars, DOB not in the future, enrolment date required.
+3. A student can exist without a login.
+4. Mobile "New student" form creates the student and opens their detail screen.
+5. Creation is audited.
+
+**Backend tasks:** `students` model, schemas (Muallim vs Public), service, route.
+**Mobile tasks:** `(muallim)/students/new.tsx`; form with zod.
+**Database tasks:** migration for `student_status` enum and `students` table.
+**Security considerations:** `muallim_notes` only in Muallim schema; parent/student get 403 on create.
+**Unit tests:** schema validation; form validation.
+**Integration tests:** create as Muallim → 201; as parent/student → 403; V1–V3; audit row written (V10).
+**E2E tests:** Muallim creates a student from the app.
+**Definition of Done:** Standard DoD; permission matrix harness includes this route.
+
+### MU-011 — View and search students (scoped list)
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As the Muallim, I want to see and search all my students, so that I can quickly open anyone's records.
+
+**Business value:** Fast daily navigation.
+
+**Acceptance criteria**
+1. `GET /students` returns all students for Muallim (filter by status, search by name), linked children for a parent, only self for a student.
+2. `GET /students/{id}` is a scoped read (404 outside scope).
+3. Muallim Students tab lists students with search and status filter, with loading/empty/error states.
+4. Introduces the shared `get_accessible_student` dependency used by all later student-scoped routes.
+
+**Backend tasks:** list/detail routes; `get_accessible_student`; pagination.
+**Mobile tasks:** `(muallim)/(tabs)/students.tsx`; `students/[studentId]/index.tsx` shell.
+**Database tasks:** `ix_students_status`; trigram/ILIKE search (simple ILIKE is sufficient).
+**Security considerations:** scope enforced server-side; 404 policy.
+**Unit tests:** access function per role.
+**Integration tests:** PC4, S3; parent/student detail of other student → 404 (PC2, S2 for this resource).
+**E2E tests:** Muallim searches and opens a student.
+**Definition of Done:** Standard DoD; route-discovering permission matrix test introduced.
+
+### MU-012 — Edit and archive a student
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to update a student's details or archive a student who has left, so that my list stays current without losing their history.
+
+**Business value:** Accurate records; history preserved.
+
+**Acceptance criteria**
+1. `PATCH /students/{id}` updates allowed fields; archiving requires `status=left` and `left_on`.
+2. No endpoint deletes a student; DB rejects deleting a student with records (D6).
+3. Archived students are hidden from the default list but viewable with a filter.
+4. Changes are audited with before/after values.
+
+**Backend tasks:** patch route, archive rules.
+**Mobile tasks:** `students/[studentId]/edit.tsx`; archive with confirmation.
+**Database tasks:** CHECK `status <> 'left' OR left_on IS NOT NULL`.
+**Security considerations:** Muallim only.
+**Unit tests:** archive validation.
+**Integration tests:** D6; patch as parent → 403; audit before/after.
+**E2E tests:** Edit name, archive, find via filter.
+**Definition of Done:** Standard DoD.
+
+### MU-013 — Create and manage parent accounts
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to create accounts for parents, so that they can follow their child's learning.
+
+**Business value:** Parent engagement without self-registration.
+
+**Acceptance criteria**
+1. `POST /parents` creates a parent user with name, unique login ID, optional phone/email and temporary password (`must_change_password=true`).
+2. `GET /parents`, `GET /parents/{id}`, `PATCH /parents/{id}` (name, contact, active flag) are Muallim only.
+3. Duplicate login ID → 409.
+4. Mobile: parents list, create, detail/edit screens.
+
+**Backend tasks:** parent service and routes.
+**Mobile tasks:** `(muallim)/parents/*`.
+**Database tasks:** None (users table).
+**Security considerations:** temporary password shown once to the Muallim, never stored in plain text; audit.
+**Unit tests:** login ID format validation.
+**Integration tests:** create, duplicate (409), parent/student → 403 (P2).
+**E2E tests:** Muallim creates a parent; parent logs in and is forced to change password.
+**Definition of Done:** Standard DoD.
+
+### MU-014 — Link parents to students
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to link a parent to one or more of their children, so that each parent sees only their own children.
+
+**Business value:** Core of the parent-child privacy rule.
+
+**Acceptance criteria**
+1. `POST /students/{id}/parents` links a user with role `parent` with a relationship; linking a non-parent user → 422; duplicate → 409.
+2. A child may have several parents; a parent may have several children (D4, D5).
+3. `DELETE /students/{id}/parents/{parent_id}` unlinks; access ends immediately (PC6).
+4. Mobile: `students/[studentId]/parents.tsx` to link/unlink.
+
+**Backend tasks:** link service; validation of target role.
+**Mobile tasks:** link screen with parent picker.
+**Database tasks:** migration for `guardian_relation` enum and `parent_student_links`.
+**Security considerations:** link/unlink audited; Muallim only.
+**Unit tests:** role validation.
+**Integration tests:** D4, D5, PC6; non-parent link → 422.
+**E2E tests:** Link a parent; parent sees the child.
+**Definition of Done:** Standard DoD.
+
+### MU-015 — Create a student login
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim · **Priority:** Should
+
+**Story:** As the Muallim, I want to give older students their own login, so that they can check their lessons and homework.
+
+**Business value:** Student ownership of learning.
+
+**Acceptance criteria**
+1. `POST /students/{id}/login` creates a `student` user and links it to the student record; a student can have only one login (D3).
+2. Also possible at creation time via `create_login` in MU-010's request.
+3. Temporary password with forced change.
+
+**Backend tasks:** service + route.
+**Mobile tasks:** "Create login" action on student detail.
+**Database tasks:** unique `students.user_id` (from MU-010 migration).
+**Security considerations:** audit; Muallim only.
+**Unit tests:** validation.
+**Integration tests:** D3; second login → 409; student can then read own record (S1).
+**E2E tests:** Create login, student logs in.
+**Definition of Done:** Standard DoD.
+
+### MU-016 — Reset password and deactivate accounts
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to reset a forgotten password or deactivate an account, so that I can help families and remove access when needed.
+
+**Business value:** Support without developer involvement; access control.
+
+**Acceptance criteria**
+1. `POST /users/{id}/reset-password` (parent/student users only) sets a temporary password, sets `must_change_password`, bumps `token_version`.
+2. Deactivating (`is_active=false`) blocks login and invalidates existing tokens (A8, A9).
+3. Muallim's own account cannot be reset or deactivated via these endpoints.
+
+**Backend tasks:** routes and service.
+**Mobile tasks:** actions on parent detail and student detail.
+**Database tasks:** None.
+**Security considerations:** audit; confirmation dialog in app.
+**Unit tests:** target-role guard.
+**Integration tests:** A8, A9; reset Muallim → 403/422.
+**E2E tests:** Reset a parent's password; old session is signed out.
+**Definition of Done:** Standard DoD.
+
+### MU-017 — Manage subjects
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to maintain the list of subjects I teach, so that I can categorise lessons, homework and mistakes.
+
+**Business value:** Structured, comparable progress data.
+
+**Acceptance criteria**
+1. Default subjects seeded (Noorani Qaida, Nazra, Hifz, Tajweed, Duas); 114 Qur'an surahs seeded as reference data.
+2. Muallim can add, rename, reorder and deactivate subjects (no delete); names unique case-insensitively.
+3. All roles can list active subjects.
+
+**Backend tasks:** subjects routes; surah reference lookup helper.
+**Mobile tasks:** `(muallim)/subjects.tsx`.
+**Database tasks:** migrations for `subject_kind`, `subjects`, `quran_surahs` + seed (D13).
+**Security considerations:** writes Muallim only.
+**Unit tests:** surah seed data integrity (114 rows, ayah totals 6236).
+**Integration tests:** duplicate name → 409; parent create → 403.
+**E2E tests:** Add a custom subject.
+**Definition of Done:** Standard DoD.
+
+### MU-018 — Parent sees linked children and switches child
+**Epic:** E3 · **Phase:** 2 · **Role:** Parent · **Priority:** Must
+
+**Story:** As a parent, I want to see my linked children and switch between them, so that I can follow each child's learning separately.
+
+**Business value:** Supports families with several students.
+
+**Acceptance criteria**
+1. `/auth/me` for a parent includes linked children (id, name, status).
+2. Parent home shows a child switcher when there is more than one child; selection persists across app restarts.
+3. A parent with no linked children sees a clear empty state.
+
+**Backend tasks:** extend `/auth/me`.
+**Mobile tasks:** child switcher in parent layout; persisted selection.
+**Database tasks:** None.
+**Security considerations:** selection is a UI preference; server re-checks access on every request.
+**Unit tests:** switcher component (N10).
+**Integration tests:** `/auth/me` returns only linked children.
+**E2E tests:** Parent with two children switches between them.
+**Definition of Done:** Standard DoD.
+
+### MU-019 — Student sees own profile
+**Epic:** E3 · **Phase:** 2 · **Role:** Student · **Priority:** Should
+
+**Story:** As a student, I want to see my profile, so that I know my details and can change my password or sign out.
+
+**Business value:** Basic self-service.
+
+**Acceptance criteria**
+1. `(student)/profile.tsx` shows name, enrolment date and subjects; no private notes.
+2. Links to change password and sign out.
+
+**Backend tasks:** none beyond scoped `GET /students/{id}`.
+**Mobile tasks:** profile screen.
+**Database tasks:** None.
+**Security considerations:** Public schema only (PC7/S5 for students).
+**Unit tests:** screen render states.
+**Integration tests:** S1, S5 for student detail.
+**E2E tests:** Student opens profile.
+**Definition of Done:** Standard DoD.
+
+---
+
+# Phase 3 — Learning progress and attendance
+
+### MU-020 — Record lesson progress
+**Epic:** E4 · **Phase:** 3 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to record each student's lesson (sabaq, sabqi, manzil) with the portion covered, a rating and remarks, so that I have an accurate record of their learning.
+
+**Business value:** The core official learning record.
+
+**Acceptance criteria**
+1. `POST /students/{id}/progress` stores subject, date, lesson type, portion (surah/ayah range, page range, Qaida lesson and/or text), outcome, optional rating 1–5, remarks.
+2. Portion validation: at least one portion field; ranges ordered; ayah within the surah's ayah count; pages 1–604.
+3. Scoped reads: `GET /students/{id}/progress` (filters: date range, subject, lesson type) and detail.
+4. Mobile form with surah picker, list and detail screens.
+
+**Backend tasks:** model, schemas, portion validator, routes.
+**Mobile tasks:** `students/[studentId]/progress/*`.
+**Database tasks:** migration for `lesson_type`, `lesson_outcome`, `progress_entries` + indexes + CHECKs (D7, D10, D11).
+**Security considerations:** writes Muallim only; record lookups by `id AND student_id` (PC3).
+**Unit tests:** portion validator edge cases (V4).
+**Integration tests:** D7, D11, V4, PC1–PC3, S1–S2 for progress.
+**E2E tests:** Record a sabaq and see it in the list.
+**Definition of Done:** Standard DoD.
+
+### MU-021 — Today quick entry
+**Epic:** E4 · **Phase:** 3 · **Role:** Muallim · **Priority:** Should
+
+**Story:** As the Muallim, I want one screen to record today's lessons for several students, so that daily entry takes minutes, not a screen per student.
+
+**Business value:** Makes daily use practical in class.
+
+**Acceptance criteria**
+1. `POST /progress/bulk` saves several entries in one transaction (all-or-nothing, V9-style).
+2. "Today" tab lists active students with attendance status and quick lesson entry.
+3. Validation errors identify the student/row that failed.
+
+**Backend tasks:** bulk route reusing the progress service.
+**Mobile tasks:** `(muallim)/(tabs)/today.tsx`.
+**Database tasks:** None.
+**Security considerations:** Muallim only; each row's student validated.
+**Unit tests:** row error mapping.
+**Integration tests:** bulk success; one invalid row → nothing saved.
+**E2E tests:** Record lessons for three students in one go.
+**Definition of Done:** Standard DoD.
+
+### MU-022 — Edit or void a progress entry with history
+**Epic:** E4 · **Phase:** 3 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to correct or void a wrong entry while keeping a history of the change, so that records stay accurate and trustworthy.
+
+**Business value:** Accuracy plus preserved history.
+
+**Acceptance criteria**
+1. `PATCH` edits an entry; audit stores before/after of changed fields.
+2. `POST …/void` requires a reason; voided entries stay in the DB, hidden from parents/students, visible to Muallim with `include_voided`.
+3. No delete endpoint.
+4. Muallim can view the audit history of an entry.
+
+**Backend tasks:** patch/void routes; audit helper; `GET /audit-logs`.
+**Mobile tasks:** edit and void actions with confirmation and reason.
+**Database tasks:** CHECK on void columns (D10).
+**Security considerations:** Muallim only; audit insert-only.
+**Unit tests:** audit diff builder.
+**Integration tests:** V10; voided hidden from parent (PC7) and student (S5).
+**E2E tests:** Void an entry with a reason.
+**Definition of Done:** Standard DoD.
+
+### MU-023 — Mark daily attendance
+**Epic:** E5 · **Phase:** 3 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to mark attendance for all students for a day, so that I and parents know who attended.
+
+**Business value:** Attendance accountability.
+
+**Acceptance criteria**
+1. `GET /attendance?date=` lists all active students with their status (or unmarked).
+2. `PUT /attendance?date=` bulk upserts statuses (present/absent/late/excused) idempotently; one record per student per day (D9).
+3. `GET /students/{id}/attendance` is a scoped read with summary counts.
+4. Mobile: attendance on the Today screen and per-student calendar.
+
+**Backend tasks:** model, routes, upsert service.
+**Mobile tasks:** attendance UI.
+**Database tasks:** migration for `attendance_status`, `attendance_records` + unique.
+**Security considerations:** Muallim writes only.
+**Unit tests:** summary calculation.
+**Integration tests:** D9, V9, PC/S isolation for attendance.
+**E2E tests:** Mark the class present/absent.
+**Definition of Done:** Standard DoD.
+
+### MU-024 — Parent views child's learning progress
+**Epic:** E4 · **Phase:** 3 · **Role:** Parent · **Priority:** Must
+
+**Story:** As a parent, I want to see my child's recorded lessons and ratings, so that I can support their learning at home.
+
+**Business value:** Parent engagement, the main reason parents use the app.
+
+**Acceptance criteria**
+1. Parent Progress tab lists entries for the selected child, newest first, filterable by subject.
+2. Voided entries and private fields never shown.
+
+**Backend tasks:** none beyond scoped progress reads.
+**Mobile tasks:** `(parent)/(tabs)/progress.tsx`.
+**Database tasks:** None.
+**Security considerations:** scoped reads; Public schema.
+**Unit tests:** list states (N8).
+**Integration tests:** PC1, PC2, PC7 for progress.
+**E2E tests:** Parent views child progress.
+**Definition of Done:** Standard DoD.
+
+### MU-025 — Parent views child's attendance
+**Epic:** E5 · **Phase:** 3 · **Role:** Parent · **Priority:** Must
+
+**Story:** As a parent, I want to see my child's attendance, so that I know they are attending regularly.
+
+**Business value:** Transparency on attendance.
+
+**Acceptance criteria**
+1. Attendance tab shows a month view and counts (present/absent/late/excused, percentage).
+
+**Backend tasks:** none beyond MU-023 reads.
+**Mobile tasks:** `(parent)/(tabs)/attendance.tsx`.
+**Database tasks:** None.
+**Security considerations:** scoped reads.
+**Unit tests:** month view rendering.
+**Integration tests:** PC1/PC2 for attendance.
+**E2E tests:** Parent opens attendance.
+**Definition of Done:** Standard DoD.
+
+### MU-026 — Student views my lessons and progress
+**Epic:** E4 · **Phase:** 3 · **Role:** Student · **Priority:** Must
+
+**Story:** As a student, I want to see today's and recent lessons and how I'm progressing, so that I know what to practise.
+
+**Business value:** Student motivation and self-study.
+
+**Acceptance criteria**
+1. Lessons tab shows latest sabaq/sabqi/manzil with remarks.
+2. Progress screen shows simple per-subject progress (latest portion, average rating over 30 days).
+
+**Backend tasks:** none beyond scoped reads (summary may reuse MU-044 logic later; simple query now).
+**Mobile tasks:** `(student)/(tabs)/lessons.tsx`, `(student)/progress.tsx`.
+**Database tasks:** None.
+**Security considerations:** S1, S2, S5.
+**Unit tests:** screen states.
+**Integration tests:** S1, S2 for progress.
+**E2E tests:** Student views lessons.
+**Definition of Done:** Standard DoD.
+
+### MU-027 — Student learning history
+**Epic:** E4 · **Phase:** 3 · **Role:** Student · **Priority:** Should
+
+**Story:** As a student, I want a timeline of everything I've learned, so that I can see how far I've come.
+
+**Business value:** Motivation; record of achievement.
+
+**Acceptance criteria**
+1. History screen shows paginated entries grouped by month, with infinite scroll.
+
+**Backend tasks:** pagination already provided.
+**Mobile tasks:** `(student)/history.tsx`.
+**Database tasks:** None.
+**Security considerations:** scoped reads.
+**Unit tests:** grouping by month.
+**Integration tests:** pagination limits (V5).
+**E2E tests:** Scroll history.
+**Definition of Done:** Standard DoD.
+
+---
+
+# Phase 4 — Homework, mistakes and revision
+
+### MU-028 — Assign homework
+**Epic:** E6 · **Phase:** 4 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to assign homework with a due date, so that students know what to practise at home.
+
+**Business value:** Structured practice between classes.
+
+**Acceptance criteria**
+1. `POST /students/{id}/homework` with title, instructions, optional subject, assigned and due dates (due ≥ assigned).
+2. Scoped list/detail; edit and void as Muallim.
+3. `GET /homework/due` lists due/overdue homework across students.
+
+**Backend tasks:** model, routes, due query.
+**Mobile tasks:** `students/[studentId]/homework/*`.
+**Database tasks:** migration for `homework_status`, `homework` + CHECKs + partial index (D8).
+**Security considerations:** Muallim writes; PC3 for homework.
+**Unit tests:** date validation.
+**Integration tests:** D8, PC1–PC3, S1–S2 for homework.
+**E2E tests:** Assign homework.
+**Definition of Done:** Standard DoD.
+
+### MU-029 — Review homework
+**Epic:** E6 · **Phase:** 4 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to mark homework as completed, incomplete or excused with a rating and remarks, so that progress on home practice is recorded.
+
+**Business value:** Accountability for home practice.
+
+**Acceptance criteria**
+1. Review sets status, `reviewed_on`, optional rating and remarks; CHECK requires `reviewed_on` for non-`assigned` statuses.
+2. Changes audited.
+
+**Backend tasks:** review via PATCH with transition rules.
+**Mobile tasks:** review form.
+**Database tasks:** None.
+**Security considerations:** Muallim only.
+**Unit tests:** transition rules.
+**Integration tests:** invalid transition → 409/422; audit.
+**E2E tests:** Review homework.
+**Definition of Done:** Standard DoD.
+
+### MU-030 — Record a mistake
+**Epic:** E7 · **Phase:** 4 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to record a student's mistake with its category, severity and location, so that we can work on correcting it.
+
+**Business value:** Targeted teaching.
+
+**Acceptance criteria**
+1. `POST /students/{id}/mistakes` with category, severity, portion/location, description, noticed date, optional linked progress entry (same student).
+2. Scoped list (filters: status, category, severity) and detail; edit and void as Muallim.
+
+**Backend tasks:** model, routes; validation that linked progress entry belongs to the same student.
+**Mobile tasks:** `students/[studentId]/mistakes/*`.
+**Database tasks:** migration for mistake enums, `mistakes` + indexes + CHECK (D12).
+**Security considerations:** cross-student link rejected.
+**Unit tests:** validation.
+**Integration tests:** D12; progress entry of another student → 422; isolation tests.
+**E2E tests:** Record a mistake.
+**Definition of Done:** Standard DoD.
+
+### MU-031 — Record correction checks (correction history)
+**Epic:** E7 · **Phase:** 4 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to record each time I re-check a mistake, so that there is a history showing whether it has been corrected or keeps recurring.
+
+**Business value:** Evidence of improvement over time.
+
+**Acceptance criteria**
+1. `POST …/mistakes/{id}/corrections` appends a check (date, result, remarks); corrections cannot be edited or deleted.
+2. Mistake status and `corrected_on` update in the same transaction (V8); a recurrence after `corrected` sets status back to `open`.
+3. Mistake detail shows the full correction history.
+
+**Backend tasks:** corrections service.
+**Mobile tasks:** correction history and "add check" on mistake detail.
+**Database tasks:** migration for `correction_result`, `mistake_corrections`.
+**Security considerations:** Muallim only.
+**Unit tests:** status derivation from result.
+**Integration tests:** V8; rollback on failure.
+**E2E tests:** Mark a mistake corrected.
+**Definition of Done:** Standard DoD.
+
+### MU-032 — Schedule revision
+**Epic:** E8 · **Phase:** 4 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to schedule revision portions for a student, so that memorised lessons are not forgotten.
+
+**Business value:** Retention of memorised portions.
+
+**Acceptance criteria**
+1. `POST /students/{id}/revisions` creates one or many items with portion and date.
+2. `GET /revisions/due` lists pending items for a date across students.
+3. Scoped list for parents/students.
+
+**Backend tasks:** model, routes.
+**Mobile tasks:** `students/[studentId]/revisions/*`.
+**Database tasks:** migration for `revision_status`, `revision_items` + indexes.
+**Security considerations:** Muallim writes.
+**Unit tests:** portion validation reuse.
+**Integration tests:** isolation tests for revisions.
+**E2E tests:** Schedule a week of revision.
+**Definition of Done:** Standard DoD.
+
+### MU-033 — Record revision result
+**Epic:** E8 · **Phase:** 4 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want to mark revision as done, missed or cancelled with a rating, so that I can see how well portions are retained.
+
+**Business value:** Measures retention.
+
+**Acceptance criteria**
+1. PATCH sets status, `completed_on` (required for done), rating and remarks.
+2. Rescheduling creates a new item; the old one remains as missed/cancelled.
+
+**Backend tasks:** transition rules.
+**Mobile tasks:** result form; reschedule action.
+**Database tasks:** CHECK for `completed_on`.
+**Security considerations:** Muallim only.
+**Unit tests:** transitions.
+**Integration tests:** CHECK violation; reschedule keeps history.
+**E2E tests:** Mark revision done.
+**Definition of Done:** Standard DoD.
+
+### MU-034 — Parent views homework
+**Epic:** E6 · **Phase:** 4 · **Role:** Parent · **Priority:** Must
+
+**Story:** As a parent, I want to see my child's homework and its status, so that I can make sure it gets done.
+
+**Business value:** Home support.
+
+**Acceptance criteria**
+1. Homework tab lists pending (due/overdue highlighted) and reviewed homework for the selected child.
+
+**Backend tasks:** none.
+**Mobile tasks:** `(parent)/(tabs)/homework.tsx`.
+**Database tasks:** None.
+**Security considerations:** scoped reads.
+**Unit tests:** overdue highlighting.
+**Integration tests:** PC1/PC2 for homework.
+**E2E tests:** Parent views homework.
+**Definition of Done:** Standard DoD.
+
+### MU-035 — Parent views mistakes and correction status
+**Epic:** E7 · **Phase:** 4 · **Role:** Parent · **Priority:** Must
+
+**Story:** As a parent, I want to see my child's mistakes and whether they've been corrected, so that I can help practise the right things.
+
+**Business value:** Focused home practice.
+
+**Acceptance criteria**
+1. Mistakes screen lists open/improving/corrected mistakes with correction history.
+
+**Backend tasks:** none.
+**Mobile tasks:** `(parent)/mistakes.tsx`.
+**Database tasks:** None.
+**Security considerations:** scoped reads; voided hidden.
+**Unit tests:** status chips.
+**Integration tests:** PC1/PC2/PC7 for mistakes.
+**E2E tests:** Parent views mistakes.
+**Definition of Done:** Standard DoD.
+
+### MU-036 — Student views my homework
+**Epic:** E6 · **Phase:** 4 · **Role:** Student · **Priority:** Must
+
+**Story:** As a student, I want to see my homework and due dates, so that I don't miss any.
+
+**Business value:** Self-management.
+
+**Acceptance criteria**
+1. Homework tab lists pending and past homework with status and remarks.
+
+**Backend tasks:** none.
+**Mobile tasks:** `(student)/(tabs)/homework.tsx`.
+**Database tasks:** None.
+**Security considerations:** S1/S2.
+**Unit tests:** screen states.
+**Integration tests:** S1/S2 for homework.
+**E2E tests:** Student views homework.
+**Definition of Done:** Standard DoD.
+
+### MU-037 — Student views my mistakes
+**Epic:** E7 · **Phase:** 4 · **Role:** Student · **Priority:** Must
+
+**Story:** As a student, I want to see my mistakes and their correction status, so that I know what to fix.
+
+**Business value:** Self-correction.
+
+**Acceptance criteria**
+1. Mistakes tab lists my mistakes with location, description and status.
+
+**Backend tasks:** none.
+**Mobile tasks:** `(student)/(tabs)/mistakes.tsx`.
+**Database tasks:** None.
+**Security considerations:** S1/S2/S5.
+**Unit tests:** screen states.
+**Integration tests:** S1/S2 for mistakes.
+**E2E tests:** Student views mistakes.
+**Definition of Done:** Standard DoD.
+
+### MU-038 — Student views revision schedule
+**Epic:** E8 · **Phase:** 4 · **Role:** Student · **Priority:** Must
+
+**Story:** As a student, I want to see my upcoming revision, so that I can prepare.
+
+**Business value:** Better retention.
+
+**Acceptance criteria**
+1. Revision tab shows upcoming items by date and recent results.
+
+**Backend tasks:** none.
+**Mobile tasks:** `(student)/(tabs)/revision.tsx`.
+**Database tasks:** None.
+**Security considerations:** S1/S2.
+**Unit tests:** grouping by date.
+**Integration tests:** S1/S2 for revisions.
+**E2E tests:** Student views revision.
+**Definition of Done:** Standard DoD.
+
+---
+
+# Phase 5 — Notifications, dashboards and reports
+
+### MU-039 — Generate in-app notifications
+**Epic:** E9 · **Phase:** 5 · **Role:** Parent, Student · **Priority:** Must
+
+**Story:** As a parent or student, I want to be notified when new lessons, homework, mistakes, corrections or absences are recorded, so that I stay informed without checking every screen.
+
+**Business value:** Timely engagement.
+
+**Acceptance criteria**
+1. Events in API-DESIGN §4 create notifications in the same transaction as the record.
+2. Only linked parents and the student's own login receive them; archived students generate none.
+3. Notification text contains no private notes.
+
+**Backend tasks:** notification service called from existing services.
+**Mobile tasks:** None (see MU-040).
+**Database tasks:** migration for `notification_type`, `notifications` + indexes.
+**Security considerations:** recipient selection tested.
+**Unit tests:** recipient selection; message templates.
+**Integration tests:** unlinked parent receives nothing; rollback removes notification.
+**E2E tests:** Not applicable.
+**Definition of Done:** Standard DoD.
+
+### MU-040 — View notifications
+**Epic:** E9 · **Phase:** 5 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As a user, I want a list of my notifications with an unread badge, so that I can catch up quickly.
+
+**Business value:** Awareness.
+
+**Acceptance criteria**
+1. `GET /notifications`, unread count, mark one read, mark all read; only own notifications (S4).
+2. Tab badge shows unread count; tapping opens the related record.
+
+**Backend tasks:** routes.
+**Mobile tasks:** notifications screens per role, badge.
+**Database tasks:** None.
+**Security considerations:** S4.
+**Unit tests:** badge rendering.
+**Integration tests:** S4; read-all only affects own.
+**E2E tests:** Parent opens a notification.
+**Definition of Done:** Standard DoD.
+
+### MU-041 — Muallim dashboard
+**Epic:** E10 · **Phase:** 5 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want a dashboard of today's work, so that I know at a glance who needs attention.
+
+**Business value:** Daily planning.
+
+**Acceptance criteria**
+1. Shows active students, today's attendance, homework due/overdue, open major mistakes, revisions due today, recent activity.
+
+**Backend tasks:** `/dashboard` Muallim variant (aggregate queries).
+**Mobile tasks:** `(muallim)/(tabs)/index.tsx`.
+**Database tasks:** None (indexes exist).
+**Security considerations:** Muallim only variant.
+**Unit tests:** stat tiles.
+**Integration tests:** counts correct against fixtures.
+**E2E tests:** Dashboard loads.
+**Definition of Done:** Standard DoD.
+
+### MU-042 — Parent dashboard
+**Epic:** E10 · **Phase:** 5 · **Role:** Parent · **Priority:** Must
+
+**Story:** As a parent, I want a summary of my child's latest lessons, pending homework, open mistakes and attendance, so that I get the full picture in one screen.
+
+**Business value:** Quick weekly check-in.
+
+**Acceptance criteria**
+1. `/dashboard?student_id=` for a linked child (404 otherwise, PC5); default to first child.
+
+**Backend tasks:** parent variant.
+**Mobile tasks:** `(parent)/(tabs)/index.tsx`.
+**Database tasks:** None.
+**Security considerations:** PC5.
+**Unit tests:** screen states.
+**Integration tests:** PC5.
+**E2E tests:** Parent dashboard loads per child.
+**Definition of Done:** Standard DoD.
+
+### MU-043 — Student dashboard
+**Epic:** E10 · **Phase:** 5 · **Role:** Student · **Priority:** Must
+
+**Story:** As a student, I want a home screen with my next homework, today's lesson and upcoming revision, so that I know what to do next.
+
+**Business value:** Focus for the student.
+
+**Acceptance criteria**
+1. `/dashboard` student variant shows own data only.
+
+**Backend tasks:** student variant.
+**Mobile tasks:** `(student)/(tabs)/index.tsx`.
+**Database tasks:** None.
+**Security considerations:** S-series.
+**Unit tests:** screen states.
+**Integration tests:** student cannot pass another `student_id`.
+**E2E tests:** Student dashboard loads.
+**Definition of Done:** Standard DoD.
+
+### MU-044 — Student progress report
+**Epic:** E10 · **Phase:** 5 · **Role:** Muallim, Parent, Student · **Priority:** Should
+
+**Story:** As the Muallim, I want a report of a student's progress over a period, so that I can discuss it with parents.
+
+**Business value:** Evidence-based parent conversations.
+
+**Acceptance criteria**
+1. `GET /students/{id}/report?from=&to=` returns lessons by type/subject, average ratings, homework completion %, mistakes opened/corrected, attendance %, revision completion %.
+2. Scoped: parents/students see the same figures for their own scope.
+
+**Backend tasks:** report queries.
+**Mobile tasks:** `students/[studentId]/report.tsx`; parent/student report views.
+**Database tasks:** None.
+**Security considerations:** scoped; no private fields.
+**Unit tests:** percentage calculations (including zero-denominator).
+**Integration tests:** figures match fixtures; PC2/S2.
+**E2E tests:** View a monthly report.
+**Definition of Done:** Standard DoD.
+
+### MU-045 — Class report
+**Epic:** E10 · **Phase:** 5 · **Role:** Muallim · **Priority:** Could
+
+**Story:** As the Muallim, I want a summary table of all students for a period, so that I can compare progress and spot who is falling behind.
+
+**Business value:** Whole-class overview.
+
+**Acceptance criteria**
+1. `GET /reports/class?from=&to=` per-student summary; Muallim only.
+
+**Backend tasks:** query.
+**Mobile tasks:** `(muallim)/(tabs)/reports.tsx`.
+**Database tasks:** None.
+**Security considerations:** P3.
+**Unit tests:** table rendering.
+**Integration tests:** P3; figures correct.
+**E2E tests:** View class report.
+**Definition of Done:** Standard DoD.
+
+---
+
+# Phase 6 — Release and operations
+
+### MU-046 — Production deployment on a VPS
+**Epic:** E11 · **Phase:** 6 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want the app's server running securely online, so that families can use it from anywhere.
+
+**Business value:** The app becomes usable in real life.
+
+**Acceptance criteria**
+1. `Dockerfile` (non-root, python:3.12-slim) and `docker-compose.prod.yml` (api, db not published, Caddy with HTTPS).
+2. Migrations run before the API starts.
+3. Deployment guide in `docs/` covering secrets, first run and `create-muallim`.
+
+**Backend tasks:** Dockerfile, compose, health check.
+**Mobile tasks:** None.
+**Database tasks:** production DB volume.
+**Security considerations:** firewall (80/443/SSH only), secrets via env file on server, Swagger off.
+**Unit tests:** Not applicable.
+**Integration tests:** container build and smoke test (`/health`, login) on a staging host.
+**E2E tests:** App against staging server.
+**Definition of Done:** Standard DoD.
+
+### MU-047 — Automated backups and restore
+**Epic:** E11 · **Phase:** 6 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want nightly backups that can be restored, so that years of student history are never lost.
+
+**Business value:** Data safety.
+
+**Acceptance criteria**
+1. Nightly `pg_dump` copied off the server, kept 30 days.
+2. Restore procedure documented and tested once.
+
+**Backend tasks:** backup script, cron.
+**Mobile tasks:** None.
+**Database tasks:** restore test.
+**Security considerations:** backups encrypted at destination.
+**Unit tests:** Not applicable.
+**Integration tests:** restore into a fresh DB and run smoke queries.
+**E2E tests:** Not applicable.
+**Definition of Done:** Standard DoD.
+
+### MU-048 — Android and iOS builds with EAS
+**Epic:** E11 · **Phase:** 6 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As a user, I want to install the app on my Android or iOS phone, so that I can use it daily.
+
+**Business value:** Distribution.
+
+**Acceptance criteria**
+1. `eas.json` with development, preview and production profiles; API URL per profile.
+2. App icon, splash, name, bundle identifiers set.
+3. Internal test builds produced for both platforms.
+
+**Backend tasks:** None.
+**Mobile tasks:** EAS configuration and assets.
+**Database tasks:** None.
+**Security considerations:** signing credentials managed by EAS, never committed.
+**Unit tests:** Not applicable.
+**Integration tests:** Not applicable.
+**E2E tests:** Install preview build on one Android and one iOS device; run the critical flows.
+**Definition of Done:** Standard DoD.
+
+### MU-049 — Security review and dependency audit
+**Epic:** E11 · **Phase:** 6 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want the app reviewed for security issues before launch, so that families can trust it with their children's data.
+
+**Business value:** Trust and privacy.
+
+**Acceptance criteria**
+1. `pip-audit` and `npm audit` run; high/critical issues fixed or documented.
+2. Review of auth, permission matrix coverage, logging redaction, CORS, headers.
+3. Findings and fixes documented.
+
+**Backend tasks:** fixes as found.
+**Mobile tasks:** fixes as found.
+**Database tasks:** None.
+**Security considerations:** this story.
+**Unit tests:** as required by fixes.
+**Integration tests:** full regression suite.
+**E2E tests:** Critical flows.
+**Definition of Done:** Standard DoD.
+
+### MU-050 — Student data export and deletion on request
+**Epic:** E11 · **Phase:** 6 · **Role:** Muallim, Parent · **Priority:** Should
+
+**Story:** As a parent, I want the Muallim to be able to export or delete my child's data on request, so that our privacy is respected.
+
+**Business value:** Privacy compliance and trust.
+
+**Acceptance criteria**
+1. Muallim-only CLI command exports one student's records as JSON.
+2. Documented deletion procedure (CLI, with confirmation) that removes a student's records and accounts and writes an audit entry without personal data.
+
+**Backend tasks:** CLI export/delete commands.
+**Mobile tasks:** None.
+**Database tasks:** ordered deletion respecting FKs.
+**Security considerations:** CLI only, not an HTTP endpoint; confirmation required.
+**Unit tests:** export serializer.
+**Integration tests:** export contains only that student's data; delete leaves other students intact.
+**E2E tests:** Not applicable.
+**Definition of Done:** Standard DoD.
