@@ -168,6 +168,21 @@ All are Muallim only.
 - **All or nothing:** assigning to several students checks every student first; one problem assigns nothing.
 - **Voiding and audit:** as for lessons (`create`, `update`, `void` rows on `homework`).
 
+## Mistakes API (MU-056)
+
+- **Routes:**
+  - `GET/POST /api/v1/students/{id}/mistakes`;
+  - `GET/PATCH …/mistakes/{mistake_id}`;
+  - `POST …/{mistake_id}/corrections`;
+  - `POST …/{mistake_id}/void`.
+- **Status from checks** (`services.mistakes.status_after`):
+  - The latest check by date decides (same day: the later entry): not corrected → `open`, improving → `improving`, corrected → `corrected` with `corrected_on`.
+  - The check and the status are written in one transaction (V8).
+  - Checks are never edited or deleted. A recurrence is a *not corrected* check after a correction.
+- **Location:** optional; checked with `services.progress.check_portion(required=False)`.
+- **Lesson link:** must be the same student's lesson, not voided.
+- **Audit:** `create`, `update`, `check` and `void` rows on `mistake`.
+
 ## Checks (run before every commit)
 
 ```bash
@@ -186,13 +201,13 @@ app/
   core/            config (env settings), errors (standard envelope), logging, request ID,
                    passwords (policy + bcrypt), tokens (JWT access + opaque refresh)
   db/              declarative base (naming convention), engine + session dependency
-  api/v1/          routers under /api/v1 (health, auth, students, subjects + quran, parents, users, progress, audit, attendance, homework)
+  api/v1/          routers under /api/v1 (health, auth, students, subjects + quran, parents, users, progress, audit, attendance, homework, mistakes)
   api/deps.py      shared dependencies: DB session, settings, current user
   schemas/         Pydantic models (APIModel forbids unknown fields)
   services/        business logic (no FastAPI imports); audit helper
   models/          SQLAlchemy models (users, audit_logs, refresh_tokens, students, parent_student_links, subjects, quran_surahs)
   cli.py           server commands: create-muallim
-alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs, 0006 progress_entries, 0007 attendance_records, 0008 homework
+alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs, 0006 progress_entries, 0007 attendance_records, 0008 homework, 0009 mistakes + corrections
 tests/unit/        pure logic
 tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 ```

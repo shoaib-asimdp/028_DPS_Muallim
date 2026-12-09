@@ -75,10 +75,11 @@ export function flattenProgress(data: InfiniteData<ProgressPage> | undefined) {
   return { items: pages.flatMap((page) => page.items), total: pages[0]?.total ?? 0 };
 }
 
-export function useProgressEntry(studentId: string, entryId: string) {
+export function useProgressEntry(studentId: string, entryId: string, enabled = true) {
   const { request } = useAuth();
   return useQuery({
     queryKey: progressKeys.detail(studentId, entryId),
+    enabled,
     queryFn: ({ signal }) =>
       request<ProgressEntry>('GET', `/students/${studentId}/progress/${entryId}`, { signal }),
   });

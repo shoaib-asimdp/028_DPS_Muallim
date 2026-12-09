@@ -7,6 +7,14 @@ from app.db.base import Base
 from app.models.attendance import AttendanceRecord, AttendanceStatus
 from app.models.audit_log import AuditLog
 from app.models.homework import Homework, HomeworkStatus
+from app.models.mistake import (
+    CorrectionResult,
+    Mistake,
+    MistakeCategory,
+    MistakeCorrection,
+    MistakeSeverity,
+    MistakeStatus,
+)
 from app.models.progress import LessonOutcome, LessonType, ProgressEntry
 from app.models.refresh_token import RefreshToken
 from app.models.student import GuardianRelation, ParentStudentLink, Student, StudentStatus
@@ -18,11 +26,17 @@ __all__ = [
     "AttendanceStatus",
     "AuditLog",
     "Base",
+    "CorrectionResult",
     "GuardianRelation",
     "Homework",
     "HomeworkStatus",
     "LessonOutcome",
     "LessonType",
+    "Mistake",
+    "MistakeCategory",
+    "MistakeCorrection",
+    "MistakeSeverity",
+    "MistakeStatus",
     "ParentStudentLink",
     "ProgressEntry",
     "QuranSurah",

@@ -1,3 +1,5 @@
+import { emptyMistakeForm, validateCheck, validateMistakeForm } from '@/features/mistakes/form';
+import { isOutstanding, mistakeHeading } from '@/features/mistakes/status';
 import { byDueDate, dueState, dueText } from '@/features/homework/due';
 import { validateHomeworkForm, validateReview } from '@/features/homework/form';
 import { monthGrid } from '@/features/attendance/month';
@@ -338,5 +340,49 @@ describe('homework helpers', () => {
       status: 'Choose how the homework went.',
       reviewed_on: 'The review date cannot be before the assigned date.',
     });
+  });
+});
+
+describe('mistake helpers', () => {
+  it('checks the mistake form, with an optional location', () => {
+    const base = {
+      ...emptyMistakeForm('2026-03-14'),
+      category: 'tajweed' as const,
+      description: ' Ghunnah ',
+    };
+    const plain = validateMistakeForm(base, []);
+    expect(plain.ok && plain.input).toMatchObject({
+      description: 'Ghunnah',
+      surah_from: null,
+      page_from: null,
+      severity: 'minor',
+    });
+    const pages = validateMistakeForm({ ...base, mode: 'pages', pageFrom: '605' }, []);
+    expect(pages.ok ? {} : pages.errors).toEqual({ page_from: 'Enter a page from 1 to 604.' });
+    const missing = validateMistakeForm(emptyMistakeForm('2026-03-14'), []);
+    expect(missing.ok ? {} : missing.errors).toEqual({
+      category: 'Choose what kind of mistake it is.',
+      description: 'Describe the mistake.',
+    });
+  });
+
+  it('checks a correction check', () => {
+    expect(
+      validateCheck({ result: 'improving', checkedOn: '2026-03-14', remarks: '' }, '2026-03-10'),
+    ).toEqual({
+      ok: true,
+      input: { result: 'improving', checked_on: '2026-03-14', remarks: null },
+    });
+    const early = validateCheck({ result: '', checkedOn: '2026-03-01', remarks: '' }, '2026-03-10');
+    expect(early.ok ? {} : early.errors).toEqual({
+      result: 'Choose how it went.',
+      checked_on: 'The check cannot be before the mistake was noticed.',
+    });
+  });
+
+  it('names mistakes by severity and kind', () => {
+    expect(mistakeHeading({ severity: 'major', category: 'makharij' })).toBe('Major · Makharij');
+    expect(isOutstanding({ status: 'improving' })).toBe(true);
+    expect(isOutstanding({ status: 'corrected' })).toBe(false);
   });
 });

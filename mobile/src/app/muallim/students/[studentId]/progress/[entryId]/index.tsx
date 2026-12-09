@@ -154,6 +154,14 @@ export default function LessonEntry() {
             onPress={() => router.push(`/muallim/students/${studentId}/progress/${entryId}/edit`)}
           />
           <Button
+            title={t('mistake.fromThisLesson')}
+            variant="secondary"
+            fullWidth
+            onPress={() =>
+              router.push(`/muallim/students/${studentId}/mistakes/new?entryId=${entryId}`)
+            }
+          />
+          <Button
             title={t('lessons.void')}
             variant="danger"
             fullWidth

@@ -6,6 +6,7 @@ from app.api.v1 import (
     auth,
     health,
     homework,
+    mistakes,
     parents,
     progress,
     students,
@@ -26,3 +27,4 @@ api_router.include_router(progress.bulk_router)
 api_router.include_router(attendance.router)
 api_router.include_router(homework.class_router)
 api_router.include_router(homework.router)
+api_router.include_router(mistakes.router)

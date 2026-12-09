@@ -177,7 +177,7 @@ Indexes: (`student_id`, `status`); (`student_id`, `noticed_on` DESC).
 | recorded_by | UUID | NOT NULL FK |
 | created_at | TIMESTAMPTZ | NOT NULL |
 
-Index: (`mistake_id`, `checked_on`). Inserting a correction updates `mistakes.status` (and `corrected_on`) in the **same transaction**. A mistake that reappears after `corrected` moves back to `open` via a new correction row with `not_corrected` — history shows recurrence.
+Index: (`mistake_id`, `checked_on`). Inserting a correction updates `mistakes.status` (and `corrected_on`) in the **same transaction**, from the latest check by `checked_on` (ties: the later entry), so a backdated check does not override a later one. A mistake that reappears after `corrected` moves back to `open` via a new correction row with `not_corrected` — history shows recurrence.
 
 ### 3.11 `revision_items` — revision schedule
 | Column | Type | Constraints |
@@ -266,6 +266,7 @@ Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALU
 - Migration `0006` (MU-053): `lesson_type`, `lesson_outcome`, `progress_entries` with the two (`student_id`, … `entry_date DESC`) indexes and CHECKs D7, D10, D11, page range 1–604 and ordered, ayahs need their surah, `surah_to >= surah_from`, positive book lesson, non-blank text. `surah_to` is filled with `surah_from` by the service when not given.
 - Migration `0007` (MU-054): `attendance_status`, `attendance_records` with `UNIQUE (student_id, attendance_date)` (D9) and the `attendance_date` index.
 - Migration `0008` (MU-055): `homework_status`, `homework` with CHECKs D8 (`due_on >= assigned_on`), reviewed requires `reviewed_on`, rating 1–5, void reason with void time, non-blank title; indexes (`student_id`, `due_on`) and partial (`due_on`) WHERE `status = 'assigned' AND voided_at IS NULL`.
+- Migration `0009` (MU-056): `mistake_category`, `mistake_severity`, `mistake_status`, `correction_result`; `mistakes` (CHECKs D12, void reason, non-blank description, and the lesson location rules without requiring a location) and `mistake_corrections` (append-only), with the §3.9–3.10 indexes.
 - Each later story adds its own migration for the tables it introduces (e.g. `users` with MU-004, `students` with MU-010, `subjects` + `quran_surahs` seed with MU-017), so every migration is small, reviewed with its story, and tested up/down.
 - Muallim account created with CLI `python -m app.cli create-muallim` (prompts for password; never in a migration).
 - Every migration must upgrade and downgrade cleanly on an empty DB (tested in CI).

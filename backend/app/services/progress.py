@@ -57,8 +57,9 @@ class SubjectSummary:
     average_rating_last_30_days: float | None
 
 
-def check_portion(db: Session, portion: dict[str, Any]) -> dict[str, Any]:
+def check_portion(db: Session, portion: dict[str, Any], *, required: bool = True) -> dict[str, Any]:
     """Validate and normalise a portion (V4, D11). Returns it with ``surah_to`` filled in.
+    With ``required=False`` (a mistake's location) an empty portion is fine.
 
     Rules: at least one part; ayahs need their surah; the range is ordered; ayahs fit in
     their surah; pages are ordered (1-604 is checked by the schema).
@@ -99,7 +100,7 @@ def check_portion(db: Session, portion: dict[str, Any]) -> dict[str, Any]:
             problems.append(("page_from", "Give the first page too."))
         elif p["page_to"] < p["page_from"]:
             problems.append(("page_to", "The last page cannot come before the first."))
-    if all(
+    if required and all(
         p[field] is None for field in ("surah_from", "page_from", "book_lesson", "portion_text")
     ):
         problems.append(

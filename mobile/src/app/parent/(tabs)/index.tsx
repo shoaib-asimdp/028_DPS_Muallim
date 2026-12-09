@@ -1,5 +1,8 @@
+import { useRouter } from 'expo-router';
+
 import {
   AppText,
+  Button,
   Card,
   ChoiceChips,
   EmptyState,
@@ -14,6 +17,7 @@ import { t } from '@/i18n';
 /** Parent home (MU-018): the chosen child, with a switcher when there are several. */
 export default function ParentHome() {
   const { children, selected, select, isLoading, refreshing, refresh } = useSelectedChild();
+  const router = useRouter();
 
   return (
     <Screen testID="parent-home" refreshing={refreshing} onRefresh={refresh}>
@@ -40,6 +44,14 @@ export default function ParentHome() {
             {t('children.comingSoon', { name: selected.full_name })}
           </AppText>
         </Card>
+      ) : null}
+      {selected ? (
+        <Button
+          title={t('mistake.parentLink')}
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/parent/mistakes')}
+        />
       ) : null}
     </Screen>
   );

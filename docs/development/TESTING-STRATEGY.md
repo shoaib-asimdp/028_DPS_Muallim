@@ -133,6 +133,25 @@ MU-055 status:
     - the parent tab (to-do earliest first, checked to fail without sorting; overdue and due today in words; reviews) and the student empty state.
   - `helpers.test.ts`: due state and text, sorting, the homework form and review checks.
 
+MU-056 status:
+- **Backend:**
+  - `test_mistakes.py`:
+    - D12 and the other CHECKs straight against the database;
+    - V8: a failing status update keeps no check;
+    - status from checks with recurrence and a backdated check; check dates;
+    - the cross-student and voided lesson link (checked to fail without the student check);
+    - edit never changes the status; noticed date not after the first check; void; history; PC1–PC3, PC7, S1, S2, S5; filters.
+  - `tests/unit/test_mistake_status.py`: latest by date, then entry order.
+    - Checked to fail with entry order alone and with date alone.
+    - The integration tests can't tell these apart, because their requests share one transaction and so one `now()`.
+- **Mobile:**
+  - `mistakes.test.tsx`:
+    - recording from the student screen (POST body), client checks;
+    - recording from a lesson, linked and prefilled (checked to fail without the prefill);
+    - adding checks (date rule, status, check list, history), void;
+    - the parent screen from Home (sections, location, status in words, checks on request) and the student empty state.
+  - `helpers.test.ts`: the mistake form with an optional location, check validation, headings.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.
