@@ -15,16 +15,16 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-005 | User login | E2 | 1 | Muallim, Parent, Student | Must | Done | [#5](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/5) | [#14](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/14) |
 | MU-006 | Session refresh and logout | E2 | 1 | Muallim, Parent, Student | Must | Done | [#6](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/6) | [#15](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/15) |
 | MU-007 | Change password and forced first-login change | E2 | 1 | Muallim, Parent, Student | Must | Done | [#7](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/7) | [#16](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/16) |
-| MU-008 | Account lockout after failed logins | E2 | 1 | Muallim, Parent, Student | Must | In Progress (MU-051) | [#8](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/8) | — |
-| MU-009 | Role-based navigation | E2 | 1 | Muallim, Parent, Student | Must | In Progress (MU-051) | [#9](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/9) | — |
-| MU-010 | Create a student record | E3 | 2 | Muallim | Must | In Progress (MU-051) | — | — |
-| MU-011 | View and search students (scoped list) | E3 | 2 | Muallim, Parent, Student | Must | In Progress (MU-051) | — | — |
-| MU-012 | Edit and archive a student | E3 | 2 | Muallim | Must | In Progress (MU-051) | — | — |
+| MU-008 | Account lockout after failed logins | E2 | 1 | Muallim, Parent, Student | Must | In Review (MU-051) | [#8](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/8) | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
+| MU-009 | Role-based navigation | E2 | 1 | Muallim, Parent, Student | Must | In Review (MU-051) | [#9](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/9) | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
+| MU-010 | Create a student record | E3 | 2 | Muallim | Must | In Review (MU-051) | — | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
+| MU-011 | View and search students (scoped list) | E3 | 2 | Muallim, Parent, Student | Must | In Review (MU-051) | — | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
+| MU-012 | Edit and archive a student | E3 | 2 | Muallim | Must | In Review (MU-051) | — | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
 | MU-013 | Create and manage parent accounts | E3 | 2 | Muallim | Must | Backlog | — | — |
 | MU-014 | Link parents to students | E3 | 2 | Muallim | Must | Backlog | — | — |
 | MU-015 | Create a student login | E3 | 2 | Muallim | Should | Backlog | — | — |
 | MU-016 | Reset password and deactivate accounts | E3 | 2 | Muallim | Must | Backlog | — | — |
-| MU-017 | Manage subjects | E3 | 2 | Muallim | Must | In Progress (MU-051) | — | — |
+| MU-017 | Manage subjects | E3 | 2 | Muallim | Must | In Review (MU-051) | — | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
 | MU-018 | Parent sees linked children and switches child | E3 | 2 | Parent | Must | Backlog | — | — |
 | MU-019 | Student sees own profile | E3 | 2 | Student | Should | Backlog | — | — |
 | MU-020 | Record lesson progress | E4 | 3 | Muallim | Must | Backlog | — | — |
@@ -58,7 +58,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-048 | Android and iOS builds with EAS | E11 | 6 | Muallim, Parent, Student | Must | Backlog | — | — |
 | MU-049 | Security review and dependency audit | E11 | 6 | Muallim | Must | Backlog | — | — |
 | MU-050 | Student data export and deletion on request | E11 | 6 | Muallim, Parent | Should | Backlog | — | — |
-| MU-051 | Muallim manages students (combines MU-008, MU-009, MU-010, MU-011, MU-012, MU-017) | E2+E3 | 1–2 | Muallim, Parent, Student | Must | In Progress | [#17](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/17) | — |
+| MU-051 | Muallim manages students (combines MU-008, MU-009, MU-010, MU-011, MU-012, MU-017) | E2+E3 | 1–2 | Muallim, Parent, Student | Must | In Review | [#17](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/17) | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
 
 ## Blocked by open questions
 
