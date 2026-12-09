@@ -12,6 +12,7 @@ import pytest
 pytestmark = pytest.mark.docker
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+DOCKERFILE = REPO_ROOT / "backend" / "Dockerfile"
 PLACEHOLDER_ENV = {"POSTGRES_USER": "placeholder", "POSTGRES_PASSWORD": "placeholder"}
 
 
@@ -34,6 +35,32 @@ def compose_config() -> dict[str, Any]:
     )
     config: dict[str, Any] = json.loads(result.stdout)
     return config
+
+
+def dockerfile_instructions(keyword: str) -> list[str]:
+    lines = DOCKERFILE.read_text(encoding="utf-8").splitlines()
+    prefix = f"{keyword} "
+    return [line.removeprefix(prefix) for line in lines if line.startswith(prefix)]
+
+
+def test_api_image_starts_uvicorn_without_migrating() -> None:
+    (cmd,) = dockerfile_instructions("CMD")
+    argv = json.loads(cmd)  # exec form: uvicorn is PID 1 and receives SIGTERM directly
+    assert argv[:3] == ["uvicorn", "app.main:create_app", "--factory"]
+    assert "alembic" not in cmd
+    assert not dockerfile_instructions("ENTRYPOINT")
+
+
+def test_api_image_can_run_migrations_explicitly() -> None:
+    copies = dockerfile_instructions("COPY")
+    assert "alembic.ini ./" in copies
+    assert "alembic ./alembic" in copies
+
+
+def test_compose_api_does_not_override_startup(compose_config: dict[str, Any]) -> None:
+    api = compose_config["services"]["api"]
+    assert api.get("command") is None  # compose reports an unset key as null
+    assert api.get("entrypoint") is None
 
 
 def test_compose_project_is_isolated(compose_config: dict[str, Any]) -> None:

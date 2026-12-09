@@ -24,7 +24,18 @@ python3.12 -m venv .venv
 .venv/bin/uvicorn app.main:create_app --factory --reload --port 8010
 ```
 
-Or run everything in Docker: `docker compose up -d --build` (API on `127.0.0.1:8010`).
+Or run everything in Docker (API on `127.0.0.1:8010`):
+
+```bash
+docker compose up -d db
+docker compose build api
+docker compose run --rm api alembic upgrade head   # explicit; the API never migrates on startup
+docker compose up -d api
+```
+
+Run the migration command again whenever a new migration is added (after `git pull`).
+`/api/v1/health` checks only the database connection, not the schema version: confirm with
+`docker compose run --rm api alembic current`.
 
 If `python3.12 -m venv` fails with "ensurepip is not available", install `python3.12-venv`,
 or create the venv with `--without-pip` and bootstrap pip from a wheel.
