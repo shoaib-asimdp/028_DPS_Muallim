@@ -21,7 +21,16 @@ const bilal = {
   muallim_notes: null,
 };
 
-const noParents = { [`GET /students/${aisha.id}/parents`]: { status: 200, body: [] } };
+const noLessons = (id: string) => ({
+  [`GET /students/${id}/progress`]: {
+    status: 200,
+    body: { items: [], total: 0, limit: 3, offset: 0 },
+  },
+});
+const noParents = {
+  [`GET /students/${aisha.id}/parents`]: { status: 200, body: [] },
+  ...noLessons(aisha.id),
+};
 
 const page = (items: unknown[], total = items.length, offset = 0) => ({
   status: 200,
@@ -144,6 +153,7 @@ describe('adding a student', () => {
       'POST /students': { status: 201, body: created },
       'GET /students': page([created]),
       [`GET /students/${created.id}/parents`]: { status: 200, body: [] },
+      ...noLessons(created.id),
     });
     await screen.findByTestId('new-student');
     const person = userEvent.setup();

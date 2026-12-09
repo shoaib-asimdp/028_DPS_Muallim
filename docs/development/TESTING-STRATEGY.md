@@ -90,6 +90,22 @@ MU-052 status:
   - `familyAccounts.test.tsx`: Parents list, create (password shown once), validation, conflict, reset and switch off/on with confirmation, link and unlink, create student login.
   - The same file also covers N10, the parent switcher remembered per parent (checked to fail without the owner check), and the student profile.
 
+MU-053 status:
+- **Backend:**
+  - `test_progress.py`: D7, D10, D11 and the other progress CHECKs straight against the database; V4 (each portion rule), V5, V10 (before/after audit); PC1–PC3, PC7, S1, S2, S5.
+  - It also covers edit and void rules (no edits after a void, no second void, no delete), the summary (30-day window, voided excluded, teaching order) and the Muallim-only audit trail.
+  - `tests/unit/test_progress_rules.py`: the audit diff.
+- **Mobile:**
+  - `progress.test.tsx`:
+    - recording through the surah picker;
+    - client and server field errors;
+    - measuring Qaida by lesson number;
+    - the entry screen with Arabic in `ArabicText` (right-to-left, Naskh font; checked to fail with the direction forced left-to-right);
+    - edit, void with a required reason (checked to fail without the guard), and voided entries shown only on request;
+    - the parent Progress tab with subject filter;
+    - the student summary and month-grouped history.
+  - `helpers.test.ts`: portion formatting, stars, month grouping, the lesson form, default measure per subject kind, Arabic detection and `tOr`.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

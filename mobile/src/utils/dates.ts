@@ -30,3 +30,24 @@ export function formatDate(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** `2026-03-14` → `March 2026`. */
+export function formatMonth(iso: string): string {
+  const [year, month] = iso.split('-').map(Number);
+  return MONTH_NAMES[month - 1] ? `${MONTH_NAMES[month - 1]} ${year}` : iso;
+}

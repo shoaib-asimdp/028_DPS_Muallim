@@ -281,7 +281,7 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
 - Dates displayed in the device locale; stored and sent as ISO-8601 (`YYYY-MM-DD` for dates).
 - Every destructive or "void" action requires confirmation and a reason.
 - All user-facing strings go through one `t()` helper (English only in v1) so Urdu/RTL can be added later.
-- **Arabic content:** the UI is English/LTR, but Arabic content (surah names, Arabic remarks, Arabic vocabulary) is rendered with an `ArabicText` component: right-to-left writing direction, right alignment, a bundled Arabic-script font with full diacritic (harakat) support, and larger line height (≥ 1.6×) so marks don't clip. Mixed English/Arabic remarks rely on the platform bidi algorithm.
+- **Arabic content:** the UI is English/LTR, but Arabic content (surah names, Arabic remarks, Arabic vocabulary) is rendered with an `ArabicText` component: right-to-left writing direction, right alignment, a bundled Arabic-script font with full diacritic (harakat) support, and larger line height (≥ 1.6×) so marks don't clip. Mixed English/Arabic remarks rely on the platform bidi algorithm. Implemented in MU-053: `ArabicText` (`src/components/ui`) with Noto Naskh Arabic (`@expo-google-fonts/noto-naskh-arabic`, OFL), loaded in the root layout before the splash screen hides; the paragraph direction follows the first letter.
 - Accessibility labels on all icon-only buttons.
 
 ## 7. Validation and error-handling standards

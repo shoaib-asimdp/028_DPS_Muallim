@@ -263,6 +263,7 @@ Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALU
 - Migration `0003` (MU-005): `refresh_tokens`.
 - Migration `0004` (MU-051): `student_status` and `guardian_relation` enums, `students`, `parent_student_links` (created early because parents' reads are scoped through it; link routes are MU-014). Extra CHECKs: `left_on >= enrolled_on`, non-blank name.
 - Migration `0005` (MU-051): `subject_kind`, `subjects` (6 defaults seeded), `quran_surahs` (114 rows, 6236 ayahs).
+- Migration `0006` (MU-053): `lesson_type`, `lesson_outcome`, `progress_entries` with the two (`student_id`, … `entry_date DESC`) indexes and CHECKs D7, D10, D11, page range 1–604 and ordered, ayahs need their surah, `surah_to >= surah_from`, positive book lesson, non-blank text. `surah_to` is filled with `surah_from` by the service when not given.
 - Each later story adds its own migration for the tables it introduces (e.g. `users` with MU-004, `students` with MU-010, `subjects` + `quran_surahs` seed with MU-017), so every migration is small, reviewed with its story, and tested up/down.
 - Muallim account created with CLI `python -m app.cli create-muallim` (prompts for password; never in a migration).
 - Every migration must upgrade and downgrade cleanly on an empty DB (tested in CI).

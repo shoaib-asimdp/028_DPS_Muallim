@@ -74,11 +74,12 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Learning progress (lessons)
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/progress` | S | `?from=&to=&subject_id=&lesson_type=&limit=&offset=`; Muallim may add `include_voided=true` |
-| POST | `/students/{student_id}/progress` | M | create entry; creates parent/student notification |
-| GET | `/students/{student_id}/progress/{entry_id}` | S | |
-| PATCH | `/students/{student_id}/progress/{entry_id}` | M | audited |
-| POST | `/students/{student_id}/progress/{entry_id}/void` | M | `{reason}` |
+| GET | `/students/{student_id}/progress` | S | `?from=&to=&subject_id=&lesson_type=&limit=&offset=`, newest first; Muallim may add `include_voided=true` (ignored for others). Parents and students never get `recorded_by`, void fields or voided entries |
+| GET | `/students/{student_id}/progress/summary` | S | MU-053: per subject with entries, `{subject, latest, entries_last_30_days, average_rating_last_30_days}` in teaching order |
+| POST | `/students/{student_id}/progress` | M | create entry (MU-053); the parent/student notification comes with MU-039. 422 details name each failing portion field |
+| GET | `/students/{student_id}/progress/{entry_id}` | S | looked up by entry **and** student (PC3); voided → 404 for parents and students |
+| PATCH | `/students/{student_id}/progress/{entry_id}` | M | audited (before/after of changed fields); the portion is re-checked as a whole; voided entries cannot be edited (422) |
+| POST | `/students/{student_id}/progress/{entry_id}/void` | M | `{reason}` (1–300); voiding twice → 409 |
 | POST | `/progress/bulk` | M | "Today" screen: list of entries for several students in one transaction (all-or-nothing) |
 
 ### Homework
@@ -133,7 +134,7 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Audit
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/audit-logs` | M | `?entity_type=&entity_id=` |
+| GET | `/audit-logs` | M | `?entity_type=&entity_id=&limit=` newest first, with `actor_name` (MU-053) |
 
 ## 3. Example: create progress entry
 

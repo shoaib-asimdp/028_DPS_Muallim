@@ -14,6 +14,7 @@ import {
   StatusChip,
 } from '@/components/ui';
 import { StudentLoginSection, StudentParents } from '@/features/accounts/StudentAccounts';
+import { StudentLessons } from '@/features/progress/StudentLessons';
 import { useStudent, useUpdateStudent } from '@/features/students/api';
 import { STATUS_TONE, statusLabel } from '@/features/students/status';
 import { t } from '@/i18n';
@@ -127,6 +128,7 @@ export default function StudentScreen() {
           onPress={confirmArchive}
         />
       )}
+      <StudentLessons student={data} />
       <StudentParents student={data} />
       <StudentLoginSection student={data} />
     </Screen>

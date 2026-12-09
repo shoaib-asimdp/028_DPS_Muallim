@@ -16,3 +16,8 @@ export function t(key: StringKey, params?: Record<string, string | number>): str
     name in params ? String(params[name]) : match,
   );
 }
+
+/** For keys built from server values (e.g. audit actions): `fallback` when unknown. */
+export function tOr(key: string, fallback: string): string {
+  return key in en ? en[key as StringKey] : fallback;
+}

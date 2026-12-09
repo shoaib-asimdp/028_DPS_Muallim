@@ -41,6 +41,13 @@ const yusuf = {
   children: [],
 };
 
+const noLessons = {
+  [`GET /students/${aisha.id}/progress`]: {
+    status: 200,
+    body: { items: [], total: 0, limit: 3, offset: 0 },
+  },
+};
+
 const page = (items: unknown[]) => ({
   status: 200,
   body: { items, total: items.length, limit: 50, offset: 0 },
@@ -211,6 +218,7 @@ describe('a student’s parents and login (MU-014, MU-015)', () => {
     return {
       [`GET /students/${aisha.id}`]: { status: 200, body: student },
       [`GET /students/${aisha.id}/parents`]: () => ({ status: 200, body: linked }),
+      ...noLessons,
     };
   }
   const linkedMaryam = { ...maryam, relationship: 'mother' };
@@ -220,6 +228,7 @@ describe('a student’s parents and login (MU-014, MU-015)', () => {
     const calls = await openSignedIn('muallim', `/muallim/students/${aisha.id}`, {
       [`GET /students/${aisha.id}`]: { status: 200, body: aisha },
       [`GET /students/${aisha.id}/parents`]: () => ({ status: 200, body: linked }),
+      ...noLessons,
       'GET /parents': page([maryam, yusuf]),
       [`POST /students/${aisha.id}/parents`]: (call: Call) => {
         linked = [{ ...yusuf, relationship: 'father' }];
@@ -259,6 +268,7 @@ describe('a student’s parents and login (MU-014, MU-015)', () => {
     const calls = await openSignedIn('muallim', `/muallim/students/${aisha.id}`, {
       [`GET /students/${aisha.id}`]: { status: 200, body: aisha },
       [`GET /students/${aisha.id}/parents`]: () => ({ status: 200, body: linked }),
+      ...noLessons,
       [`DELETE /students/${aisha.id}/parents/${maryam.id}`]: () => {
         linked = [];
         return { status: 204 };
