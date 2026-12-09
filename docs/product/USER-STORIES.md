@@ -1176,3 +1176,29 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** D7, D10, D11, V4, V5, V10, PC1–PC3, PC7, S1, S2, S5 for progress; void and edit rules; summary; audit-log read.
 **E2E tests:** Muallim records a sabaq and sees it; voids an entry with a reason; the parent sees the child's lesson; the student sees their lessons and history (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-054 — Attendance and Today (combines MU-021, MU-023, MU-025)
+**Epic:** E4 + E5 · **Phase:** 3 · **Role:** Muallim (parents read) · **Priority:** Must
+
+**Story:** As the Muallim, I want one Today screen where I mark the whole class's attendance and record the day's lessons for several students at once, so that daily entry takes minutes. Parents see their child's attendance month by month.
+
+**Business value:** Makes daily use practical in class and gives parents attendance transparency.
+
+**Decision (2026-12-09):** one session per student per day, so there is at most one attendance record per student per date (D9).
+
+**Acceptance criteria**
+1. **Mark attendance (MU-023):** `GET /attendance?date=` (Muallim) lists active students, plus anyone already marked that day, with their status (`present`, `absent`, `late`, `excused`) or unmarked. `PUT /attendance?date=` `{records: [{student_id, status, remarks?}]}` upserts all rows in one transaction. It is idempotent, and one invalid row (unknown or archived student, a student twice, a future date) saves nothing and names the row (V9). Changes are audited; nothing is deleted.
+2. **Read attendance (MU-023, MU-025):** `GET /students/{id}/attendance?from=&to=` (scoped; defaults to the current month) returns the records and counts per status, with the attendance rate (present and late out of marked days).
+3. **Bulk lessons (MU-021):** `POST /progress/bulk` `{entries: [...]}` (Muallim, up to 100) records lessons for several students in one transaction with the same rules as single entries (MU-053). One invalid row saves nothing, and every error names its row (`entries.<n>.<field>`).
+4. **Today tab (MU-021):** the date (today by default, can be changed), and an Attendance view: each active student with Present, Absent, Late and Excused, *All present*, and Save. A Lessons view: shared subject and lesson type, and per student the portion and rating; blank rows are skipped, students marked absent are left out, and errors show on the right student.
+5. **Month view (MU-023, MU-025):** a calendar month with each day's status shown by a letter and a colour (never colour alone), counts and the attendance rate, and previous and next month. Parents use it on their Attendance tab for the selected child; the Muallim sees it from a student's screen.
+6. Absence notifications come with MU-039.
+
+**Backend tasks:** `attendance_status` enum and `attendance_records` (migration `0007`); attendance service and routes; bulk progress route reusing the progress service.
+**Mobile tasks:** Today tab (attendance and lessons views); `AttendanceMonth` component; parent Attendance tab; student-screen attendance section and month screen.
+**Database tasks:** migration `0007`: `UNIQUE (student_id, attendance_date)`, index on `attendance_date`, remarks ≤ 300, `recorded_by`.
+**Security considerations:** writes Muallim only (403 matrix); reads scoped (PC1, PC2, S1, S2); all-or-nothing writes; audit for every change.
+**Unit tests:** summary and rate; month grid layout; bulk row error mapping.
+**Integration tests:** D9; V9 for attendance and bulk lessons; idempotent upsert; PC and S isolation; summary counts.
+**E2E tests:** Muallim marks the class and records lessons for three students from Today; the parent opens Attendance (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.

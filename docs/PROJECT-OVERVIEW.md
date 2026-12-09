@@ -57,7 +57,7 @@ Arabic text (surah names, remarks the Muallim types in Arabic) is displayed righ
 Open questions for the product owner (defaults in brackets are used if not answered):
 
 1. ~~Is the teaching Qur'an-focused?~~ **Resolved:** Qur'an and Arabic learning.
-2. One class session per student per day, or several? (Attendance currently assumes **one record per student per day**.)
+2. One class session per student per day, or several? (Attendance currently assumes **one record per student per day**.) **Resolved (2026-12-09):** one session per student per day.
 3. Should young students without a phone have a login? (Model supports students **with or without** login.)
 4. How do parents/students sign in — phone number or username? (Design uses a unique **login ID**, which can be a phone number.) **Resolved (MU-052):** one free-text login ID; a phone number or a username both work.
 5. Push notifications needed at launch, or are in-app notifications enough for v1? (Plan: in-app in v1, Expo push in a later phase.)

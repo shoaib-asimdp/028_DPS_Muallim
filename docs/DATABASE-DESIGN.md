@@ -205,7 +205,7 @@ Indexes: (`student_id`, `scheduled_for`); partial (`scheduled_for`) WHERE `statu
 | remarks | VARCHAR(300) | NULL |
 | recorded_by, created_at, updated_at | | |
 
-**UNIQUE (`student_id`, `attendance_date`)** (one session/day — see open question). Index (`attendance_date`).
+**UNIQUE (`student_id`, `attendance_date`)** (one session per day, decided 2026-12-09). Index (`attendance_date`).
 
 ### 3.13 `notifications`
 | Column | Type | Constraints |
