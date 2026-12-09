@@ -29,3 +29,8 @@ pgdata/
 .DS_Store
 *.swp
 .idea/
+
+# Python packaging
+*.egg-info/
+build/
+dist/

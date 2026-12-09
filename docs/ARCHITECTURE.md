@@ -135,16 +135,18 @@ muallim/
 |---|---|---|---|
 | `ENV` | `dev` | yes | `dev` \| `test` \| `staging` \| `prod` |
 | `DATABASE_URL` | `postgresql+psycopg://muallim:<password>@localhost:5434/muallim_dev` | yes | |
-| `TEST_DATABASE_URL` | `…/muallim_test` | tests | |
+| `TEST_DATABASE_URL` | `…/muallim_test` | tests | database name must end in `_test`; the suite refuses anything else |
 | `JWT_SECRET` | — | yes | ≥ 32 random bytes; startup fails in `staging`/`prod` if missing or short |
-| `ACCESS_TOKEN_MINUTES` | `15` | no | |
+| `DB_CONNECT_TIMEOUT_SECONDS` | `5` | no | keeps health checks fast when the DB is down |
+| `ACCESS_TOKEN_MINUTES` | `15` | no | added with MU-005 |
 | `REFRESH_TOKEN_DAYS` | `30` | no | |
-| `BCRYPT_ROUNDS` | `12` | no | lowered (e.g. 4) only in `test` for speed |
-| `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | no | |
+| `BCRYPT_ROUNDS` | `12` | no | added with MU-004; lowered (e.g. 4) only in `test` for speed |
+| `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | no | added with MU-008 |
 | `CORS_ORIGINS` | empty | no | mobile apps don't need CORS; only for a web build |
 | `LOG_LEVEL` | `INFO` | no | |
 | `ENABLE_DOCS` | `true` in dev, `false` in prod | no | Swagger UI / OpenAPI |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | — | compose | used by the Postgres container |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `POSTGRES_TEST_DB` | — | compose | used by the Postgres container; the init script creates the test DB |
+| `DB_HOST_PORT` / `API_HOST_PORT` | `5434` / `8010` | compose | host ports, bound to `127.0.0.1` only |
 
 **Mobile variables** (embedded in the app bundle, therefore **never secret**)
 
@@ -155,18 +157,21 @@ muallim/
 
 **Rules:** `.env` is git-ignored and only `.env.example` is committed; production secrets live only on the server (file readable by the deploy user) and EAS secrets; secrets never appear in logs, error responses, the mobile bundle or test fixtures.
 
-### 4.4 Library choices to correct in Phase 1
+### 4.4 Library choices (resolved in MU-002)
 
 | Installed | Problem | Replacement |
 |---|---|---|
 | `python-jose` | Slow maintenance, past CVEs, unneeded JOSE features | **PyJWT** (HS256 only) |
 | `passlib` + `bcrypt 5` | passlib is unmaintained and has known incompatibilities with bcrypt ≥ 4.1 | Use **`bcrypt`** directly (cost 12). Reject passwords > 72 bytes in validation. |
-| — | Missing test deps | `pytest`, `httpx` (for FastAPI `TestClient`), `ruff` |
+| `httpx` (test client) | Starlette 1.10 deprecates `httpx` for `TestClient` | **`httpx2`** |
+| — | Missing dev tools | `pytest`, `ruff`, `mypy` (strict) |
+
+The local virtual environment is `backend/.venv` (Python 3.12). The older `backend/venv` (Python 3.10) is unused and git-ignored. Exact versions: `backend/pyproject.toml`.
 
 ### 4.5 Deployment
 
 - `docker-compose.prod.yml`: `api` (python:3.12-slim, non-root user, uvicorn 2 workers), `db` (postgres:16, volume, **not** published to the internet), `caddy` (automatic HTTPS).
-- Migrations run as a one-off `alembic upgrade head` before the API starts.
+- Migrations run as an explicit one-off `alembic upgrade head` (`docker compose run --rm api alembic upgrade head`) before the new API version starts. The API image's default command starts Uvicorn only; it never applies migrations on startup, in any environment (dev included), so a schema change is always a deliberate step and several workers or replicas never race to migrate.
 - Nightly `pg_dump` to a file kept off the VPS (cron + rsync/object storage). Restore tested once per phase.
 - Mobile builds via **EAS Build** (`development`, `preview`, `production` profiles); API URL per profile through `EXPO_PUBLIC_API_URL`.
 

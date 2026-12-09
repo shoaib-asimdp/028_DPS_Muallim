@@ -253,7 +253,7 @@ Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALU
 
 ## 7. Migration plan
 
-- Migration 0001: enums, all tables, constraints, indexes.
-- Migration 0002: seed `quran_surahs` (114 rows) and default subjects.
+- Migration `0001` (MU-002): empty baseline.
+- Each later story adds its own migration for the tables it introduces (e.g. `users` with MU-004, `students` with MU-010, `subjects` + `quran_surahs` seed with MU-017), so every migration is small, reviewed with its story, and tested up/down.
 - Muallim account created with CLI `python -m app.cli create-muallim` (prompts for password; never in a migration).
 - Every migration must upgrade and downgrade cleanly on an empty DB (tested in CI).
