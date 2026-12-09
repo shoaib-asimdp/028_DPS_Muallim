@@ -183,7 +183,7 @@ The local virtual environment is `backend/.venv` (Python 3.12). The older `backe
 
 Expo Router with one area per role. The root navigator (`src/navigation/RootNavigator.tsx`) wraps each area in `Stack.Protected` so **only the signed-in role's area is mounted**; any other role's URL (typed or deep-linked) falls back to the anchor route `index`, which redirects to the user's own home. Signed-out users only have `(auth)`. Verified against the SDK 58 protected-routes docs and covered by tests in MU-003. The server still enforces every permission; client guards are only UX.
 
-**Each role has its own URL prefix** (`/muallim`, `/parent`, `/student`) instead of a pathless `(muallim)` group. With pathless groups, `(muallim)/index`, `(parent)/index` and `(student)/index` would all be `/`, and screens such as `(parent)/homework` and `(student)/homework` would share `/homework`, so URLs and deep links would be ambiguous. Only `(auth)` stays pathless (`/login`).
+**Each role has its own URL prefix** (`/muallim`, `/parent`, `/student`) instead of a pathless `(muallim)` group. With pathless groups, `(muallim)/index`, `(parent)/index` and `(student)/index` would all be `/`, and screens such as `(parent)/homework` and `(student)/homework` would share `/homework`, so URLs and deep links would be ambiguous. Only `(auth)` stays pathless (`/login`). `change-password.tsx` sits outside `(auth)` because `(auth)` is only mounted for signed-out users, while changing a password needs a signed-in one (MU-007).
 
 MU-003 built the areas with placeholder homes and the guard driven by a session that is always signed out. MU-005 supplies the real session; MU-009 adds each role's tab layout. Target tree:
 
@@ -193,8 +193,9 @@ src/app/
 ├── index.tsx                    # redirects to /login or the role's home
 ├── +not-found.tsx
 ├── (auth)/
-│   ├── login.tsx
-│   └── change-password.tsx      # forced when must_change_password = true
+│   └── login.tsx                # signed-out users only
+├── change-password.tsx          # /change-password: any signed-in user; the only screen while
+│                                # must_change_password = true (MU-007)
 ├── muallim/                     # /muallim
 │   ├── (tabs)/
 │   │   ├── _layout.tsx          # Tabs: Home · Students · Today · Reports · More

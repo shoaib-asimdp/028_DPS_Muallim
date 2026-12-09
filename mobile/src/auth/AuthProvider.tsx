@@ -15,7 +15,7 @@ import { SessionProvider, type Session } from '@/session';
 import { requestLogin } from './authApi';
 import { AuthSession, type AuthedRequestOptions } from './authSession';
 import { clearTokens, loadTokens, saveTokens } from './tokenStorage';
-import type { AuthUser, StoredTokens } from './types';
+import type { AuthUser, StoredTokens, TokenResponse } from './types';
 
 /** Sign-out waits at most this long for the server before clearing the device anyway. */
 const LOGOUT_TIMEOUT_MS = 5_000;
@@ -30,6 +30,12 @@ type AuthContextValue = {
    * cannot be reached.
    */
   signOut: (options?: { everywhere?: boolean }) => Promise<void>;
+  /**
+   * Replace the password. The server ends every other session and returns a new token
+   * pair for this device, which replaces the current one. Throws ApiError (422 with
+   * field details for a wrong current password or a refused new one).
+   */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   /** Request as the signed-in user, refreshing an expired access token once. */
   request: <T>(method: HttpMethod, path: string, options?: AuthedRequestOptions) => Promise<T>;
 };
@@ -146,6 +152,25 @@ export function AuthProvider({
     await clearTokens().catch(() => undefined);
   }, []);
 
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      const session = sessionRef.current;
+      if (!session) {
+        throw new Error('Not signed in');
+      }
+      const response = await session.request<TokenResponse>('POST', '/auth/change-password', {
+        body: { current_password: currentPassword, new_password: newPassword },
+      });
+      const tokens = { accessToken: response.access_token, refreshToken: response.refresh_token };
+      // The old pair is already revoked on the server, so switch even if storing fails;
+      // the next app start then asks for sign-in.
+      startSession(tokens);
+      setState({ status: 'signedIn', user: response.user });
+      await saveTokens(tokens).catch(() => undefined);
+    },
+    [startSession],
+  );
+
   const request = useCallback(
     <T,>(method: HttpMethod, path: string, options?: AuthedRequestOptions): Promise<T> => {
       const session = sessionRef.current;
@@ -159,7 +184,11 @@ export function AuthProvider({
 
   const session: Session = useMemo(() => {
     if (state.status === 'signedIn') {
-      return { status: 'signedIn', role: state.user.role };
+      return {
+        status: 'signedIn',
+        role: state.user.role,
+        mustChangePassword: state.user.must_change_password,
+      };
     }
     return { status: state.status };
   }, [state]);
@@ -169,9 +198,10 @@ export function AuthProvider({
       user: state.status === 'signedIn' ? state.user : null,
       signIn,
       signOut,
+      changePassword,
       request,
     }),
-    [state, signIn, signOut, request],
+    [state, signIn, signOut, changePassword, request],
   );
 
   return (

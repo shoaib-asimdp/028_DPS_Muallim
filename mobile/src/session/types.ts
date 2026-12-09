@@ -3,14 +3,14 @@ export const ROLES = ['muallim', 'parent', 'student'] as const;
 export type Role = (typeof ROLES)[number];
 
 /**
- * What the app knows about the signed-in user.
- * MU-003 only defines the shape: there is no sign-in yet, so the app always starts
- * signed out. The authentication stories (MU-005 onwards) restore and change it.
+ * What the app knows about the signed-in user (supplied by AuthProvider).
+ * `mustChangePassword` (absent means false) keeps the user on the change-password screen
+ * until a temporary password is replaced (MU-007).
  */
 export type Session =
   | { status: 'loading' }
   | { status: 'signedOut' }
-  | { status: 'signedIn'; role: Role };
+  | { status: 'signedIn'; role: Role; mustChangePassword?: boolean };
 
 export const SIGNED_OUT: Session = { status: 'signedOut' };
 

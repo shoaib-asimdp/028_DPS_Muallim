@@ -188,7 +188,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 3. Mobile routes such users to `change-password` before anything else.
 
 **Backend tasks:** dependency enforcing the flag; change-password route.
-**Mobile tasks:** `(auth)/change-password.tsx`; guard in root layout.
+**Mobile tasks:** `change-password.tsx` (top level, not in `(auth)`, which is for signed-out users only); guard in root layout.
 **Database tasks:** None.
 **Security considerations:** audit `password_change`; never echo passwords.
 **Unit tests:** password policy; guard redirect logic.

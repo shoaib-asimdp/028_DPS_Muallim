@@ -35,6 +35,21 @@ class LogoutRequest(APIModel):
     refresh_token: RefreshTokenValue
 
 
+class ChangePasswordRequest(APIModel):
+    # Not stripped; the policy (10-72 bytes) is checked by the service so the error can
+    # name the field without echoing the value.
+    current_password: Annotated[
+        str,
+        StringConstraints(min_length=1, max_length=1024, strip_whitespace=False),
+        Field(repr=False),
+    ]
+    new_password: Annotated[
+        str,
+        StringConstraints(min_length=1, max_length=1024, strip_whitespace=False),
+        Field(repr=False),
+    ]
+
+
 class CurrentUser(APIModel):
     id: uuid.UUID
     role: UserRole

@@ -79,6 +79,7 @@ mobile/
 │   │   ├── index.tsx        # redirects to /login or the role's home
 │   │   ├── +not-found.tsx
 │   │   ├── (auth)/login.tsx # /login: sign-in form (MU-005)
+│   │   ├── change-password.tsx # /change-password; forced for temporary passwords (MU-007)
 │   │   ├── muallim/         # /muallim
 │   │   ├── parent/          # /parent
 │   │   └── student/         # /student
@@ -130,7 +131,8 @@ v1 is English with a light theme. Arabic content (right-to-left text, an Arabic 
 
 ## Known limitations
 
-- **Sign-in (MU-005, MU-006):** tokens are stored only in SecureStore (`muallim.access_token`, `muallim.refresh_token`). Each role home has *Sign out* and *Sign out on all devices* until the profile/More screen arrives with MU-009. Sign-out clears the device even when the server can't be reached. There is no server-data cache yet; when one is added, sign-out must clear it.
+- **Temporary passwords (MU-007):** a user with `must_change_password` only reaches `/change-password` (or can sign out) until the change succeeds. The server then ends every other session and returns a new token pair for this device.
+- **Sign-in (MU-005, MU-006):** tokens are stored only in SecureStore (`muallim.access_token`, `muallim.refresh_token`). Each role home has *Change password*, *Sign out* and *Sign out on all devices* until the profile/More screen arrives with MU-009. Sign-out clears the device even when the server can't be reached. There is no server-data cache yet; when one is added, sign-out must clear it.
 - **Device testing:** this foundation was checked with unit and component tests, `expo export` bundles for Android and iOS, and a web dev-server run. It has not been run on a physical device, emulator or simulator.
 - **No EAS build profiles yet:** `eas.json` and app identifiers come in MU-048.
 - **Web:** web works for quick checks, but it is not a supported target. Secure storage is unavailable there.
