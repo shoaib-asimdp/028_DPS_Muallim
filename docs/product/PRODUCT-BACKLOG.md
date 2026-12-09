@@ -1,0 +1,71 @@
+# Product Backlog
+
+Single source of truth for story **status**. Story details: [USER-STORIES.md](USER-STORIES.md). Statuses: `Backlog` → `Ready` → `In Progress` → `In Review` → `Done` (also `Blocked`, `Cancelled`).
+
+Priority uses MoSCoW: **Must**, **Should**, **Could**.
+
+Issues are created on GitHub when a phase is approved to start ([workflow §7](../development/DEVELOPMENT-WORKFLOW.md#7-github-issues)).
+
+| ID | Title | Epic | Phase | Role | Priority | Status | Issue | PR |
+|---|---|---|---|---|---|---|---|---|
+| MU-001 | Development process and user story documentation | E0 | 0 | Muallim (project owner) | Must | In Review | [#1](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/1) | [#10](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/10) |
+| MU-002 | Backend project foundation | E1 | 1 | Muallim (enabler) | Must | Ready | [#2](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/2) | — |
+| MU-003 | Mobile app foundation and design system | E1 | 1 | Muallim, Parent, Student (enabler) | Must | Ready | [#3](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/3) | — |
+| MU-004 | Muallim account bootstrap | E2 | 1 | Muallim | Must | Ready | [#4](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/4) | — |
+| MU-005 | User login | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#5](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/5) | — |
+| MU-006 | Session refresh and logout | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#6](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/6) | — |
+| MU-007 | Change password and forced first-login change | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#7](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/7) | — |
+| MU-008 | Account lockout after failed logins | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#8](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/8) | — |
+| MU-009 | Role-based navigation | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#9](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/9) | — |
+| MU-010 | Create a student record | E3 | 2 | Muallim | Must | Backlog | — | — |
+| MU-011 | View and search students (scoped list) | E3 | 2 | Muallim, Parent, Student | Must | Backlog | — | — |
+| MU-012 | Edit and archive a student | E3 | 2 | Muallim | Must | Backlog | — | — |
+| MU-013 | Create and manage parent accounts | E3 | 2 | Muallim | Must | Backlog | — | — |
+| MU-014 | Link parents to students | E3 | 2 | Muallim | Must | Backlog | — | — |
+| MU-015 | Create a student login | E3 | 2 | Muallim | Should | Backlog | — | — |
+| MU-016 | Reset password and deactivate accounts | E3 | 2 | Muallim | Must | Backlog | — | — |
+| MU-017 | Manage subjects | E3 | 2 | Muallim | Must | Backlog | — | — |
+| MU-018 | Parent sees linked children and switches child | E3 | 2 | Parent | Must | Backlog | — | — |
+| MU-019 | Student sees own profile | E3 | 2 | Student | Should | Backlog | — | — |
+| MU-020 | Record lesson progress | E4 | 3 | Muallim | Must | Backlog | — | — |
+| MU-021 | Today quick entry | E4 | 3 | Muallim | Should | Backlog | — | — |
+| MU-022 | Edit or void a progress entry with history | E4 | 3 | Muallim | Must | Backlog | — | — |
+| MU-023 | Mark daily attendance | E5 | 3 | Muallim | Must | Backlog | — | — |
+| MU-024 | Parent views child's learning progress | E4 | 3 | Parent | Must | Backlog | — | — |
+| MU-025 | Parent views child's attendance | E5 | 3 | Parent | Must | Backlog | — | — |
+| MU-026 | Student views my lessons and progress | E4 | 3 | Student | Must | Backlog | — | — |
+| MU-027 | Student learning history | E4 | 3 | Student | Should | Backlog | — | — |
+| MU-028 | Assign homework | E6 | 4 | Muallim | Must | Backlog | — | — |
+| MU-029 | Review homework | E6 | 4 | Muallim | Must | Backlog | — | — |
+| MU-030 | Record a mistake | E7 | 4 | Muallim | Must | Backlog | — | — |
+| MU-031 | Record correction checks (correction history) | E7 | 4 | Muallim | Must | Backlog | — | — |
+| MU-032 | Schedule revision | E8 | 4 | Muallim | Must | Backlog | — | — |
+| MU-033 | Record revision result | E8 | 4 | Muallim | Must | Backlog | — | — |
+| MU-034 | Parent views homework | E6 | 4 | Parent | Must | Backlog | — | — |
+| MU-035 | Parent views mistakes and correction status | E7 | 4 | Parent | Must | Backlog | — | — |
+| MU-036 | Student views my homework | E6 | 4 | Student | Must | Backlog | — | — |
+| MU-037 | Student views my mistakes | E7 | 4 | Student | Must | Backlog | — | — |
+| MU-038 | Student views revision schedule | E8 | 4 | Student | Must | Backlog | — | — |
+| MU-039 | Generate in-app notifications | E9 | 5 | Parent, Student | Must | Backlog | — | — |
+| MU-040 | View notifications | E9 | 5 | Muallim, Parent, Student | Must | Backlog | — | — |
+| MU-041 | Muallim dashboard | E10 | 5 | Muallim | Must | Backlog | — | — |
+| MU-042 | Parent dashboard | E10 | 5 | Parent | Must | Backlog | — | — |
+| MU-043 | Student dashboard | E10 | 5 | Student | Must | Backlog | — | — |
+| MU-044 | Student progress report | E10 | 5 | Muallim, Parent, Student | Should | Backlog | — | — |
+| MU-045 | Class report | E10 | 5 | Muallim | Could | Backlog | — | — |
+| MU-046 | Production deployment on a VPS | E11 | 6 | Muallim | Must | Backlog | — | — |
+| MU-047 | Automated backups and restore | E11 | 6 | Muallim | Must | Backlog | — | — |
+| MU-048 | Android and iOS builds with EAS | E11 | 6 | Muallim, Parent, Student | Must | Backlog | — | — |
+| MU-049 | Security review and dependency audit | E11 | 6 | Muallim | Must | Backlog | — | — |
+| MU-050 | Student data export and deletion on request | E11 | 6 | Muallim, Parent | Should | Backlog | — | — |
+
+## Blocked by open questions
+
+Resolved: Qur'an and Arabic learning are in scope (2026-12-09). Remaining questions must be answered before the listed stories move to `Ready` (see [PROJECT-OVERVIEW §5](../PROJECT-OVERVIEW.md#5-domain-quran-and-arabic-learning)):
+
+| Question | Affects |
+|---|---|
+| One session per student per day? | MU-023 |
+| Phone number or username as login ID? | MU-005, MU-013, MU-015 |
+| Push notifications at launch? | MU-039, MU-040 (scope) |
+| Urdu / RTL needed? | MU-003 (i18n setup) |
