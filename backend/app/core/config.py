@@ -16,6 +16,7 @@ Environment = Literal["dev", "test", "staging", "prod"]
 
 ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 MIN_JWT_SECRET_BYTES = 32
+DEFAULT_BCRYPT_ROUNDS = 12
 
 
 class Settings(BaseSettings):
@@ -36,6 +37,8 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     enable_docs: bool | None = None
     db_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
+    # bcrypt cost factor. Only the test environment may go below 12 (for speed).
+    bcrypt_rounds: int = Field(default=DEFAULT_BCRYPT_ROUNDS, ge=4, le=16)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -60,6 +63,10 @@ class Settings(BaseSettings):
                 )
             if "*" in self.cors_origins:
                 raise ValueError(f"CORS_ORIGINS must not contain '*' when ENV={self.env}")
+        if self.env != "test" and self.bcrypt_rounds < DEFAULT_BCRYPT_ROUNDS:
+            raise ValueError(
+                f"BCRYPT_ROUNDS must be at least {DEFAULT_BCRYPT_ROUNDS} when ENV={self.env}"
+            )
         return self
 
     @property

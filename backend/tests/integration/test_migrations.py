@@ -10,7 +10,7 @@ from app.db.base import NAMING_CONVENTION
 from app.models import Base
 from tests.conftest import alembic_config
 
-BASELINE = "0001"
+HEAD = "0002"  # users and audit_logs (MU-004)
 
 
 def current_revision(url: str) -> str | None:
@@ -22,25 +22,43 @@ def current_revision(url: str) -> str | None:
         engine.dispose()
 
 
-def test_single_head_is_the_baseline(test_database_url: str) -> None:
+def test_single_head(test_database_url: str) -> None:
     script = ScriptDirectory.from_config(alembic_config(test_database_url))
-    assert script.get_heads() == [BASELINE]
+    assert script.get_heads() == [HEAD]
 
 
 def test_upgrade_downgrade_upgrade_cycle(migrated_database: str) -> None:
     cfg = alembic_config(migrated_database)
-    assert current_revision(migrated_database) == BASELINE
+    assert current_revision(migrated_database) == HEAD
 
     command.downgrade(cfg, "base")
     assert current_revision(migrated_database) is None
 
     command.upgrade(cfg, "head")
-    assert current_revision(migrated_database) == BASELINE
+    assert current_revision(migrated_database) == HEAD
 
 
 def test_only_approved_tables_exist(engine: Engine) -> None:
-    # MU-002 creates no product tables; they arrive with their own stories.
-    assert set(inspect(engine).get_table_names()) == {"alembic_version"}
+    # Product tables arrive with their own stories (DATABASE-DESIGN §7).
+    assert set(inspect(engine).get_table_names()) == {"alembic_version", "users", "audit_logs"}
+
+
+def test_downgrade_removes_tables_and_enum(migrated_database: str) -> None:
+    cfg = alembic_config(migrated_database)
+    command.downgrade(cfg, "0001")
+    try:
+        engine = create_engine(migrated_database)
+        try:
+            assert set(inspect(engine).get_table_names()) == {"alembic_version"}
+            with engine.connect() as conn:
+                enum_count = conn.execute(
+                    text("SELECT count(*) FROM pg_type WHERE typname = 'user_role'")
+                ).scalar_one()
+            assert enum_count == 0
+        finally:
+            engine.dispose()
+    finally:
+        command.upgrade(cfg, "head")
 
 
 def test_models_match_migrated_schema(engine: Engine) -> None:

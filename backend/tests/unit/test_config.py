@@ -15,6 +15,7 @@ SETTING_ENV_VARS = (
     "LOG_LEVEL",
     "ENABLE_DOCS",
     "DB_CONNECT_TIMEOUT_SECONDS",
+    "BCRYPT_ROUNDS",
 )
 
 
@@ -108,3 +109,20 @@ def test_wildcard_cors_refused_when_deployed() -> None:
 
 def test_wildcard_cors_allowed_in_dev() -> None:
     assert make(cors_origins="*").cors_origins == ["*"]
+
+
+def test_bcrypt_rounds_default_to_12() -> None:
+    assert make().bcrypt_rounds == 12
+
+
+def test_only_the_test_environment_may_lower_bcrypt_rounds() -> None:
+    assert make(env="test", bcrypt_rounds=4).bcrypt_rounds == 4
+    with pytest.raises(ValidationError, match="BCRYPT_ROUNDS must be at least 12"):
+        make(env="dev", bcrypt_rounds=10)
+    with pytest.raises(ValidationError, match="BCRYPT_ROUNDS"):
+        make(env="prod", jwt_secret="x" * MIN_JWT_SECRET_BYTES, bcrypt_rounds=4)
+
+
+def test_bcrypt_rounds_upper_bound() -> None:
+    with pytest.raises(ValidationError):
+        make(bcrypt_rounds=17)
