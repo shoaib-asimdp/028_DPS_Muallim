@@ -4,7 +4,7 @@ A lightweight mobile app for one Muallim (teacher) to record students' Qur'an an
 
 - **Docs:** [docs/PROJECT-OVERVIEW.md](docs/PROJECT-OVERVIEW.md) (start here)
 - **Backend:** [backend/README.md](backend/README.md) (FastAPI, PostgreSQL)
-- **Mobile:** `mobile/` (Expo, React Native)
+- **Mobile:** [mobile/README.md](mobile/README.md) (Expo, React Native)
 - **How we work:** [docs/development/DEVELOPMENT-WORKFLOW.md](docs/development/DEVELOPMENT-WORKFLOW.md), stories in [docs/product/USER-STORIES.md](docs/product/USER-STORIES.md)
 
 Never commit `.env` or real student data: this repository is public.

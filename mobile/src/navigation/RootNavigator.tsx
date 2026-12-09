@@ -1,0 +1,43 @@
+import { Stack } from 'expo-router';
+
+import { LoadingState, Screen } from '@/components/ui';
+import { useSession } from '@/session';
+
+/**
+ * Root stack. Each role's screens live under their own URL prefix (/muallim, /parent,
+ * /student) and are mounted only for that role: Stack.Protected removes the other groups,
+ * so opening another role's URL (e.g. a deep link) falls back to the anchor route `index`,
+ * which redirects to the right home. This is a UX guard only; the API enforces permissions.
+ */
+export function RootNavigator() {
+  const session = useSession();
+
+  if (session.status === 'loading') {
+    return (
+      <Screen centered scroll={false} edges={['top', 'bottom', 'left', 'right']}>
+        <LoadingState />
+      </Screen>
+    );
+  }
+
+  const role = session.status === 'signedIn' ? session.role : null;
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Protected guard={role === null}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={role === 'muallim'}>
+        <Stack.Screen name="muallim" />
+      </Stack.Protected>
+      <Stack.Protected guard={role === 'parent'}>
+        <Stack.Screen name="parent" />
+      </Stack.Protected>
+      <Stack.Protected guard={role === 'student'}>
+        <Stack.Screen name="student" />
+      </Stack.Protected>
+      <Stack.Screen name="+not-found" options={{ headerShown: true }} />
+    </Stack>
+  );
+}

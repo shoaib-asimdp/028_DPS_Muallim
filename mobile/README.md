@@ -1,0 +1,136 @@
+# Muallim mobile app
+
+One Expo app for all three roles: Muallim, parent and student. Built with React Native, Expo SDK 58, TypeScript (strict) and Expo Router. Architecture: [../docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) §5–§7.
+
+> Expo changes between SDK releases. Check APIs against the SDK 58 docs before using them (see [AGENTS.md](AGENTS.md)), and add packages with `npx expo install`, never with `npm install <pkg>`, so versions match the SDK.
+
+## Requirements
+
+- Node.js with npm (developed with Node 26 and npm 11)
+- The backend running locally for real API calls (see [../backend/README.md](../backend/README.md)). The app starts without it.
+- To run on a phone: the **Expo Go** app (SDK 58), with the phone on the same network as this computer
+
+## Setup
+
+```bash
+cd mobile
+npm install
+cp .env.example .env.local   # optional: only needed to point the app at a different API URL
+```
+
+## Configuration
+
+Configuration is read from `EXPO_PUBLIC_*` variables, validated in `src/config/env.ts`. Set them in `mobile/.env.local` (git-ignored) or in the shell.
+
+| Variable | Values | Default |
+|---|---|---|
+| `EXPO_PUBLIC_ENV` | `development`, `preview`, `production` | `development` |
+| `EXPO_PUBLIC_API_URL` | Absolute URL ending in `/api/v1` | development only: `http://localhost:8010/api/v1` |
+
+Where the backend URL points depends on where the app runs:
+
+| App runs on | `EXPO_PUBLIC_API_URL` |
+|---|---|
+| Web, or iOS simulator on this computer | leave unset (uses `localhost:8010`) |
+| Android emulator | `http://10.0.2.2:8010/api/v1` |
+| Phone with Expo Go | `http://<this computer's LAN IP>:8010/api/v1`. The API container only listens on `127.0.0.1`, so run the backend with `uvicorn ... --host 0.0.0.0 --port 8010` for phone testing |
+
+Rules:
+
+- **`EXPO_PUBLIC_*` values are compiled into the app and anyone can read them.** Never put passwords, keys or other secrets in them. Backend secrets stay on the server.
+- In `preview` and `production`, `EXPO_PUBLIC_API_URL` is required and must use `https`. These builds are configured with EAS environment variables in MU-048 (Android and iOS builds with EAS).
+- Never commit a machine-specific IP address. `.env`, `.env.*` and `.env.local` are git-ignored; only `.env.example` is committed.
+- Read variables only as `process.env.EXPO_PUBLIC_NAME`. Expo does not inline destructured or computed reads.
+
+## Run
+
+```bash
+npm start            # Expo dev server: scan the QR code with Expo Go, or press a / i / w
+npm run android      # Android emulator or connected device
+npm run ios          # iOS simulator (macOS only)
+npm run web          # browser
+```
+
+Until sign-in exists (MU-005), the app always opens on the sign-in placeholder.
+
+## Checks (run before every commit)
+
+```bash
+npm test             # Jest + React Native Testing Library
+npm run typecheck    # tsc --noEmit (strict)
+npm run lint         # expo lint (ESLint, eslint-config-expo)
+npm run doctor       # expo-doctor: SDK compatibility and config
+npx expo install --check
+```
+
+`tsc` checks route links against the typed routes that `npx expo start` generates in `.expo/types` (git-ignored). Start the dev server once after adding or renaming routes.
+
+## Project structure
+
+```
+mobile/
+├── app.json                 # Expo config (name, scheme, plugins)
+├── eslint.config.js
+├── .env.example
+├── assets/images/           # icons and splash
+├── src/
+│   ├── app/                 # routes only: every file is a screen
+│   │   ├── _layout.tsx      # providers, splash, root error boundary
+│   │   ├── index.tsx        # redirects to /login or the role's home
+│   │   ├── +not-found.tsx
+│   │   ├── (auth)/login.tsx # /login (placeholder until MU-005)
+│   │   ├── muallim/         # /muallim
+│   │   ├── parent/          # /parent
+│   │   └── student/         # /student
+│   ├── navigation/          # RootNavigator (role guards), RoleStack, RoleHome, navigation theme
+│   ├── session/             # Role, Session, SessionProvider/useSession
+│   ├── components/ui/       # Screen, AppText, Button, TextField, Card, StatusChip, EmptyState, ErrorState, LoadingState
+│   ├── theme/               # colours, spacing, radii, layout, typography tokens
+│   ├── api/                 # createApiClient, getApiClient, ApiError
+│   ├── config/              # EXPO_PUBLIC_* parsing and validation
+│   ├── services/            # secureStorage (expo-secure-store wrapper)
+│   └── i18n/                # t() and English strings
+└── tests/                   # *.test.ts(x) plus setup.ts
+```
+
+Imports use the `@/` alias for `src/`, for example `import { Button } from '@/components/ui'`.
+
+### Navigation and roles
+
+Each role has its own URL prefix, and the root navigator mounts only the signed-in role's area with `Stack.Protected`. Opening another role's URL redirects to the user's own home, and signed-out users only see `/login`. This guard is for user experience only: the backend enforces every permission. Until MU-005 adds sign-in, the session is always "signed out". Tests drive the guard by passing a session to `SessionProvider`.
+
+### API client
+
+`getApiClient()` returns a client for `EXPO_PUBLIC_API_URL`. Pass paths relative to `/api/v1`, for example `getApiClient().get('/health')`.
+
+- It sends and receives JSON, with a 15-second timeout by default.
+- It refuses absolute URLs, so requests never leave the API host.
+- Every failure is thrown as `ApiError` with these fields:
+  - `kind`: `http`, `network`, `timeout` or `invalid_response`
+  - `status`, `code`, `message`, `details`, `requestId`
+  - `fieldErrors()`, which maps 422 errors to form fields
+- Error messages are safe to show to users. Raw response bodies are never shown.
+- Authentication headers and token refresh come with MU-005 and MU-006.
+
+### Secure storage
+
+`saveSecureItem`, `getSecureItem` and `deleteSecureItem` in `src/services/secureStorage.ts` wrap `expo-secure-store` (iOS Keychain, Android Keystore).
+
+- Values stay on the device (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`).
+- Keys may contain only letters, digits, `.`, `-` and `_`.
+- Failures throw `SecureStorageError`, which never contains the stored value.
+- There is no fallback to AsyncStorage, and passwords are never stored.
+- SecureStore is not available on web.
+
+### Design system
+
+Tokens are in `src/theme`, and all colours are from ARCHITECTURE §6.1. Text and background pairs are tested for WCAG AA contrast (4.5:1). Use the `ui` components and tokens instead of raw values, and put every user-facing string through `t()` (`src/i18n`).
+
+v1 is English with a light theme. Arabic content (right-to-left text, an Arabic font with diacritics, the `ArabicText` component) is added with the first story that shows Arabic.
+
+## Known limitations
+
+- **No sign-in yet:** role homes are placeholders, reachable only in tests until MU-005 and MU-009.
+- **Device testing:** this foundation was checked with unit and component tests, `expo export` bundles for Android and iOS, and a web dev-server run. It has not been run on a physical device, emulator or simulator.
+- **No EAS build profiles yet:** `eas.json` and app identifiers come in MU-048.
+- **Web:** web works for quick checks, but it is not a supported target. Secure storage is unavailable there.

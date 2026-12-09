@@ -4,7 +4,7 @@
 
 | Path | Found | Action |
 |---|---|---|
-| `mobile/` | Expo **SDK 58** "tabs" template, untouched (React 19.3, RN 0.88.2, expo-router 58, TypeScript 6, `typedRoutes` on). Routes live in `mobile/app/`. No Jest / RNTL installed. `app.json` name/slug/scheme = `mobile`. | Keep. In Phase 1: move routes to `mobile/src/app/` (matches `mobile/AGENTS.md`), rename app, remove template screens, add test tooling. |
+| `mobile/` | Expo **SDK 58** app (React 19.3, RN 0.88.1, expo-router 58, TypeScript 6, `typedRoutes` on). Started from the "tabs" template; MU-003 moved routes to `mobile/src/app/`, removed the template screens, renamed the app to Muallim and added Jest + RNTL, ESLint, the design system, API client and SecureStore wrapper. | See [mobile/README.md](../mobile/README.md). |
 | `mobile/AGENTS.md` | Expo agent rules: use `npx expo install`, verify APIs against versioned docs (v58), run lint + `tsc` before done. | Follow. |
 | `backend/venv/` | Python **3.10.12** venv with fastapi 0.162, sqlalchemy 2.0.59, alembic 1.20, pydantic 2.14, pydantic-settings, psycopg 3.3, python-jose 3.5, passlib 1.9.6, bcrypt 5.1, uvicorn. **No** pytest, httpx. | Recreate with **Python 3.12** (3.10 reached end-of-life Oct 2026; 3.12 is installed on this machine). Replace python-jose and passlib (see §4.4). |
 | `backend/app/` | Empty | Scaffold in Phase 1. |
@@ -90,17 +90,21 @@ muallim/
 │       ├── db/                   # constraint & relationship tests
 │       └── api/                  # endpoint, auth, permission, isolation tests
 └── mobile/
-    ├── app.json / package.json / tsconfig.json / eas.json
-    ├── jest.config.js
-    └── src/
-        ├── app/                  # Expo Router routes ONLY (see §5)
-        ├── api/                  # typed fetch client, endpoint functions, query keys
-        ├── auth/                 # AuthProvider, token storage (expo-secure-store)
-        ├── components/           # design-system components (ui/) + feature components
-        ├── features/             # per-module hooks/components (students, homework, ...)
-        ├── theme/                # tokens: colors, spacing, typography, radii
-        ├── utils/                # dates, formatting, validation schemas (zod)
-        └── __tests__/            # or co-located *.test.tsx
+    ├── app.json / package.json / tsconfig.json / eslint.config.js / .env.example
+    ├── src/
+    │   ├── app/                  # Expo Router routes ONLY (see §5)
+    │   ├── api/                  # typed fetch client, ApiError; endpoint functions and query keys later
+    │   ├── components/ui/        # design-system components (§6.2)
+    │   ├── config/               # EXPO_PUBLIC_* configuration, validated
+    │   ├── i18n/                 # t() and English strings
+    │   ├── navigation/           # root navigator with role guards, shared role layouts
+    │   ├── services/             # device services: secureStorage (expo-secure-store)
+    │   ├── session/              # session shape, roles, SessionProvider (filled in by MU-005)
+    │   ├── theme/                # tokens: colors, spacing, radii, layout, typography
+    │   ├── features/             # per-module hooks/components (students, homework, ...), from Phase 2
+    │   └── utils/                # dates, formatting, validation schemas (zod), when first needed
+    ├── tests/                    # Jest + React Native Testing Library (*.test.ts[x])
+    └── eas.json                  # build profiles (MU-048)
 ```
 
 ## 4. Backend design
@@ -177,15 +181,21 @@ The local virtual environment is `backend/.venv` (Python 3.12). The older `backe
 
 ## 5. Mobile navigation
 
-Expo Router with role-based route groups. The root layout reads auth state and **only mounts the route group for the signed-in role** (use Expo Router's protected-route guards — verify exact API against SDK 58 docs before implementing, as required by `mobile/AGENTS.md`). The server still enforces every permission; client guards are only UX.
+Expo Router with one area per role. The root navigator (`src/navigation/RootNavigator.tsx`) wraps each area in `Stack.Protected` so **only the signed-in role's area is mounted**; any other role's URL (typed or deep-linked) falls back to the anchor route `index`, which redirects to the user's own home. Signed-out users only have `(auth)`. Verified against the SDK 58 protected-routes docs and covered by tests in MU-003. The server still enforces every permission; client guards are only UX.
+
+**Each role has its own URL prefix** (`/muallim`, `/parent`, `/student`) instead of a pathless `(muallim)` group. With pathless groups, `(muallim)/index`, `(parent)/index` and `(student)/index` would all be `/`, and screens such as `(parent)/homework` and `(student)/homework` would share `/homework`, so URLs and deep links would be ambiguous. Only `(auth)` stays pathless (`/login`).
+
+MU-003 built the areas with placeholder homes and the guard driven by a session that is always signed out. MU-005 supplies the real session; MU-009 adds each role's tab layout. Target tree:
 
 ```
 src/app/
-├── _layout.tsx                  # providers (Query, Auth, Theme) + role guard
+├── _layout.tsx                  # providers (Theme, Session; Query later) + RootNavigator (role guard)
+├── index.tsx                    # redirects to /login or the role's home
+├── +not-found.tsx
 ├── (auth)/
 │   ├── login.tsx
 │   └── change-password.tsx      # forced when must_change_password = true
-├── (muallim)/
+├── muallim/                     # /muallim
 │   ├── (tabs)/
 │   │   ├── _layout.tsx          # Tabs: Home · Students · Today · Reports · More
 │   │   ├── index.tsx            # Dashboard: today's attendance, homework due, open mistakes, revisions due
@@ -208,7 +218,7 @@ src/app/
 │   ├── parents/index.tsx, parents/new.tsx, parents/[parentId].tsx
 │   ├── subjects.tsx
 │   └── notifications.tsx
-├── (parent)/
+├── parent/                      # /parent
 │   ├── (tabs)/
 │   │   ├── _layout.tsx          # Tabs: Home · Progress · Homework · Attendance · Alerts
 │   │   ├── index.tsx            # Dashboard; child switcher if >1 child
@@ -218,7 +228,7 @@ src/app/
 │   │   └── notifications.tsx
 │   ├── mistakes.tsx             # mistakes + correction status (from Progress)
 │   └── profile.tsx
-└── (student)/
+└── student/                     # /student
     ├── (tabs)/
     │   ├── _layout.tsx          # Tabs: Home · Lessons · Homework · Mistakes · Revision
     │   ├── index.tsx            # Dashboard

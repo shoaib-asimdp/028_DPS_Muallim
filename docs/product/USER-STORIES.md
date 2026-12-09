@@ -231,7 +231,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 4. Protected-route API verified against Expo Router SDK 58 docs before use.
 
 **Backend tasks:** None.
-**Mobile tasks:** `(muallim)`, `(parent)`, `(student)` groups and tab layouts; guard in root `_layout.tsx`.
+**Mobile tasks:** tab layouts for the `muallim/`, `parent/` and `student/` areas; connect the `Stack.Protected` guard (built in MU-003, `src/navigation/RootNavigator.tsx`) to the real session from MU-005.
 **Database tasks:** None.
 **Security considerations:** UX guard only — server enforcement already covered by MU-005/MU-007.
 **Unit tests:** guard selection logic per role.
@@ -258,7 +258,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 5. Creation is audited.
 
 **Backend tasks:** `students` model, schemas (Muallim vs Public), service, route.
-**Mobile tasks:** `(muallim)/students/new.tsx`; form with zod.
+**Mobile tasks:** `muallim/students/new.tsx`; form with zod.
 **Database tasks:** migration for `student_status` enum and `students` table.
 **Security considerations:** `muallim_notes` only in Muallim schema; parent/student get 403 on create.
 **Unit tests:** schema validation; form validation.
@@ -280,7 +280,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 4. Introduces the shared `get_accessible_student` dependency used by all later student-scoped routes.
 
 **Backend tasks:** list/detail routes; `get_accessible_student`; pagination.
-**Mobile tasks:** `(muallim)/(tabs)/students.tsx`; `students/[studentId]/index.tsx` shell.
+**Mobile tasks:** `muallim/(tabs)/students.tsx`; `students/[studentId]/index.tsx` shell.
 **Database tasks:** `ix_students_status`; trigram/ILIKE search (simple ILIKE is sufficient).
 **Security considerations:** scope enforced server-side; 404 policy.
 **Unit tests:** access function per role.
@@ -324,7 +324,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 4. Mobile: parents list, create, detail/edit screens.
 
 **Backend tasks:** parent service and routes.
-**Mobile tasks:** `(muallim)/parents/*`.
+**Mobile tasks:** `muallim/parents/*`.
 **Database tasks:** None (users table).
 **Security considerations:** temporary password shown once to the Muallim, never stored in plain text; audit.
 **Unit tests:** login ID format validation.
@@ -409,7 +409,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 3. All roles can list active subjects.
 
 **Backend tasks:** subjects routes; surah reference lookup helper.
-**Mobile tasks:** `(muallim)/subjects.tsx`.
+**Mobile tasks:** `muallim/subjects.tsx`.
 **Database tasks:** migrations for `subject_kind`, `subjects`, `quran_surahs` + seed (D13).
 **Security considerations:** writes Muallim only.
 **Unit tests:** surah seed data integrity (114 rows, ayah totals 6236).
@@ -446,7 +446,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 **Business value:** Basic self-service.
 
 **Acceptance criteria**
-1. `(student)/profile.tsx` shows name, enrolment date and subjects; no private notes.
+1. `student/profile.tsx` shows name, enrolment date and subjects; no private notes.
 2. Links to change password and sign out.
 
 **Backend tasks:** none beyond scoped `GET /students/{id}`.
@@ -497,7 +497,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 3. Validation errors identify the student/row that failed.
 
 **Backend tasks:** bulk route reusing the progress service.
-**Mobile tasks:** `(muallim)/(tabs)/today.tsx`.
+**Mobile tasks:** `muallim/(tabs)/today.tsx`.
 **Database tasks:** None.
 **Security considerations:** Muallim only; each row's student validated.
 **Unit tests:** row error mapping.
@@ -561,7 +561,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 2. Voided entries and private fields never shown.
 
 **Backend tasks:** none beyond scoped progress reads.
-**Mobile tasks:** `(parent)/(tabs)/progress.tsx`.
+**Mobile tasks:** `parent/(tabs)/progress.tsx`.
 **Database tasks:** None.
 **Security considerations:** scoped reads; Public schema.
 **Unit tests:** list states (N8).
@@ -580,7 +580,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. Attendance tab shows a month view and counts (present/absent/late/excused, percentage).
 
 **Backend tasks:** none beyond MU-023 reads.
-**Mobile tasks:** `(parent)/(tabs)/attendance.tsx`.
+**Mobile tasks:** `parent/(tabs)/attendance.tsx`.
 **Database tasks:** None.
 **Security considerations:** scoped reads.
 **Unit tests:** month view rendering.
@@ -600,7 +600,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 2. Progress screen shows simple per-subject progress (latest portion, average rating over 30 days).
 
 **Backend tasks:** none beyond scoped reads (summary may reuse MU-044 logic later; simple query now).
-**Mobile tasks:** `(student)/(tabs)/lessons.tsx`, `(student)/progress.tsx`.
+**Mobile tasks:** `student/(tabs)/lessons.tsx`, `student/progress.tsx`.
 **Database tasks:** None.
 **Security considerations:** S1, S2, S5.
 **Unit tests:** screen states.
@@ -619,7 +619,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. History screen shows paginated entries grouped by month, with infinite scroll.
 
 **Backend tasks:** pagination already provided.
-**Mobile tasks:** `(student)/history.tsx`.
+**Mobile tasks:** `student/history.tsx`.
 **Database tasks:** None.
 **Security considerations:** scoped reads.
 **Unit tests:** grouping by month.
@@ -765,7 +765,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. Homework tab lists pending (due/overdue highlighted) and reviewed homework for the selected child.
 
 **Backend tasks:** none.
-**Mobile tasks:** `(parent)/(tabs)/homework.tsx`.
+**Mobile tasks:** `parent/(tabs)/homework.tsx`.
 **Database tasks:** None.
 **Security considerations:** scoped reads.
 **Unit tests:** overdue highlighting.
@@ -784,7 +784,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. Mistakes screen lists open/improving/corrected mistakes with correction history.
 
 **Backend tasks:** none.
-**Mobile tasks:** `(parent)/mistakes.tsx`.
+**Mobile tasks:** `parent/mistakes.tsx`.
 **Database tasks:** None.
 **Security considerations:** scoped reads; voided hidden.
 **Unit tests:** status chips.
@@ -803,7 +803,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. Homework tab lists pending and past homework with status and remarks.
 
 **Backend tasks:** none.
-**Mobile tasks:** `(student)/(tabs)/homework.tsx`.
+**Mobile tasks:** `student/(tabs)/homework.tsx`.
 **Database tasks:** None.
 **Security considerations:** S1/S2.
 **Unit tests:** screen states.
@@ -822,7 +822,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. Mistakes tab lists my mistakes with location, description and status.
 
 **Backend tasks:** none.
-**Mobile tasks:** `(student)/(tabs)/mistakes.tsx`.
+**Mobile tasks:** `student/(tabs)/mistakes.tsx`.
 **Database tasks:** None.
 **Security considerations:** S1/S2/S5.
 **Unit tests:** screen states.
@@ -841,7 +841,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. Revision tab shows upcoming items by date and recent results.
 
 **Backend tasks:** none.
-**Mobile tasks:** `(student)/(tabs)/revision.tsx`.
+**Mobile tasks:** `student/(tabs)/revision.tsx`.
 **Database tasks:** None.
 **Security considerations:** S1/S2.
 **Unit tests:** grouping by date.
@@ -905,7 +905,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. Shows active students, today's attendance, homework due/overdue, open major mistakes, revisions due today, recent activity.
 
 **Backend tasks:** `/dashboard` Muallim variant (aggregate queries).
-**Mobile tasks:** `(muallim)/(tabs)/index.tsx`.
+**Mobile tasks:** `muallim/(tabs)/index.tsx`.
 **Database tasks:** None (indexes exist).
 **Security considerations:** Muallim only variant.
 **Unit tests:** stat tiles.
@@ -924,7 +924,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. `/dashboard?student_id=` for a linked child (404 otherwise, PC5); default to first child.
 
 **Backend tasks:** parent variant.
-**Mobile tasks:** `(parent)/(tabs)/index.tsx`.
+**Mobile tasks:** `parent/(tabs)/index.tsx`.
 **Database tasks:** None.
 **Security considerations:** PC5.
 **Unit tests:** screen states.
@@ -943,7 +943,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. `/dashboard` student variant shows own data only.
 
 **Backend tasks:** student variant.
-**Mobile tasks:** `(student)/(tabs)/index.tsx`.
+**Mobile tasks:** `student/(tabs)/index.tsx`.
 **Database tasks:** None.
 **Security considerations:** S-series.
 **Unit tests:** screen states.
@@ -982,7 +982,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 1. `GET /reports/class?from=&to=` per-student summary; Muallim only.
 
 **Backend tasks:** query.
-**Mobile tasks:** `(muallim)/(tabs)/reports.tsx`.
+**Mobile tasks:** `muallim/(tabs)/reports.tsx`.
 **Database tasks:** None.
 **Security considerations:** P3.
 **Unit tests:** table rendering.
