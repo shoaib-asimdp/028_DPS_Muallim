@@ -119,6 +119,30 @@ All are Muallim only.
 - **`/auth/me`** (and the `user` in token responses) adds `children` for parents and `student_id` for students.
 - **Audit:** `create`, `update`, `reset_password`, `activate`, `deactivate` on users; `link` and `unlink` on the student. A parent's phone is recorded as `(set)`.
 
+## Lesson progress API (MU-053)
+
+- **Routes:**
+  - `GET/POST /api/v1/students/{id}/progress`;
+  - `GET/PATCH /api/v1/students/{id}/progress/{entry_id}`;
+  - `POST …/{entry_id}/void`;
+  - `GET …/progress/summary`;
+  - `GET /api/v1/audit-logs` (Muallim).
+- **Access:** writes and the audit trail are Muallim only. Reads are scoped through the student, and an entry is always fetched by its id **and** the student's id (PC3).
+- **Portion:** at least one of:
+  - an ayah range (`surah_from`, `ayah_from`, `surah_to`, `ayah_to`);
+  - a mushaf page range (1–604);
+  - `book_lesson`;
+  - `portion_text`.
+
+  `services.progress.check_portion` checks order and that ayahs fit their surah (from `quran_surahs`). Each problem is a 422 detail naming the field. `surah_to` defaults to `surah_from`.
+- **Rules:**
+  - the subject must be active;
+  - the date may not be in the future (one day of slack for time zones);
+  - archived students can't get new entries.
+- **Voiding:** a reason is required. The entry stays in the table but disappears for parents and students, even with `include_voided`. It can't be edited or voided again, and there is no delete.
+- **Audit:** `create`, `update` (before and after of the changed fields only) and `void` rows on `progress_entry`.
+- **Privacy:** parents and students get no `recorded_by` or void fields.
+
 ## Checks (run before every commit)
 
 ```bash
@@ -137,13 +161,13 @@ app/
   core/            config (env settings), errors (standard envelope), logging, request ID,
                    passwords (policy + bcrypt), tokens (JWT access + opaque refresh)
   db/              declarative base (naming convention), engine + session dependency
-  api/v1/          routers under /api/v1 (health, auth, students, subjects + quran, parents, users)
+  api/v1/          routers under /api/v1 (health, auth, students, subjects + quran, parents, users, progress, audit)
   api/deps.py      shared dependencies: DB session, settings, current user
   schemas/         Pydantic models (APIModel forbids unknown fields)
   services/        business logic (no FastAPI imports); audit helper
   models/          SQLAlchemy models (users, audit_logs, refresh_tokens, students, parent_student_links, subjects, quran_surahs)
   cli.py           server commands: create-muallim
-alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs
+alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs, 0006 progress_entries
 tests/unit/        pure logic
 tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 ```

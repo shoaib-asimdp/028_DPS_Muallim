@@ -1,8 +1,11 @@
+import { hasArabic, startsRtl } from '@/components/ui';
+import { defaultMode, emptyForm, validateProgressForm } from '@/features/progress/form';
+import { formatPortion, groupByMonth, stars } from '@/features/progress/format';
 import { validateParentForm } from '@/features/accounts/form';
 import { accountStatus } from '@/features/accounts/status';
 import { validateStudentForm } from '@/features/students/form';
-import { t } from '@/i18n';
-import { formatDate, isIsoDate, todayIso } from '@/utils/dates';
+import { t, tOr } from '@/i18n';
+import { formatDate, formatMonth, isIsoDate, todayIso } from '@/utils/dates';
 
 describe('dates', () => {
   it('accepts only real calendar dates', () => {
@@ -87,4 +90,99 @@ it('account status labels', () => {
     'Not signed in yet',
   );
   expect(accountStatus({ is_active: true, must_change_password: false }).tone).toBe('success');
+});
+
+describe('progress helpers', () => {
+  const surahs = [
+    { id: 1, name_en: 'Al-Fatiha', name_ar: 'الفاتحة', ayah_count: 7 },
+    { id: 78, name_en: 'An-Naba', name_ar: 'النبأ', ayah_count: 40 },
+    { id: 79, name_en: "An-Nazi'at", name_ar: 'النازعات', ayah_count: 46 },
+  ];
+  const none = {
+    surah_from: null,
+    ayah_from: null,
+    surah_to: null,
+    ayah_to: null,
+    page_from: null,
+    page_to: null,
+    book_lesson: null,
+    portion_text: null,
+  };
+
+  it('formats every kind of portion', () => {
+    expect(formatPortion({ ...none, surah_from: 1, surah_to: 1 }, surahs)).toBe('Al-Fatiha');
+    expect(
+      formatPortion({ ...none, surah_from: 78, surah_to: 78, ayah_from: 1, ayah_to: 16 }, surahs),
+    ).toBe('An-Naba 1–16');
+    expect(
+      formatPortion({ ...none, surah_from: 78, ayah_from: 31, surah_to: 79, ayah_to: 10 }, surahs),
+    ).toBe("An-Naba 31 – An-Nazi'at 10");
+    expect(formatPortion({ ...none, page_from: 21, page_to: 22 })).toBe('Pages 21–22');
+    expect(formatPortion({ ...none, page_from: 21 })).toBe('Page 21');
+    expect(formatPortion({ ...none, book_lesson: 7, portion_text: 'Harakat' })).toBe(
+      'Lesson 7 · Harakat',
+    );
+    expect(formatPortion({ ...none, surah_from: 99, surah_to: 99 })).toBe('Surah 99');
+  });
+
+  it('draws ratings as stars', () => {
+    expect(stars(4)).toBe('★★★★☆');
+    expect(stars(null)).toBe('');
+  });
+
+  it('groups entries by month, newest first', () => {
+    const at = (id: string, date: string) => ({ id, entry_date: date }) as never;
+    expect(
+      groupByMonth([at('a', '2026-03-14'), at('b', '2026-03-01'), at('c', '2026-01-30')]).map(
+        (group) => [group.title, group.data.length],
+      ),
+    ).toEqual([
+      ['March 2026', 2],
+      ['January 2026', 1],
+    ]);
+  });
+
+  it('validates the lesson form like the server', () => {
+    const base = { ...emptyForm('2026-03-14'), subjectId: 's' };
+    expect(
+      validateProgressForm({ ...base, surahFrom: 1, ayahFrom: '1', ayahTo: '7' }, surahs).ok,
+    ).toBe(true);
+    const tooFar = validateProgressForm(
+      { ...base, surahFrom: 1, ayahFrom: '1', ayahTo: '8' },
+      surahs,
+    );
+    expect(tooFar.ok ? {} : tooFar.errors).toEqual({ ayah_to: 'Enter an ayah from 1 to 7.' });
+    const backwards = validateProgressForm(
+      { ...base, surahFrom: 78, ayahFrom: '10', ayahTo: '5' },
+      surahs,
+    );
+    expect(backwards.ok ? {} : backwards.errors).toEqual({
+      ayah_to: 'The last ayah cannot come before the first.',
+    });
+    const pages = validateProgressForm({ ...base, mode: 'pages', pageFrom: '605' }, surahs);
+    expect(pages.ok ? {} : pages.errors).toEqual({ page_from: 'Enter a page from 1 to 604.' });
+    const text = validateProgressForm({ ...base, mode: 'text' }, surahs);
+    expect(text.ok ? {} : text.errors).toEqual({ portion_text: 'Describe what was covered.' });
+    const lesson = validateProgressForm({ ...base, mode: 'lesson', bookLesson: '3' }, surahs);
+    expect(lesson.ok && lesson.input).toMatchObject({ book_lesson: 3, surah_from: null });
+  });
+
+  it('picks the usual measure for each kind of subject', () => {
+    expect(defaultMode('hifz')).toBe('ayahs');
+    expect(defaultMode('qaida')).toBe('lesson');
+    expect(defaultMode('dua')).toBe('text');
+  });
+
+  it('detects Arabic and its direction', () => {
+    expect(hasArabic('Good. ما شاء الله')).toBe(true);
+    expect(startsRtl('Good. ما شاء الله')).toBe(false);
+    expect(startsRtl('ممتاز, well done')).toBe(true);
+    expect(hasArabic('Well done')).toBe(false);
+  });
+
+  it('formats months and unknown keys', () => {
+    expect(formatMonth('2026-12-09')).toBe('December 2026');
+    expect(tOr('history.action.void', 'x')).toBe('voided');
+    expect(tOr('history.action.mystery', 'mystery')).toBe('mystery');
+  });
 });

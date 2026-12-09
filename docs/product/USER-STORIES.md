@@ -1150,3 +1150,29 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** P2 for parent routes; D3, D4, D5; PC6; A8, A9; reset revokes sessions; reset or deactivate the Muallim → 422; non-parent link → 422; duplicates → 409; `/auth/me` children only linked; audit rows carry no password.
 **E2E tests:** Muallim creates a parent and links them to a child; the parent signs in with the temporary password, is forced to change it, and sees the child; Muallim creates a student login; resets a password and the old session ends (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-053 — Lesson progress (combines MU-020, MU-022, MU-024, MU-026, MU-027)
+**Epic:** E4 · **Phase:** 3 · **Role:** Muallim (parents and students read) · **Priority:** Must
+
+**Story:** As the Muallim, I want to record each student's sabaq, sabqi and manzil with the portion covered, a rating and remarks, and to correct or void a wrong entry while keeping its history, so that the learning record is accurate. Parents see their child's lessons, and students see their latest lessons, their progress per subject and the history of everything they have learned.
+
+**Business value:** This is the core learning record and the main reason parents and students open the app.
+
+**Acceptance criteria**
+1. **Record (MU-020):** `POST /students/{id}/progress` (Muallim only) stores subject (active), date, lesson type (`sabaq`, `sabqi`, `manzil`, `general`), portion, outcome (`completed`, `partial`, `repeat`), optional rating 1–5 and remarks (≤ 2000). Portion: an ayah range (surah and ayah, ordered, ayah within the surah's count), a mushaf page range (1–604, ordered), a textbook lesson number, and/or text; at least one is required (V4, D11).
+2. **Read (MU-020):** `GET /students/{id}/progress` (scoped; filters: date range, subject, lesson type; paged, newest first) and `GET /students/{id}/progress/{entry_id}`, always looked up by entry **and** student (PC3). `GET /students/{id}/progress/summary`: per subject, the latest entry and the average rating and count over the last 30 days.
+3. **Edit and void (MU-022):** `PATCH` edits (audited, before and after of changed fields; a voided entry cannot be edited). `POST …/void` needs a reason. Voided entries stay in the database, are hidden from parents and students (PC7, S5), and are shown to the Muallim with `include_voided=true`. No delete. `GET /audit-logs?entity_type=&entity_id=` (Muallim only) shows an entry's history.
+4. **Muallim app:** lessons on the student screen (latest entries, Record lesson, All lessons); full list with subject filter and a "show voided" switch; record and edit form with subject, lesson type, portion input (surah picker with Arabic names, ayah range, page range, book lesson, text), outcome, rating and remarks; entry screen with edit, void with reason, and history.
+5. **Parent (MU-024):** the Progress tab lists the selected child's entries, newest first, filterable by subject; voided entries and private fields never appear.
+6. **Student (MU-026, MU-027):** the Lessons tab shows per-subject progress (latest portion, 30-day average rating) and the latest lessons with remarks. History groups all entries by month with infinite scroll.
+7. **Arabic:** surah names and Arabic remarks render through `ArabicText` (right-to-left, bundled Arabic font with full diacritics, line height ≥ 1.6×).
+8. Notifications for new entries come with MU-039.
+
+**Backend tasks:** `lesson_type` and `lesson_outcome` enums, `progress_entries` model and migration; portion validator; progress service and routes; summary; audit-log read route.
+**Mobile tasks:** `ArabicText` and Arabic font; `SurahPicker`, `PortionInput`, `RatingInput`; progress hooks; Muallim progress list, new, entry and edit screens; parent Progress tab; student Lessons tab and History screen.
+**Database tasks:** migration `0006` with CHECKs D7 (rating 1–5), D10 (void columns together), D11 (at least one portion field), page range 1–604 and ordered, positive ayah and lesson numbers; indexes (`student_id`, `entry_date` DESC) and (`student_id`, `subject_id`, `entry_date` DESC).
+**Security considerations:** writes Muallim only (403 matrix); lookups by entry and student (PC3); parent and student responses carry no `recorded_by`, void fields or voided entries (PC7, S5); every write audited; audit rows insert-only.
+**Unit tests:** portion validator edge cases (V4); audit diff; portion formatting; month grouping; rating and portion inputs.
+**Integration tests:** D7, D10, D11, V4, V5, V10, PC1–PC3, PC7, S1, S2, S5 for progress; void and edit rules; summary; audit-log read.
+**E2E tests:** Muallim records a sabaq and sees it; voids an entry with a reason; the parent sees the child's lesson; the student sees their lessons and history (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.

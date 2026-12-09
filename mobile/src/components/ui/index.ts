@@ -1,4 +1,5 @@
 export { AppText, type AppTextProps } from './AppText';
+export { ARABIC_FONT, ArabicText, hasArabic, startsRtl } from './ArabicText';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { ChoiceChips, type Choice } from './ChoiceChips';

@@ -5,6 +5,7 @@ Each table is added by the user story that needs it, following docs/DATABASE-DES
 
 from app.db.base import Base
 from app.models.audit_log import AuditLog
+from app.models.progress import LessonOutcome, LessonType, ProgressEntry
 from app.models.refresh_token import RefreshToken
 from app.models.student import GuardianRelation, ParentStudentLink, Student, StudentStatus
 from app.models.subject import QuranSurah, Subject, SubjectKind
@@ -14,7 +15,10 @@ __all__ = [
     "AuditLog",
     "Base",
     "GuardianRelation",
+    "LessonOutcome",
+    "LessonType",
     "ParentStudentLink",
+    "ProgressEntry",
     "QuranSurah",
     "RefreshToken",
     "Student",

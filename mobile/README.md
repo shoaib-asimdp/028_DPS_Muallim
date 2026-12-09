@@ -81,12 +81,13 @@ mobile/
 │   │   ├── (auth)/login.tsx # /login: sign-in form (MU-005)
 │   │   ├── change-password.tsx # /change-password; forced for temporary passwords (MU-007)
 │   │   ├── muallim/         # /muallim: (tabs) Home · Students · Today · Reports · More;
-│   │   │                    #   students/new, students/[studentId] (+ edit, link-parent, login),
+│   │   │                    #   students/new, students/[studentId] (+ edit, link-parent, login,
+│   │   │                    #   progress, progress/new, progress/[entryId] (+ edit)),
 │   │   │                    #   parents (list, new, [parentId], [parentId]/edit), subjects
 │   │   ├── parent/          # /parent: (tabs) Home · Progress · Homework · Attendance · Alerts; profile
-│   │   └── student/         # /student: (tabs) Home · Lessons · Homework · Mistakes · Revision; profile
+│   │   └── student/         # /student: (tabs) Home · Lessons · Homework · Mistakes · Revision; profile, history
 │   ├── navigation/          # RootNavigator (role guards), RoleStack, RoleTabs, RoleHome, AccountActions, ComingSoon
-│   ├── features/            # per-feature data hooks and forms: students/, subjects/, accounts/, children/
+│   ├── features/            # per-feature data hooks and forms: students/, subjects/, accounts/, children/, progress/
 │   ├── utils/               # dates (YYYY-MM-DD helpers)
 │   ├── session/             # Role, Session, SessionProvider/useSession
 │   ├── components/ui/       # Screen, AppText, Button, TextField, Card, ChoiceChips, ListRow, StatusChip, EmptyState, ErrorState, LoadingState
@@ -131,7 +132,7 @@ Each role has its own URL prefix, and the root navigator mounts only the signed-
 
 Tokens are in `src/theme`, and all colours are from ARCHITECTURE §6.1. Text and background pairs are tested for WCAG AA contrast (4.5:1). Use the `ui` components and tokens instead of raw values, and put every user-facing string through `t()` (`src/i18n`).
 
-v1 is English with a light theme. Arabic content (right-to-left text, an Arabic font with diacritics, the `ArabicText` component) is added with the first story that shows Arabic.
+v1 is English with a light theme. Arabic content (surah names, Arabic remarks) goes through `ArabicText`: Noto Naskh Arabic with full harakat, right-to-left when the text starts in Arabic, line height 1.8×. The font loads in the root layout; if it fails, text falls back to the system font.
 
 ## Known limitations
 
@@ -140,6 +141,7 @@ v1 is English with a light theme. Arabic content (right-to-left text, an Arabic 
 - **Server data (MU-051):** screens load data with TanStack Query hooks in `src/features/*/api.ts`, which call `useAuth().request` (token added, refreshed once when expired). `AuthProvider` owns the query cache and empties it on sign-in, sign-out and when a session ends, so one user never sees another's data.
 - **Family accounts (MU-052):** temporary passwords from the server are shown once in `TemporaryPasswordPanel`. They are kept only in that screen's state: never cached, stored or put in a URL. Text is selectable; there is no copy or share button (no clipboard library yet).
 - **Parent's children (MU-052):** the children come from sign-in; pull down on the parent Home to fetch newly linked ones. The chosen child is remembered per parent on the device.
+- **Lesson progress (MU-053):** the Muallim records lessons from a student's screen. The portion is measured by ayahs (surah picker by number, English or Arabic name), pages, book lesson or a description, chosen by default from the subject's kind. Entries are corrected or voided from their own screen, which shows the history. Parents see the selected child's lessons on Progress. Students see per-subject progress and the latest lessons on Lessons, with History grouped by month.
 - **Tabs (MU-051):** tab labels only; no icon set is installed yet. Tabs for features of later stories show a "Coming soon" placeholder.
 - **Dates:** entered as `YYYY-MM-DD` text (no date-picker library yet) and shown as `1 Mar 2026`.
 - **Device testing:** this foundation was checked with unit and component tests, `expo export` bundles for Android and iOS, and a web dev-server run. It has not been run on a physical device, emulator or simulator.
