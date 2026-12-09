@@ -1,4 +1,4 @@
-"""Shared route dependencies: database session, settings, current user.
+"""Shared route dependencies: database session, settings, current user, role and scope.
 
 Routes use ``ActiveUserDep``. Only ``/auth/me``, ``/auth/change-password`` and
 ``/auth/logout`` use ``CurrentUserDep``, which also lets in users who must still change
@@ -15,7 +15,7 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.tokens import InvalidTokenError, TokenExpiredError, decode_access_token
 from app.db.session import get_db
-from app.models import User
+from app.models import User, UserRole
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -81,3 +81,13 @@ def require_password_changed(user: CurrentUserDep) -> User:
 
 
 ActiveUserDep = Annotated[User, Depends(require_password_changed)]
+
+
+def require_muallim(user: ActiveUserDep) -> User:
+    """Muallim-only routes: parents and students get 403 (the route is not secret)."""
+    if user.role is not UserRole.MUALLIM:
+        raise AppError(403, "FORBIDDEN", "Only the Muallim can do this.")
+    return user
+
+
+MuallimDep = Annotated[User, Depends(require_muallim)]

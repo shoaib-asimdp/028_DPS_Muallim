@@ -18,9 +18,21 @@ from app.core.tokens import create_access_token, hash_refresh_token, new_refresh
 from app.models import RefreshToken, User
 from app.services.audit import record_audit
 
+# Lockout (MU-008): this many consecutive wrong passwords lock the account for LOCKOUT.
+MAX_FAILED_LOGINS = 5
+LOCKOUT = timedelta(minutes=15)
+
 
 class InvalidCredentialsError(Exception):
     """Unknown login ID, wrong password or deactivated account (deliberately not told apart)."""
+
+
+class AccountLockedError(Exception):
+    """Too many wrong passwords; ``locked_until`` says when the account opens again."""
+
+    def __init__(self, locked_until: datetime) -> None:
+        super().__init__("account locked")
+        self.locked_until = locked_until
 
 
 class PasswordChangeError(Exception):
@@ -57,18 +69,70 @@ def _dummy_hash(rounds: int) -> str:
     return hash_password("dummy-password-for-timing", rounds)
 
 
-def find_user_by_login_id(db: Session, login_id: str) -> User | None:
-    return db.scalar(select(User).where(func.lower(User.login_id) == login_id.strip().lower()))
+def find_user_by_login_id(db: Session, login_id: str, *, lock: bool = False) -> User | None:
+    query = select(User).where(func.lower(User.login_id) == login_id.strip().lower())
+    if lock:
+        query = query.with_for_update()  # failed-attempt counting must not race
+    return db.scalar(query)
 
 
-def authenticate(db: Session, login_id: str, password: str, *, settings: Settings) -> User:
-    user = find_user_by_login_id(db, login_id)
+def locked_until(user: User, now: datetime) -> datetime | None:
+    """When the account opens again, or None if it is not locked at ``now``."""
+    if user.locked_until is not None and user.locked_until > now:
+        return user.locked_until
+    return None
+
+
+def record_failed_attempt(db: Session, user: User, *, now: datetime) -> None:
+    """Count a wrong password; the MAX_FAILED_LOGINS-th in a row locks the account.
+
+    The counter restarts at 0 when the lock is set, so after the lock expires the user
+    again has MAX_FAILED_LOGINS tries. The caller must commit even though the request fails.
+    """
+    user.failed_login_count += 1
+    if user.failed_login_count >= MAX_FAILED_LOGINS:
+        user.failed_login_count = 0
+        user.locked_until = now + LOCKOUT
+        record_audit(
+            db,
+            actor_user_id=None,
+            action="account_locked",
+            entity_type="user",
+            entity_id=user.id,
+            changes={"locked_until": user.locked_until.isoformat()},
+        )
+    db.flush()
+
+
+def _clear_failed_attempts(user: User) -> None:
+    user.failed_login_count = 0
+    user.locked_until = None
+
+
+def authenticate(
+    db: Session, login_id: str, password: str, *, settings: Settings, now: datetime
+) -> User:
+    """Return the user for a correct login ID and password.
+
+    Raises AccountLockedError while the account is locked (even for the right password)
+    and InvalidCredentialsError otherwise. Every path checks one bcrypt hash, so timing
+    does not reveal whether the login ID exists. A lock does reveal that an account
+    exists; MU-008 accepts that so a locked user is told why sign-in fails.
+    """
+    user = find_user_by_login_id(db, login_id, lock=True)
     if user is None:
         verify_password(password, _dummy_hash(settings.bcrypt_rounds))
         raise InvalidCredentialsError
     password_ok = verify_password(password, user.password_hash)
-    if not password_ok or not user.is_active:
+    until = locked_until(user, now)
+    if until is not None:
+        raise AccountLockedError(until)  # attempts during a lock are not counted
+    if not password_ok:
+        record_failed_attempt(db, user, now=now)
         raise InvalidCredentialsError
+    if not user.is_active:
+        raise InvalidCredentialsError
+    _clear_failed_attempts(user)
     return user
 
 
@@ -99,8 +163,8 @@ def login(
     db: Session, login_id: str, password: str, *, settings: Settings, now: datetime | None = None
 ) -> IssuedTokens:
     """Check credentials, then issue an access token and a stored refresh token."""
-    user = authenticate(db, login_id, password, settings=settings)
     issued_at = now or datetime.now(UTC)
+    user = authenticate(db, login_id, password, settings=settings, now=issued_at)
     issued, _ = _issue_tokens(db, user, settings=settings, now=issued_at)
     user.last_login_at = issued_at
     record_audit(db, actor_user_id=user.id, action="login", entity_type="user", entity_id=user.id)
@@ -215,7 +279,13 @@ def change_password(
     ``must_change_password``, revokes all refresh tokens, bumps ``token_version`` and
     returns a fresh token pair for the device that made the change.
     """
+    current = now or datetime.now(UTC)
+    until = locked_until(user, current)
+    if until is not None:
+        raise AccountLockedError(until)
     if not verify_password(current_password, user.password_hash):
+        # Counts toward the lockout, so a stolen session cannot guess the password.
+        record_failed_attempt(db, user, now=current)
         raise PasswordChangeError("current_password", "The current password is incorrect.")
     try:
         validate_password(new_password)
@@ -226,7 +296,7 @@ def change_password(
             "new_password", "Choose a password different from your current one."
         )
 
-    current = now or datetime.now(UTC)
+    _clear_failed_attempts(user)
     user.password_hash = hash_password(new_password, settings.bcrypt_rounds)
     user.must_change_password = False
     _revoke_all_sessions(db, user, now=current)
