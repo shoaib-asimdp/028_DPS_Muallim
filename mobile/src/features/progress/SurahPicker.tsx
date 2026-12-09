@@ -15,6 +15,8 @@ type Props = {
   error?: string;
   /** Show a "None" choice (for the optional end surah). */
   optional?: boolean;
+  /** Spoken name when the visible label is not enough (e.g. one picker per student). */
+  accessibilityName?: string;
 };
 
 function matches(surah: Surah, query: string): boolean {
@@ -31,7 +33,15 @@ function matches(surah: Surah, query: string): boolean {
 }
 
 /** Choose a surah by number, English or Arabic name. */
-export function SurahPicker({ label, surahs, value, onChange, error, optional = false }: Props) {
+export function SurahPicker({
+  label,
+  surahs,
+  value,
+  onChange,
+  error,
+  optional = false,
+  accessibilityName = label,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const selected = surahs.find((surah) => surah.id === value);
@@ -48,7 +58,7 @@ export function SurahPicker({ label, surahs, value, onChange, error, optional = 
       <AppText variant="label">{label}</AppText>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${selected ? `${selected.id} ${selected.name_en}` : t('surah.none')}`}
+        accessibilityLabel={`${accessibilityName}: ${selected ? `${selected.id} ${selected.name_en}` : t('surah.none')}`}
         onPress={() => setOpen(true)}
         style={[styles.box, error ? styles.boxError : null]}
       >

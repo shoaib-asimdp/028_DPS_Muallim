@@ -143,6 +143,16 @@ All are Muallim only.
 - **Audit:** `create`, `update` (before and after of the changed fields only) and `void` rows on `progress_entry`.
 - **Privacy:** parents and students get no `recorded_by` or void fields.
 
+## Attendance and Today API (MU-054)
+
+- **Routes:**
+  - `GET/PUT /api/v1/attendance?date=` (Muallim): the class for a day, and saving its marks;
+  - `GET /api/v1/students/{id}/attendance?from=&to=` (scoped; defaults to this month): days and counts;
+  - `POST /api/v1/progress/bulk` (Muallim): lessons for several students at once.
+- **One session per day:** at most one record per student per date, enforced by a unique constraint. Saving again updates in place; nothing is deleted.
+- **All or nothing:** `services.attendance.mark_day` checks every row before writing. The bulk lessons route reuses `services.progress.create_entry` per row and rolls back if any row fails. Errors name the row (`records.<n>.…`, `entries.<n>.…`).
+- **Audit:** `create` and `update` rows on `attendance_record` (before and after of the changed fields). Saving identical marks writes no audit rows.
+
 ## Checks (run before every commit)
 
 ```bash
@@ -167,7 +177,7 @@ app/
   services/        business logic (no FastAPI imports); audit helper
   models/          SQLAlchemy models (users, audit_logs, refresh_tokens, students, parent_student_links, subjects, quran_surahs)
   cli.py           server commands: create-muallim
-alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs, 0006 progress_entries
+alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs, 0006 progress_entries, 0007 attendance_records
 tests/unit/        pure logic
 tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 ```

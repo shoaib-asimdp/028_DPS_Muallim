@@ -87,6 +87,16 @@ function fakeLessons(initial: Entry[]) {
       ...reference,
       [`GET /students/${STUDENT}`]: { status: 200, body: student },
       [`GET /students/${STUDENT}/parents`]: { status: 200, body: [] },
+      [`GET /students/${STUDENT}/attendance`]: {
+        status: 200,
+        body: {
+          student_id: STUDENT,
+          date_from: '2026-12-01',
+          date_to: '2026-12-31',
+          days: [],
+          summary: { present: 0, absent: 0, late: 0, excused: 0, marked: 0, rate: null },
+        },
+      },
       [`GET /students/${STUDENT}/progress`]: (call: Call) => {
         const limit = Number(call.query.get('limit'));
         const visible = entries.filter(

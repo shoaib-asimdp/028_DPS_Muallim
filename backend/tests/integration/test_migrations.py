@@ -10,7 +10,7 @@ from app.db.base import NAMING_CONVENTION
 from app.models import Base
 from tests.conftest import alembic_config
 
-HEAD = "0006"  # progress_entries (MU-053)
+HEAD = "0007"  # attendance_records (MU-054)
 
 
 def current_revision(url: str) -> str | None:
@@ -50,6 +50,7 @@ def test_only_approved_tables_exist(engine: Engine) -> None:
         "subjects",
         "quran_surahs",
         "progress_entries",
+        "attendance_records",
     }
 
 
@@ -65,7 +66,7 @@ def test_downgrade_removes_tables_and_enum(migrated_database: str) -> None:
                     text(
                         "SELECT count(*) FROM pg_type WHERE typname IN "
                         "('user_role', 'student_status', 'guardian_relation', 'subject_kind', "
-                        "'lesson_type', 'lesson_outcome')"
+                        "'lesson_type', 'lesson_outcome', 'attendance_status')"
                     )
                 ).scalar_one()
             assert enum_count == 0

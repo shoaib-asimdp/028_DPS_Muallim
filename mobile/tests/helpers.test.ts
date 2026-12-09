@@ -1,3 +1,5 @@
+import { monthGrid } from '@/features/attendance/month';
+import { buildBulk, emptyRow, isBlankRow, rowErrors } from '@/features/today/lessons';
 import { hasArabic, startsRtl } from '@/components/ui';
 import { defaultMode, emptyForm, validateProgressForm } from '@/features/progress/form';
 import { formatPortion, groupByMonth, stars } from '@/features/progress/format';
@@ -5,7 +7,16 @@ import { validateParentForm } from '@/features/accounts/form';
 import { accountStatus } from '@/features/accounts/status';
 import { validateStudentForm } from '@/features/students/form';
 import { t, tOr } from '@/i18n';
-import { formatDate, formatMonth, isIsoDate, todayIso } from '@/utils/dates';
+import {
+  addDays,
+  addMonths,
+  formatDate,
+  formatMonth,
+  isIsoDate,
+  monthEnd,
+  todayIso,
+  weekdayIndex,
+} from '@/utils/dates';
 
 describe('dates', () => {
   it('accepts only real calendar dates', () => {
@@ -184,5 +195,78 @@ describe('progress helpers', () => {
     expect(formatMonth('2026-12-09')).toBe('December 2026');
     expect(tOr('history.action.void', 'x')).toBe('voided');
     expect(tOr('history.action.mystery', 'mystery')).toBe('mystery');
+  });
+});
+
+describe('attendance and Today helpers', () => {
+  it('does calendar arithmetic across months and years', () => {
+    expect(addDays('2026-03-31', 1)).toBe('2026-04-01');
+    expect(addDays('2026-01-01', -1)).toBe('2025-12-31');
+    expect(addMonths('2026-12-09', 1)).toBe('2027-01-01');
+    expect(addMonths('2026-03-31', -1)).toBe('2026-02-01');
+    expect(monthEnd('2028-02-10')).toBe('2028-02-29');
+    expect(weekdayIndex('2026-12-07')).toBe(0); // a Monday
+  });
+
+  it('lays a month out in Monday-first weeks', () => {
+    const weeks = monthGrid('2026-02-14'); // 1 Feb 2026 is a Sunday
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0]).toEqual([null, null, null, null, null, null, '2026-02-01']);
+    expect(weeks[4].filter(Boolean)).toEqual([
+      '2026-02-23',
+      '2026-02-24',
+      '2026-02-25',
+      '2026-02-26',
+      '2026-02-27',
+      '2026-02-28',
+    ]);
+    expect(weeks.flat().filter(Boolean)).toHaveLength(28);
+  });
+
+  it('skips blank lesson rows and checks the rest', () => {
+    const shared = {
+      date: '2026-03-14',
+      subjectId: 's',
+      lessonType: 'sabaq' as const,
+      mode: 'lesson' as const,
+    };
+    const result = buildBulk(
+      [
+        { studentId: 'a', row: { ...emptyRow(), bookLesson: '4' } },
+        { studentId: 'b', row: emptyRow() },
+        { studentId: 'c', row: { ...emptyRow(), rating: '3' } },
+      ],
+      shared,
+      [],
+    );
+    expect(result.ok ? {} : result.errors).toEqual({
+      c: { book_lesson: 'Enter the lesson number.' },
+    });
+    expect(isBlankRow(emptyRow(), 'ayahs')).toBe(true);
+    const fine = buildBulk(
+      [{ studentId: 'a', row: { ...emptyRow(), bookLesson: '4' } }],
+      shared,
+      [],
+    );
+    expect(fine.ok && fine.entries).toEqual([
+      expect.objectContaining({ student_id: 'a', book_lesson: 4, entry_date: '2026-03-14' }),
+    ]);
+  });
+
+  it('puts server row errors back on their students', () => {
+    expect(
+      rowErrors(
+        [
+          { field: 'entries.1.ayah_to', issue: 'Surah 78 has 40 ayahs.' },
+          { field: 'entries.0.student_id', issue: 'Student not found.' },
+          { field: 'entries.7.ayah_to', issue: 'no such row' },
+          { field: 'subject_id', issue: 'not a row' },
+        ],
+        ['a', 'b'],
+      ),
+    ).toEqual({ a: { student: 'Student not found.' }, b: { ayah_to: 'Surah 78 has 40 ayahs.' } });
+    expect(rowErrors([{ field: 'records.0.student_id', issue: 'x' }], ['a'], 'records')).toEqual({
+      a: { student: 'x' },
+    });
   });
 });

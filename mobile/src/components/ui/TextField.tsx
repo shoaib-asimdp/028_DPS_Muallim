@@ -27,6 +27,7 @@ export function TextField({
   error,
   editable = true,
   ref,
+  accessibilityLabel,
   ...rest
 }: TextFieldProps) {
   const labelId = useId();
@@ -38,8 +39,8 @@ export function TextField({
       </AppText>
       <TextInput
         ref={ref}
-        accessibilityLabel={label}
-        accessibilityLabelledBy={labelId}
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityLabelledBy={accessibilityLabel ? undefined : labelId}
         accessibilityState={{ disabled: !editable }}
         editable={editable}
         placeholderTextColor={colors.textMuted}

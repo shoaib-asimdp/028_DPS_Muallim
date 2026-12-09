@@ -80,7 +80,7 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | GET | `/students/{student_id}/progress/{entry_id}` | S | looked up by entry **and** student (PC3); voided → 404 for parents and students |
 | PATCH | `/students/{student_id}/progress/{entry_id}` | M | audited (before/after of changed fields); the portion is re-checked as a whole; voided entries cannot be edited (422) |
 | POST | `/students/{student_id}/progress/{entry_id}/void` | M | `{reason}` (1–300); voiding twice → 409 |
-| POST | `/progress/bulk` | M | "Today" screen: list of entries for several students in one transaction (all-or-nothing) |
+| POST | `/progress/bulk` | M | Today screen (MU-054): `{entries:[{student_id, …lesson}]}` (1–100) in one transaction, same rules as a single entry; one bad row saves nothing and every problem is named `entries.<n>.<field>` |
 
 ### Homework
 | Method | Path | Access | Notes |
@@ -113,9 +113,9 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Attendance
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/attendance` | S | `?from=&to=` + summary counts |
-| GET | `/attendance?date=YYYY-MM-DD` | M | whole class for a day (unmarked students included) |
-| PUT | `/attendance?date=YYYY-MM-DD` | M | bulk upsert `{records:[{student_id, status, remarks}]}`; idempotent; absence notifies parents |
+| GET | `/students/{student_id}/attendance` | S | `?from=&to=` (default: the current month, at most a year) → `{days, summary:{present, absent, late, excused, marked, rate}}`; `rate` = present + late as % of marked days (MU-054) |
+| GET | `/attendance?date=YYYY-MM-DD` | M | whole class for a day: active students plus anyone already marked that day, `status` null when unmarked (MU-054) |
+| PUT | `/attendance?date=YYYY-MM-DD` | M | bulk upsert `{records:[{student_id, status, remarks}]}` (1–200), one session per day; idempotent (unchanged rows are not audited); one bad row (unknown or archived student, repeated student, future day) saves nothing, details name `records.<n>.student_id` (V9). Absence notifications come with MU-039 |
 
 ### Reports
 | Method | Path | Access | Notes |
