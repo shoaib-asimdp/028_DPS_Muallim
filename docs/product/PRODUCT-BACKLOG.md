@@ -9,7 +9,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | ID | Title | Epic | Phase | Role | Priority | Status | Issue | PR |
 |---|---|---|---|---|---|---|---|---|
 | MU-001 | Development process and user story documentation | E0 | 0 | Muallim (project owner) | Must | Done | [#1](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/1) | [#10](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/10) |
-| MU-002 | Backend project foundation | E1 | 1 | Muallim (enabler) | Must | In Review | [#2](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/2) | [#11](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/11) |
+| MU-002 | Backend project foundation | E1 | 1 | Muallim (enabler) | Must | Done | [#2](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/2) | [#11](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/11) |
 | MU-003 | Mobile app foundation and design system | E1 | 1 | Muallim, Parent, Student (enabler) | Must | Ready | [#3](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/3) | — |
 | MU-004 | Muallim account bootstrap | E2 | 1 | Muallim | Must | Ready | [#4](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/4) | — |
 | MU-005 | User login | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#5](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/5) | — |
