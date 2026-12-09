@@ -134,4 +134,3 @@ v1 is English with a light theme. Arabic content (right-to-left text, an Arabic 
 - **Device testing:** this foundation was checked with unit and component tests, `expo export` bundles for Android and iOS, and a web dev-server run. It has not been run on a physical device, emulator or simulator.
 - **No EAS build profiles yet:** `eas.json` and app identifiers come in MU-048.
 - **Web:** web works for quick checks, but it is not a supported target. Secure storage is unavailable there.
-- **React Native version:** `expo-doctor` flags `react-native` 0.88.2, while the SDK expects 0.88.1. This version came with the original template.

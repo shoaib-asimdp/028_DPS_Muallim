@@ -4,7 +4,7 @@
 
 | Path | Found | Action |
 |---|---|---|
-| `mobile/` | Expo **SDK 58** app (React 19.3, RN 0.88.2, expo-router 58, TypeScript 6, `typedRoutes` on). Started from the "tabs" template; MU-003 moved routes to `mobile/src/app/`, removed the template screens, renamed the app to Muallim and added Jest + RNTL, ESLint, the design system, API client and SecureStore wrapper. | See [mobile/README.md](../mobile/README.md). |
+| `mobile/` | Expo **SDK 58** app (React 19.3, RN 0.88.1, expo-router 58, TypeScript 6, `typedRoutes` on). Started from the "tabs" template; MU-003 moved routes to `mobile/src/app/`, removed the template screens, renamed the app to Muallim and added Jest + RNTL, ESLint, the design system, API client and SecureStore wrapper. | See [mobile/README.md](../mobile/README.md). |
 | `mobile/AGENTS.md` | Expo agent rules: use `npx expo install`, verify APIs against versioned docs (v58), run lint + `tsc` before done. | Follow. |
 | `backend/venv/` | Python **3.10.12** venv with fastapi 0.162, sqlalchemy 2.0.59, alembic 1.20, pydantic 2.14, pydantic-settings, psycopg 3.3, python-jose 3.5, passlib 1.9.6, bcrypt 5.1, uvicorn. **No** pytest, httpx. | Recreate with **Python 3.12** (3.10 reached end-of-life Oct 2026; 3.12 is installed on this machine). Replace python-jose and passlib (see §4.4). |
 | `backend/app/` | Empty | Scaffold in Phase 1. |
