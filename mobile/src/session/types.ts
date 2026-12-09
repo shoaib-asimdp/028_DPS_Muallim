@@ -1,0 +1,22 @@
+/** The three roles, matching the backend `users.role` values. */
+export const ROLES = ['muallim', 'parent', 'student'] as const;
+export type Role = (typeof ROLES)[number];
+
+/**
+ * What the app knows about the signed-in user.
+ * MU-003 only defines the shape: there is no sign-in yet, so the app always starts
+ * signed out. The authentication stories (MU-005 onwards) restore and change it.
+ */
+export type Session =
+  | { status: 'loading' }
+  | { status: 'signedOut' }
+  | { status: 'signedIn'; role: Role };
+
+export const SIGNED_OUT: Session = { status: 'signedOut' };
+
+/** URL of each role's home. Each role has its own URL prefix so routes never collide. */
+export const ROLE_HOME = {
+  muallim: '/muallim',
+  parent: '/parent',
+  student: '/student',
+} as const satisfies Record<Role, string>;

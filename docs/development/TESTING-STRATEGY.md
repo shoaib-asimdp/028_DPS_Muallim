@@ -126,7 +126,26 @@ Additional cases:
 | N9 | Role UI | Write buttons absent for parent/student |
 | N10 | Parent | Child switcher changes the data queries |
 
-Navigation tests use Expo Router's testing utilities (`expo-router/testing-library` `renderRouter`) — verify availability for SDK 58 when setting up.
+Navigation tests use Expo Router's testing utilities: `renderRouter` from `expo-router/testing-library` (verified on SDK 58 in MU-003) renders the real `src/app` tree, with the root layout overridden to inject a session.
+
+**Mobile test layout and conventions (MU-003)**
+
+```
+mobile/tests/
+  setup.ts                 # Jest setup: safe-area mock
+  navigation.test.tsx      # route tree, role guards (N1 and N3 with a test session), not-found, root error boundary
+  components.test.tsx      # design-system components: variants, loading/disabled, a11y roles
+  theme.test.ts            # tokens + WCAG AA contrast of text/background pairs
+  config.test.ts           # EXPO_PUBLIC_* parsing and validation
+  apiClient.test.ts        # JSON client, error envelope to ApiError, network/timeout/cancel
+  secureStorage.test.ts    # SecureStore wrapper against an in-memory native mock
+  i18n.test.ts
+```
+
+- Tests live in `mobile/tests/`, never in `src/app/` (every file there becomes a route).
+- React Native Testing Library v14: `render`, `rerender` and `unmount` are async (`await render(...)`); use `userEvent` for interactions.
+- Native modules are mocked at the module boundary (`jest.mock('expo-secure-store', ...)`); the API client is tested with an injected `fetch`.
+- Run with `npm test`; type check `npm run typecheck`; lint `npm run lint`.
 
 ## 10. Test plan per module
 
