@@ -61,11 +61,10 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 
 ## Blocked by open questions
 
-These must be answered before the listed stories move to `Ready` (see [PROJECT-OVERVIEW §5](../PROJECT-OVERVIEW.md#5-domain-assumptions-please-confirm)):
+Resolved: Qur'an and Arabic learning are in scope (2026-12-09). Remaining questions must be answered before the listed stories move to `Ready` (see [PROJECT-OVERVIEW §5](../PROJECT-OVERVIEW.md#5-domain-quran-and-arabic-learning)):
 
 | Question | Affects |
 |---|---|
-| Qur'an-focused teaching? | MU-017, MU-020, MU-030, MU-032 (portion fields) |
 | One session per student per day? | MU-023 |
 | Phone number or username as login ID? | MU-005, MU-013, MU-015 |
 | Push notifications at launch? | MU-039, MU-040 (scope) |

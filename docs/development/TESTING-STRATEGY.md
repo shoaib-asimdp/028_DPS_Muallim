@@ -128,7 +128,40 @@ Additional cases:
 
 Navigation tests use Expo Router's testing utilities (`expo-router/testing-library` `renderRouter`) — verify availability for SDK 58 when setting up.
 
-## 10. Test levels per story
+## 10. Test plan per module
+
+| Module | Unit | Integration (API + DB / screen) | E2E (critical flow) | Security-sensitive checks |
+|---|---|---|---|---|
+| Authentication | hashing, JWT, password policy, lockout timing | A1–A12 | log in per role; forced password change | token tampering, reuse detection, lockout |
+| Navigation | role → route-group selection | N1–N4 | each role lands on own tabs | deep link into another role's routes |
+| Students & accounts | schema validation, login ID format | D1–D6, create/edit/archive, link/unlink, reset | Muallim creates student + parent, links them | PC4, PC6, S3; only Muallim can create/link/reset |
+| Subjects & reference data | surah seed integrity (114 surahs, 6236 ayahs) | CRUD, duplicate name | add custom subject | writes Muallim only |
+| Learning progress (Qur'an & Arabic) | portion validator (ayah ≤ surah length, page 1–604, ordered ranges, book lesson) | create/list/edit/void, bulk Today, audit | record sabaq, parent sees it | PC1–PC3, PC7, S1–S2, S5 |
+| Attendance | summary/percentage | bulk upsert, uniqueness (D9), V9 | mark class attendance | PC/S isolation |
+| Homework | date and status transitions | assign, review, void, due list (D8) | assign → review → parent sees status | PC3 cross-student lookup |
+| Mistakes & corrections | status derivation from result | record, correction history, V8 rollback (D12) | record mistake → mark corrected | cross-student progress link rejected |
+| Revision | transitions, reschedule | schedule, record result, due list | schedule week, student sees it | PC/S isolation |
+| Notifications | recipient selection, templates | created in same transaction, rollback | parent opens notification | only linked parents/student receive; S4 |
+| Dashboards | stat tile rendering | counts match fixtures | dashboards load per role | PC5; student cannot pass other `student_id` |
+| Reports | percentages incl. zero denominators | figures match fixtures | monthly report | PC2/S2; P3 for class report |
+| Deployment & ops | — | container smoke test, backup restore | app against staging | DB not published, HTTPS, Swagger off |
+
+## 11. Security-sensitive scenarios (must never regress)
+
+1. Parent requests an unlinked child's data through **any** resource route → 404 (PC2).
+2. Parent uses a valid record ID belonging to another child under their own child's URL → 404 (PC3).
+3. Parent loses access immediately after being unlinked (PC6).
+4. Student requests another student's data or notifications → 404 (S2, S4).
+5. Parent/student calls any write route → 403; checked by the route-discovering matrix so new routes cannot be missed (§5).
+6. Private notes, voided records and `recorded_by` never appear in parent/student responses (PC7, S5).
+7. Expired, tampered, `alg=none`, refresh-as-access, revoked-version tokens rejected (A4–A9).
+8. Deactivated or password-reset accounts lose existing sessions (A8, A9).
+9. Brute-force lockout works and errors don't reveal whether a login ID exists (A2, A3).
+10. Notifications are delivered only to linked parents and the student's own login (MU-039).
+11. Error responses never include stack traces, SQL or secrets (V7).
+12. A second Muallim can never be created (D1).
+
+## 12. Test levels per story
 
 | Level | Scope | Required when |
 |---|---|---|
@@ -137,7 +170,7 @@ Navigation tests use Expo Router's testing utilities (`expo-router/testing-libra
 | End-to-end | Real app build against a running backend | Stories marked with E2E tests, at least the critical flows: login per role, record progress, parent views child |
 | Regression | Full backend + mobile suites | Before every PR merge into `develop` and at phase completion |
 
-## 11. Definition of done per phase
+## 13. Definition of done per phase
 
 1. All new endpoints covered by permission matrix + isolation tests.
 2. `pytest`, `ruff`, `tsc --noEmit`, `jest`, `expo lint` executed; actual output summarised in the phase report.

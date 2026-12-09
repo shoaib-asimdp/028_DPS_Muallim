@@ -53,9 +53,9 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | Method | Path | Access | Notes |
 |---|---|---|---|
 | GET | `/parents` | M | `?q=&is_active=` |
-| POST | `/parents` | M | `{full_name, login_id, phone?, email?, temp_password}` |
+| POST | `/parents` | M | `{full_name, login_id, phone?, temp_password}` |
 | GET | `/parents/{user_id}` | M | incl. linked children |
-| PATCH | `/parents/{user_id}` | M | name/phone/email/is_active |
+| PATCH | `/parents/{user_id}` | M | name/phone/is_active |
 | POST | `/users/{user_id}/reset-password` | M | parent or student users only; returns nothing secret except the temp password the Muallim entered |
 
 ### Subjects
@@ -64,6 +64,11 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | GET | `/subjects` | A | active subjects (Muallim: `?include_inactive=true`) |
 | POST | `/subjects` | M | |
 | PATCH | `/subjects/{subject_id}` | M | rename, reorder, deactivate |
+
+### Reference data
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/quran/surahs` | A | 114 surahs: `id`, `name_en`, `name_ar`, `ayah_count` (cacheable; used by portion pickers) |
 
 ### Learning progress (lessons)
 | Method | Path | Access | Notes |

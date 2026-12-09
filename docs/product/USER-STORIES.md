@@ -251,8 +251,8 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 **Business value:** Every other feature depends on student records.
 
 **Acceptance criteria**
-1. `POST /students` (Muallim only) creates a student with full name, enrolment date, optional DOB and private notes; status `active`.
-2. Validation: name 1–120 chars, DOB not in the future, enrolment date required.
+1. `POST /students` (Muallim only) creates a student with full name, enrolment date and optional private notes; status `active`. No date of birth, phone, email or photo is collected (BR8).
+2. Validation: name 1–120 chars, enrolment date required, unknown fields rejected.
 3. A student can exist without a login.
 4. Mobile "New student" form creates the student and opens their detail screen.
 5. Creation is audited.
@@ -318,7 +318,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 **Business value:** Parent engagement without self-registration.
 
 **Acceptance criteria**
-1. `POST /parents` creates a parent user with name, unique login ID, optional phone/email and temporary password (`must_change_password=true`).
+1. `POST /parents` creates a parent user with name, unique login ID, optional phone and temporary password (no email or address collected) (`must_change_password=true`).
 2. `GET /parents`, `GET /parents/{id}`, `PATCH /parents/{id}` (name, contact, active flag) are Muallim only.
 3. Duplicate login ID → 409.
 4. Mobile: parents list, create, detail/edit screens.
@@ -404,7 +404,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 **Business value:** Structured, comparable progress data.
 
 **Acceptance criteria**
-1. Default subjects seeded (Noorani Qaida, Nazra, Hifz, Tajweed, Duas); 114 Qur'an surahs seeded as reference data.
+1. Default subjects seeded (Noorani Qaida, Nazra, Hifz, Tajweed, Duas, Arabic Language); 114 Qur'an surahs seeded as reference data and served by `GET /quran/surahs`.
 2. Muallim can add, rename, reorder and deactivate subjects (no delete); names unique case-insensitively.
 3. All roles can list active subjects.
 
@@ -470,10 +470,10 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 **Business value:** The core official learning record.
 
 **Acceptance criteria**
-1. `POST /students/{id}/progress` stores subject, date, lesson type, portion (surah/ayah range, page range, Qaida lesson and/or text), outcome, optional rating 1–5, remarks.
+1. `POST /students/{id}/progress` stores subject, date, lesson type, portion (surah/ayah range, mushaf page range, textbook lesson number for Qaida/Arabic, and/or text), outcome, optional rating 1–5, remarks.
 2. Portion validation: at least one portion field; ranges ordered; ayah within the surah's ayah count; pages 1–604.
 3. Scoped reads: `GET /students/{id}/progress` (filters: date range, subject, lesson type) and detail.
-4. Mobile form with surah picker, list and detail screens.
+4. Mobile form with surah picker and portion input; Arabic surah names and Arabic remarks render right-to-left (`ArabicText`); list and detail screens.
 
 **Backend tasks:** model, schemas, portion validator, routes.
 **Mobile tasks:** `students/[studentId]/progress/*`.
@@ -591,7 +591,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 ### MU-026 — Student views my lessons and progress
 **Epic:** E4 · **Phase:** 3 · **Role:** Student · **Priority:** Must
 
-**Story:** As a student, I want to see today's and recent lessons and how I'm progressing, so that I know what to practise.
+**Story:** As a student, I want to see today's and recent Qur'an and Arabic lessons and how I'm progressing, so that I know what to practise.
 
 **Business value:** Student motivation and self-study.
 
@@ -680,7 +680,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 **Business value:** Targeted teaching.
 
 **Acceptance criteria**
-1. `POST /students/{id}/mistakes` with category, severity, portion/location, description, noticed date, optional linked progress entry (same student).
+1. `POST /students/{id}/mistakes` with category (Qur'an: tajweed, makharij, harakat, memorization, fluency; Arabic: grammar, vocabulary, writing; other), severity, portion/location, description, noticed date, optional linked progress entry (same student).
 2. Scoped list (filters: status, category, severity) and detail; edit and void as Muallim.
 
 **Backend tasks:** model, routes; validation that linked progress entry belongs to the same student.

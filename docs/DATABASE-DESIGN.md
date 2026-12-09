@@ -37,8 +37,7 @@ quran_surahs (reference data) — referenced by surah columns in progress/mistak
 | role | `user_role` | NOT NULL |
 | login_id | VARCHAR(64) | NOT NULL; unique on `lower(login_id)` |
 | full_name | VARCHAR(120) | NOT NULL |
-| phone | VARCHAR(20) | NULL |
-| email | VARCHAR(254) | NULL |
+| phone | VARCHAR(20) | NULL — parents only (contact); never stored for students |
 | password_hash | VARCHAR(255) | NOT NULL (bcrypt) |
 | is_active | BOOLEAN | NOT NULL DEFAULT true |
 | must_change_password | BOOLEAN | NOT NULL DEFAULT true |
@@ -59,7 +58,6 @@ Indexes/constraints:
 | id | UUID | PK |
 | user_id | UUID | NULL, FK → users.id, **UNIQUE** (one login per student) |
 | full_name | VARCHAR(120) | NOT NULL |
-| date_of_birth | DATE | NULL; CHECK ≤ current date enforced in service |
 | enrolled_on | DATE | NOT NULL |
 | status | `student_status` | NOT NULL DEFAULT `active` |
 | left_on | DATE | NULL; CHECK `status <> 'left' OR left_on IS NOT NULL` |
@@ -88,7 +86,7 @@ PK (`parent_user_id`, `student_id`); index on `student_id`. Service rule: `paren
 | sort_order | SMALLINT | NOT NULL DEFAULT 0 |
 | is_active | BOOLEAN | NOT NULL DEFAULT true |
 
-Seeded: Noorani Qaida (qaida), Nazra (nazra), Hifz (hifz), Tajweed (tajweed), Duas (dua). Deactivate instead of delete.
+Seeded: Noorani Qaida (qaida), Nazra (nazra), Hifz (hifz), Tajweed (tajweed), Duas (dua), Arabic Language (arabic). Deactivate instead of delete.
 
 ### 3.5 `quran_surahs` (reference, seeded by migration)
 `id SMALLINT PK CHECK 1..114`, `name_en VARCHAR(40)`, `name_ar VARCHAR(40)`, `ayah_count SMALLINT NOT NULL CHECK > 0`. Used to validate ayah ranges.
@@ -101,7 +99,7 @@ Used by `progress_entries`, `mistakes`, `revision_items`. All optional; at least
 | surah_from, surah_to | SMALLINT | FK → quran_surahs.id |
 | ayah_from, ayah_to | SMALLINT | CHECK > 0 |
 | page_from, page_to | SMALLINT | CHECK 1..604 (Madani mushaf), `page_to >= page_from` |
-| qaida_lesson | SMALLINT | CHECK > 0 |
+| book_lesson | SMALLINT | CHECK > 0 — lesson number in the subject's textbook (Noorani Qaida, Arabic course book) |
 | portion_text | VARCHAR(300) | free text |
 
 Range order and "ayah ≤ surah.ayah_count" are validated in the service (needs a lookup).
@@ -153,7 +151,7 @@ Indexes: (`student_id`, `due_on`); partial (`due_on`) WHERE `status = 'assigned'
 | subject_id | UUID | NULL FK |
 | progress_entry_id | UUID | NULL FK → progress_entries (where it was noticed) |
 | noticed_on | DATE | NOT NULL |
-| category | `mistake_category` | NOT NULL (`tajweed`, `makharij`, `harakat`, `memorization`, `fluency`, `other`) |
+| category | `mistake_category` | NOT NULL — Qur'an: `tajweed`, `makharij`, `harakat`, `memorization`, `fluency`; Arabic: `grammar`, `vocabulary`, `writing`; `other` |
 | severity | `mistake_severity` | NOT NULL (`minor`, `major`) |
 | *portion columns* | | §3.6 |
 | description | VARCHAR(2000) | NOT NULL |
@@ -228,7 +226,7 @@ Indexes: (`recipient_user_id`, `created_at` DESC); partial (`recipient_user_id`)
 
 ## 4. Enum types
 
-`user_role` (muallim, parent, student) · `student_status` (active, paused, left) · `guardian_relation` (father, mother, guardian, other) · `subject_kind` (qaida, nazra, hifz, tajweed, dua, other) · `lesson_type` (sabaq, sabqi, manzil, general) · `lesson_outcome` (completed, partial, repeat) · `homework_status` · `mistake_category` · `mistake_severity` · `mistake_status` · `correction_result` · `revision_status` · `attendance_status` · `notification_type` (values in §3).
+`user_role` (muallim, parent, student) · `student_status` (active, paused, left) · `guardian_relation` (father, mother, guardian, other) · `subject_kind` (qaida, nazra, hifz, tajweed, dua, arabic, other) · `lesson_type` (sabaq, sabqi, manzil, general) · `lesson_outcome` (completed, partial, repeat) · `homework_status` · `mistake_category` · `mistake_severity` · `mistake_status` · `correction_result` · `revision_status` · `attendance_status` · `notification_type` (values in §3).
 
 Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALUE`); acceptable for this scope.
 
@@ -239,9 +237,16 @@ Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALU
 3. Students are archived (`left`), parent accounts deactivated (`is_active = false`); FKs use `RESTRICT` so accidental deletes fail.
 4. Edits to a progress entry are allowed (typo fixes) but audited with before/after values.
 
-## 6. Data privacy
+## 6. Data privacy and minimisation
 
-- Personal data kept minimal: name, optional DOB, optional phone/email. No photos, audio, video.
+| Person | Stored | Deliberately **not** stored |
+|---|---|---|
+| Student | Full name, enrolment date, status, learning records, optional login ID | Date of birth, phone, email, address, photo, school, national ID |
+| Parent | Full name, login ID, optional phone (for the Muallim to contact them) | Email, address, occupation, photo |
+| Muallim | Full name, login ID | — |
+
+- No photos, audio or video anywhere. No file uploads.
+- Free-text fields (remarks, notes) are for learning observations; the UI hint discourages entering health or family details.
 - `muallim_notes` excluded from all non-Muallim schemas.
 - DB not exposed publicly; credentials only via environment.
 - Backups are encrypted at rest at the destination.

@@ -39,35 +39,54 @@ Dashboard · My lessons · My progress · My homework · My mistakes · Revision
 - Microservices, Redis, Celery, message queues
 - Self-registration (all accounts are created by the Muallim)
 
-## 5. Domain assumptions (please confirm)
+## 5. Domain: Qur'an and Arabic learning
 
-The name "Muallim" suggests Qur'an teaching. The data model is designed to work for **Qur'an learning first** but still accept free-text for any subject:
+**Confirmed by the product owner:** the app supports **Qur'an and Arabic learning progress**. Structured fields cover Qur'an ranges and textbook lessons; free text covers anything else.
 
 | Term | Meaning in this app |
 |---|---|
-| **Subject** | A learning track, e.g. Noorani Qaida, Nazra (reading), Hifz (memorisation), Tajweed, Duas, or any custom subject |
+| **Subject** | A learning track. Seeded: Noorani Qaida, Nazra (reading), Hifz (memorisation), Tajweed, Duas, Arabic Language. The Muallim can add more. |
 | **Sabaq** | New lesson for the day |
 | **Sabqi** | Revision of recently learned lessons |
 | **Manzil** | Revision of older memorised portions |
-| **Portion** | What was covered: Qur'an range (surah:ayah → surah:ayah), page range, Qaida lesson number, and/or free text |
+| **Portion** | What was covered: Qur'an range (surah:ayah → surah:ayah), mushaf page range, textbook lesson number (Qaida or Arabic book), and/or free text |
+| **Arabic learning** | Recorded as a subject of kind `arabic` (reading, vocabulary, grammar, writing) using lesson numbers and free text; mistakes have Arabic-specific categories (grammar, vocabulary, writing) |
 
-Open questions for the product owner:
+Arabic text (surah names, remarks the Muallim types in Arabic) is displayed right-to-left inside an otherwise English, left-to-right UI.
 
-1. Is the teaching Qur'an-focused (Qaida / Nazra / Hifz / Tajweed)? If not, the Qur'an-specific fields simply stay unused.
+Open questions for the product owner (defaults in brackets are used if not answered):
+
+1. ~~Is the teaching Qur'an-focused?~~ **Resolved:** Qur'an and Arabic learning.
 2. One class session per student per day, or several? (Attendance currently assumes **one record per student per day**.)
 3. Should young students without a phone have a login? (Model supports students **with or without** login.)
 4. How do parents/students sign in — phone number or username? (Design uses a unique **login ID**, which can be a phone number.)
 5. Push notifications needed at launch, or are in-app notifications enough for v1? (Plan: in-app in v1, Expo push in a later phase.)
 6. Languages: English only, or Urdu/Arabic UI (RTL) needed? (Plan: English v1, i18n-ready strings.)
 
-## 6. Non-functional goals
+## 6. Business rules
+
+| # | Rule | Enforced by |
+|---|---|---|
+| BR1 | Only one Muallim account manages the application | DB partial unique index + CLI-only creation |
+| BR2 | A parent can have one or more linked children (and a child several parents) | `parent_student_links` many-to-many |
+| BR3 | A student login belongs to exactly one student profile | `students.user_id` UNIQUE |
+| BR4 | Parents can only view their linked children | `get_accessible_student` (404 otherwise) |
+| BR5 | Students can only view their own information | `get_accessible_student` (404 otherwise) |
+| BR6 | Only the Muallim modifies official progress, homework evaluations and mistake evaluations | `require_muallim` on every write route |
+| BR7 | Historical learning records are preserved | No delete endpoints, void with reason, audit log, FK `RESTRICT` |
+| BR8 | No unnecessary personal information | Minimal schema; `extra="forbid"` rejects extra fields |
+
+All rules are enforced on the **backend**; the mobile app only mirrors them for usability. Mapping to tests: [ROLE-PERMISSIONS.md §7](ROLE-PERMISSIONS.md#7-business-rules-enforcement-and-tests).
+
+## 7. Non-functional goals
 
 - **Privacy:** student data visible only to the Muallim, the student, and linked parents. Muallim's private notes are never shown to parents/students.
+- **Data minimisation:** only data needed to teach and to sign in is collected (see [DATABASE-DESIGN.md §6](DATABASE-DESIGN.md#6-data-privacy-and-minimisation)). No date of birth, no email, no address, no photos.
 - **History preserved:** official learning records are never hard-deleted; edits are audited.
 - **Simple ops:** one FastAPI container + one PostgreSQL container on a small VPS, behind a TLS reverse proxy.
 - **Low cost:** expected size is tens of students, so the design favours simplicity over scale.
 
-## 7. Documentation index
+## 8. Documentation index
 
 | Document | Contents |
 |---|---|

@@ -118,11 +118,42 @@ muallim/
 5. Service runs inside one DB transaction: writes record + audit row + notifications, then commits.
 6. Response serialised through an audience-specific schema.
 
-### 4.3 Configuration and secrets
+### 4.3 Environment configuration and secrets
 
-- All config from environment via `pydantic-settings` (`DATABASE_URL`, `JWT_SECRET`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, `CORS_ORIGINS`, `ENV`).
-- App **refuses to start** in `prod` if `JWT_SECRET` is missing or shorter than 32 bytes.
-- `.env` is git-ignored; only `.env.example` is committed. Mobile only receives the public API base URL (`EXPO_PUBLIC_API_URL`); no secrets in the app bundle.
+**Environments**
+
+| Environment | Backend | Database | Mobile build |
+|---|---|---|---|
+| `dev` | local uvicorn with reload | Docker Postgres `muallim_dev` on host port 5434 | Expo dev build / Expo Go, API on LAN IP |
+| `test` | pytest (TestClient) | Docker Postgres `muallim_test` on 5434 | Jest (API mocked) |
+| `staging` | Docker on VPS | Docker Postgres (not published) | EAS `preview` profile |
+| `prod` | Docker on VPS behind Caddy | Docker Postgres (not published) | EAS `production` profile |
+
+**Backend variables** (read by `pydantic-settings`; documented in `.env.example` with placeholder values only)
+
+| Variable | Example / default | Required | Notes |
+|---|---|---|---|
+| `ENV` | `dev` | yes | `dev` \| `test` \| `staging` \| `prod` |
+| `DATABASE_URL` | `postgresql+psycopg://muallim:<password>@localhost:5434/muallim_dev` | yes | |
+| `TEST_DATABASE_URL` | `…/muallim_test` | tests | |
+| `JWT_SECRET` | — | yes | ≥ 32 random bytes; startup fails in `staging`/`prod` if missing or short |
+| `ACCESS_TOKEN_MINUTES` | `15` | no | |
+| `REFRESH_TOKEN_DAYS` | `30` | no | |
+| `BCRYPT_ROUNDS` | `12` | no | lowered (e.g. 4) only in `test` for speed |
+| `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | no | |
+| `CORS_ORIGINS` | empty | no | mobile apps don't need CORS; only for a web build |
+| `LOG_LEVEL` | `INFO` | no | |
+| `ENABLE_DOCS` | `true` in dev, `false` in prod | no | Swagger UI / OpenAPI |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | — | compose | used by the Postgres container |
+
+**Mobile variables** (embedded in the app bundle, therefore **never secret**)
+
+| Variable | Notes |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | Base URL per EAS profile, e.g. `https://api.example.org/api/v1` |
+| `EXPO_PUBLIC_ENV` | `dev` / `preview` / `production`, for display and diagnostics only |
+
+**Rules:** `.env` is git-ignored and only `.env.example` is committed; production secrets live only on the server (file readable by the deploy user) and EAS secrets; secrets never appear in logs, error responses, the mobile bundle or test fixtures.
 
 ### 4.4 Library choices to correct in Phase 1
 
@@ -225,7 +256,7 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
 
 ### 6.2 Core components (`src/components/ui/`)
 
-`Screen` (safe area + scroll + pull-to-refresh) · `AppText` (typography variants) · `Button` (primary/secondary/ghost/danger, loading state) · `TextField` (label, helper, error) · `Select` · `DateField` · `RatingInput` (1–5) · `Card` · `ListItem` · `StatusChip` · `EmptyState` · `ErrorState` (retry) · `LoadingState` (skeleton) · `ConfirmDialog` · `Toast` · `SectionHeader` · `StatTile`.
+`Screen` (safe area + scroll + pull-to-refresh) · `AppText` (typography variants) · `Button` (primary/secondary/ghost/danger, loading state) · `TextField` (label, helper, error) · `Select` · `DateField` · `RatingInput` (1–5) · `Card` · `ListItem` · `StatusChip` · `EmptyState` · `ErrorState` (retry) · `LoadingState` (skeleton) · `ConfirmDialog` · `Toast` · `SectionHeader` · `StatTile` · `ArabicText` · `SurahPicker` · `PortionInput` (Qur'an range / page range / lesson number / text).
 
 ### 6.3 Rules
 
@@ -234,6 +265,7 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
 - Dates displayed in the device locale; stored and sent as ISO-8601 (`YYYY-MM-DD` for dates).
 - Every destructive or "void" action requires confirmation and a reason.
 - All user-facing strings go through one `t()` helper (English only in v1) so Urdu/RTL can be added later.
+- **Arabic content:** the UI is English/LTR, but Arabic content (surah names, Arabic remarks, Arabic vocabulary) is rendered with an `ArabicText` component: right-to-left writing direction, right alignment, a bundled Arabic-script font with full diacritic (harakat) support, and larger line height (≥ 1.6×) so marks don't clip. Mixed English/Arabic remarks rely on the platform bidi algorithm.
 - Accessibility labels on all icon-only buttons.
 
 ## 7. Validation and error-handling standards
@@ -283,3 +315,27 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
 - `403 PASSWORD_CHANGE_REQUIRED` → route to change-password.
 - `422` → map `details[].field` onto form fields.
 - Other errors → `ErrorState` with retry, or toast for mutations. A root error boundary catches render crashes.
+
+## 8. Privacy and security requirements
+
+| # | Requirement | Where designed |
+|---|---|---|
+| SEC1 | All endpoints except login/refresh/health require a valid access token | ROLE-PERMISSIONS §2 |
+| SEC2 | Every permission enforced on the backend; mobile guards are UX only | ROLE-PERMISSIONS §3, §5 |
+| SEC3 | Parent sees only linked children; student only self; outside scope returns 404 | ROLE-PERMISSIONS §3 |
+| SEC4 | Only the Muallim writes official records; parents/students are read-only | ROLE-PERMISSIONS §4 |
+| SEC5 | Passwords hashed with bcrypt (cost 12); 10–72 bytes; forced change of temporary passwords | ROLE-PERMISSIONS §1–2 |
+| SEC6 | Short-lived access tokens, rotating hashed refresh tokens, reuse detection, revocation via `token_version` | ROLE-PERMISSIONS §2 |
+| SEC7 | Brute-force lockout (5 attempts / 15 min) and identical errors for unknown user vs wrong password | ROLE-PERMISSIONS §2 |
+| SEC8 | Tokens stored only in Expo SecureStore; never logged | §5, ROLE-PERMISSIONS §2 |
+| SEC9 | HTTPS only in staging/prod; DB port never published | §4.5 |
+| SEC10 | Secrets only in environment / EAS secrets; never in Git, bundle, logs or errors | §4.3 |
+| SEC11 | Data minimisation (no DOB, email, photos, audio, video) | DATABASE-DESIGN §6 |
+| SEC12 | Private Muallim notes and voided records never returned to parents/students | ROLE-PERMISSIONS §3 |
+| SEC13 | Official records are never hard-deleted; all Muallim changes audited | DATABASE-DESIGN §5 |
+| SEC14 | Input validated strictly (`extra="forbid"`, lengths, enums); SQL only through SQLAlchemy parameters | §7 |
+| SEC15 | Error responses never leak stack traces, SQL or internal IDs of other students | §7.2 |
+| SEC16 | Nightly encrypted off-site backups; tested restore | §4.5 |
+| SEC17 | Student data export/deletion on request (CLI) | USER-STORIES MU-050 |
+| SEC18 | Dependency audit before release (`pip-audit`, `npm audit`) | USER-STORIES MU-049 |
+| SEC19 | Public repository: no real student data in fixtures, seeds, screenshots | development/DEVELOPMENT-WORKFLOW §6 |
