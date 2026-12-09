@@ -10,8 +10,8 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 |---|---|---|---|---|---|---|---|---|
 | MU-001 | Development process and user story documentation | E0 | 0 | Muallim (project owner) | Must | Done | [#1](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/1) | [#10](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/10) |
 | MU-002 | Backend project foundation | E1 | 1 | Muallim (enabler) | Must | Done | [#2](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/2) | [#11](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/11) |
-| MU-003 | Mobile app foundation and design system | E1 | 1 | Muallim, Parent, Student (enabler) | Must | In Review | [#3](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/3) | [#12](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/12) |
-| MU-004 | Muallim account bootstrap | E2 | 1 | Muallim | Must | Ready | [#4](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/4) | — |
+| MU-003 | Mobile app foundation and design system | E1 | 1 | Muallim, Parent, Student (enabler) | Must | Done | [#3](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/3) | [#12](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/12) |
+| MU-004 | Muallim account bootstrap | E2 | 1 | Muallim | Must | In Progress | [#4](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/4) | — |
 | MU-005 | User login | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#5](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/5) | — |
 | MU-006 | Session refresh and logout | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#6](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/6) | — |
 | MU-007 | Change password and forced first-login change | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#7](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/7) | — |
