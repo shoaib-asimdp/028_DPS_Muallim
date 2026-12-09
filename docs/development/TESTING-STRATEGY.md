@@ -119,6 +119,20 @@ MU-054 status:
     - the parent Attendance tab (letters, accessible day labels, counts, rate, remarks, previous month) and the Muallim's student section and month screen.
   - `helpers.test.ts`: date arithmetic, the Monday-first month grid, blank-row skipping, and mapping row errors back to students.
 
+MU-055 status:
+- **Backend:** `test_homework.py`:
+  - D8 and the other homework CHECKs straight against the database, plus the partial index;
+  - assign (date, title, subject and archived-student rules) and multi-assign all-or-nothing (unknown or repeated student; nothing written, no audit rows);
+  - review rules (409 on reopen, checked to fail without the guard; 422 for early review fields, rated excused, review dates), edits, void;
+  - PC1–PC3, S1, S2, S5; Muallim-only writes and due list; status filter; due list (overdue and today, reviewed, voided and archived left out).
+- **Mobile:**
+  - `homework.test.tsx`:
+    - assign from the student screen (POST body) and client checks;
+    - review with status, rating and remarks; excused sends no rating (checked to fail without the rule); void needs a reason;
+    - the due screen from More; multi-assign with server row errors on the right student;
+    - the parent tab (to-do earliest first, checked to fail without sorting; overdue and due today in words; reviews) and the student empty state.
+  - `helpers.test.ts`: due state and text, sorting, the homework form and review checks.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

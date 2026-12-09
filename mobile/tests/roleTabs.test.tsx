@@ -36,9 +36,9 @@ it('placeholder tabs say what is coming', async () => {
   await openSignedIn('parent', '/', {});
   await screen.findByTestId('parent-home');
 
-  await userEvent.setup().press(screen.getByLabelText(/^Homework, tab/));
+  await userEvent.setup().press(screen.getByLabelText(/^Alerts, tab/));
 
-  expect(await screen.findByText('Homework will appear here.')).toBeOnTheScreen();
+  expect(await screen.findByText('Notifications will appear here.')).toBeOnTheScreen();
 });
 
 it('N3: a parent opening a Muallim URL lands on their own home', async () => {

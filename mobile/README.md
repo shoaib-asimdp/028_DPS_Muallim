@@ -82,12 +82,14 @@ mobile/
 │   │   ├── change-password.tsx # /change-password; forced for temporary passwords (MU-007)
 │   │   ├── muallim/         # /muallim: (tabs) Home · Students · Today · Reports · More;
 │   │   │                    #   students/new, students/[studentId] (+ edit, link-parent, login,
-│   │   │                    #   progress, progress/new, progress/[entryId] (+ edit), attendance),
+│   │   │                    #   progress, progress/new, progress/[entryId] (+ edit), attendance,
+│   │   │                    #   homework, homework/new, homework/[homeworkId] (+ edit, review)),
+│   │   │                    #   homework (due list), homework/new (several students),
 │   │   │                    #   parents (list, new, [parentId], [parentId]/edit), subjects
 │   │   ├── parent/          # /parent: (tabs) Home · Progress · Homework · Attendance · Alerts; profile
 │   │   └── student/         # /student: (tabs) Home · Lessons · Homework · Mistakes · Revision; profile, history
 │   ├── navigation/          # RootNavigator (role guards), RoleStack, RoleTabs, RoleHome, AccountActions, ComingSoon
-│   ├── features/            # per-feature data hooks and forms: students/, subjects/, accounts/, children/, progress/, attendance/, today/
+│   ├── features/            # per-feature data hooks and forms: students/, subjects/, accounts/, children/, progress/, attendance/, today/, homework/, history/
 │   ├── utils/               # dates (YYYY-MM-DD helpers)
 │   ├── session/             # Role, Session, SessionProvider/useSession
 │   ├── components/ui/       # Screen, AppText, Button, TextField, Card, ChoiceChips, ListRow, StatusChip, EmptyState, ErrorState, LoadingState
@@ -141,6 +143,7 @@ v1 is English with a light theme. Arabic content (surah names, Arabic remarks) g
 - **Server data (MU-051):** screens load data with TanStack Query hooks in `src/features/*/api.ts`, which call `useAuth().request` (token added, refreshed once when expired). `AuthProvider` owns the query cache and empties it on sign-in, sign-out and when a session ends, so one user never sees another's data.
 - **Family accounts (MU-052):** temporary passwords from the server are shown once in `TemporaryPasswordPanel`. They are kept only in that screen's state: never cached, stored or put in a URL. Text is selectable; there is no copy or share button (no clipboard library yet).
 - **Parent's children (MU-052):** the children come from sign-in; pull down on the parent Home to fetch newly linked ones. The chosen child is remembered per parent on the device.
+- **Homework (MU-055):** the Muallim assigns homework from a student's screen, or to several students at once from *Homework due* (under More), which lists overdue and due-today homework across the class. Each item has Review (completed, incomplete or excused, with date, rating and remarks), Edit, Void and its history. Parents (selected child) and students see **To do**, earliest due first with *Overdue* or *Due today* in words, and **Done** with the review. `useLeave` (`src/navigation`) goes back, or to a sensible screen when opened directly.
 - **Today and attendance (MU-054):** the Today tab works on one date (today by default; earlier days can be chosen, future ones can't). *Attendance* lists the class with Present, Absent, Late and Excused, *All present*, and one Save for everyone. *Lessons* takes a shared subject, lesson type and measure, then a portion and rating per student; empty rows are skipped and students marked absent or excused are left out. Errors show on the student they belong to. Attendance by month (a calendar with a letter and colour per day, counts and rate) is on the parent's Attendance tab and behind *View attendance by month* on a student's screen.
 - **Lesson progress (MU-053):** the Muallim records lessons from a student's screen. The portion is measured by ayahs (surah picker by number, English or Arabic name), pages, book lesson or a description, chosen by default from the subject's kind. Entries are corrected or voided from their own screen, which shows the history. Parents see the selected child's lessons on Progress. Students see per-subject progress and the latest lessons on Lessons, with History grouped by month.
 - **Tabs (MU-051):** tab labels only; no icon set is installed yet. Tabs for features of later stories show a "Coming soon" placeholder.

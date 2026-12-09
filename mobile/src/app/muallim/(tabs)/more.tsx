@@ -17,6 +17,12 @@ export default function MoreTab() {
       </Card>
       <AppText variant="subtitle">{t('more.teaching')}</AppText>
       <Button
+        title={t('homework.dueTitle')}
+        variant="secondary"
+        fullWidth
+        onPress={() => router.push('/muallim/homework')}
+      />
+      <Button
         title={t('parents.title')}
         variant="secondary"
         fullWidth

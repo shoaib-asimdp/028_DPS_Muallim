@@ -85,12 +85,13 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Homework
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/homework` | S | `?status=&from=&to=` |
-| POST | `/students/{student_id}/homework` | M | |
-| GET | `/students/{student_id}/homework/{homework_id}` | S | |
-| PATCH | `/students/{student_id}/homework/{homework_id}` | M | edit or review (`status`, `reviewed_on`, `quality_rating`, `review_remarks`) |
-| POST | `/students/{student_id}/homework/{homework_id}/void` | M | |
-| GET | `/homework/due` | M | across students: `?on=YYYY-MM-DD&overdue=true` |
+| GET | `/students/{student_id}/homework` | S | `?status=` (repeatable)`&limit=&offset=`, latest due date first; Muallim may add `include_voided=true`. Parents and students never get `recorded_by`, void fields or voided items (MU-055) |
+| POST | `/students/{student_id}/homework` | M | `{title, instructions?, subject_id?, assigned_on? (default today), due_on}`; due ≥ assigned, assigned not in the future, active subject, student not archived |
+| GET | `/students/{student_id}/homework/{homework_id}` | S | by homework **and** student (PC3); voided → 404 for parents and students |
+| PATCH | `/students/{student_id}/homework/{homework_id}` | M | edit and/or review (`status`, `reviewed_on` (default today), `quality_rating`, `review_remarks`); audited. Reviewed → `assigned` is 409; review fields without a review status, a rating on excused homework, or a review date before assigned or in the future are 422 |
+| POST | `/students/{student_id}/homework/{homework_id}/void` | M | `{reason}`; voiding twice → 409; voided homework cannot be changed |
+| GET | `/homework/due` | M | across students: `?on=YYYY-MM-DD` (default today)`&overdue=true`; unreviewed, not voided, students who have not left; oldest due first, with `student_name` |
+| POST | `/homework` | M | MU-055: the same homework for several students `{…homework, student_ids: [1–200]}`; one problem assigns nothing, students named `student_ids.<n>` |
 
 ### Mistakes & corrections
 | Method | Path | Access | Notes |
