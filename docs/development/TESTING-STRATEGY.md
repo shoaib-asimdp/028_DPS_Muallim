@@ -8,7 +8,7 @@ Tests are traced to user stories: each story in [../product/USER-STORIES.md](../
 
 | Layer | Tool | Notes |
 |---|---|---|
-| Backend unit/API | **pytest**, FastAPI `TestClient` (httpx) | To be installed in Phase 1 (not present in current venv). |
+| Backend unit/API | **pytest**, FastAPI `TestClient` (via `httpx2`) | Installed with `pip install -e ".[dev]"` (MU-002). |
 | Backend DB | pytest against a **real PostgreSQL 16** test database (Docker, host port 5434, DB `muallim_test`) | No SQLite: we rely on partial indexes, enums, CHECKs, `lower()` unique indexes. |
 | Migrations | `alembic upgrade head` → `downgrade base` → `upgrade head` on an empty DB | |
 | Lint/type | `ruff`, `mypy` (backend, lenient start); `tsc --noEmit`, `expo lint` (mobile) | |
@@ -22,11 +22,11 @@ Tests are traced to user stories: each story in [../product/USER-STORIES.md](../
 
 ```
 backend/tests/
-  conftest.py      # engine on muallim_test; each test in a transaction rolled back at end
-  factories.py     # make_muallim(), make_parent(), make_student(with_login=True), link(parent, student), make_progress(...)
-  unit/            # security (hash/verify, JWT encode/decode/expiry), portion validation, status transitions
-  db/              # constraints and relationships
-  api/             # endpoints, auth, permissions, validation, isolation
+  conftest.py      # muallim_test only (name must end in _test); migrations applied once; transactional sessions
+  factories.py     # (from MU-004) make_muallim(), make_parent(), make_student(with_login=True), link(...), ...
+  unit/            # pure logic: settings, error envelope, security helpers, portion validation, transitions
+  integration/     # real PostgreSQL + TestClient: app startup, health, DB/session lifecycle, migrations,
+                   # Docker Compose config, then endpoints, constraints, auth, permissions, isolation
 ```
 
 Fixtures provide ready-made authenticated clients: `muallim_client`, `parent_client` (linked to `child_a`), `other_parent_client` (linked to `child_b`), `student_a_client`, `student_b_client`.
