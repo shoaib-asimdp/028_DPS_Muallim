@@ -13,8 +13,8 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-003 | Mobile app foundation and design system | E1 | 1 | Muallim, Parent, Student (enabler) | Must | Done | [#3](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/3) | [#12](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/12) |
 | MU-004 | Muallim account bootstrap | E2 | 1 | Muallim | Must | Done | [#4](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/4) | [#13](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/13) |
 | MU-005 | User login | E2 | 1 | Muallim, Parent, Student | Must | Done | [#5](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/5) | [#14](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/14) |
-| MU-006 | Session refresh and logout | E2 | 1 | Muallim, Parent, Student | Must | In Review | [#6](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/6) | [#15](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/15) |
-| MU-007 | Change password and forced first-login change | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#7](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/7) | — |
+| MU-006 | Session refresh and logout | E2 | 1 | Muallim, Parent, Student | Must | Done | [#6](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/6) | [#15](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/15) |
+| MU-007 | Change password and forced first-login change | E2 | 1 | Muallim, Parent, Student | Must | In Progress | [#7](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/7) | — |
 | MU-008 | Account lockout after failed logins | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#8](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/8) | — |
 | MU-009 | Role-based navigation | E2 | 1 | Muallim, Parent, Student | Must | Ready | [#9](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/9) | — |
 | MU-010 | Create a student record | E3 | 2 | Muallim | Must | Backlog | — | — |
