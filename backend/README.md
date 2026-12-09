@@ -40,6 +40,30 @@ Run the migration command again whenever a new migration is added (after `git pu
 If `python3.12 -m venv` fails with "ensurepip is not available", install `python3.12-venv`,
 or create the venv with `--without-pip` and bootstrap pip from a wheel.
 
+## Create the Muallim account
+
+There is no sign-up screen or endpoint. The single Muallim account is created once, on the
+server, with a command that asks for the full name, login ID and password. The password is
+never shown and is never accepted as a command-line argument, so it cannot end up in shell
+history or process lists.
+
+```bash
+# Local virtual environment (uses DATABASE_URL from .env)
+cd backend
+.venv/bin/alembic upgrade head           # the users table must exist first
+.venv/bin/python -m app.cli create-muallim
+
+# Docker (dev, and production in MU-046): migrate, then create the account
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python -m app.cli create-muallim
+```
+
+- Login ID: 3-64 letters, digits, `.`, `_`, `+` or `-` (a phone number such as `+923001234567` works). Sign-in ignores case.
+- Password: 10-72 characters (fewer if it uses non-English letters, because the limit is 72 bytes). It is stored only as a bcrypt hash.
+- The Muallim chose this password, so it does not have to be changed at first sign-in.
+- Running the command again fails without asking anything: the database allows only one Muallim.
+- Each creation writes an `audit_logs` row (role and login ID only).
+
 ## Checks (run before every commit)
 
 ```bash
@@ -55,13 +79,15 @@ cd backend
 ```
 app/
   main.py          application factory (create_app), middleware, routers
-  core/            config (env settings), errors (standard envelope), logging, request ID
+  core/            config (env settings), errors (standard envelope), logging, request ID,
+                   passwords (policy + bcrypt)
   db/              declarative base (naming convention), engine + session dependency
   api/v1/          routers under /api/v1
   schemas/         Pydantic models (APIModel forbids unknown fields)
-  services/        business logic (no FastAPI imports)
-  models/          SQLAlchemy models (none yet; added per user story)
-alembic/           migrations (0001 = empty baseline)
+  services/        business logic (no FastAPI imports); audit helper
+  models/          SQLAlchemy models, one migration per story (users, audit_logs from MU-004)
+  cli.py           server commands: create-muallim
+alembic/           migrations: 0001 empty baseline, 0002 users + audit_logs
 tests/unit/        pure logic
 tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 ```
@@ -75,7 +101,7 @@ tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 | DB driver | **psycopg** 3.3 (binary) | Current PostgreSQL driver for SQLAlchemy 2.x. |
 | Test HTTP client | **httpx2** | Starlette 1.10 deprecates `httpx` for `TestClient`. |
 
-PyJWT and bcrypt are declared now and used from MU-004/MU-005.
+bcrypt is used from MU-004 (cost from `BCRYPT_ROUNDS`, default 12); PyJWT from MU-005.
 
 ## Error format
 

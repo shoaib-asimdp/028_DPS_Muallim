@@ -13,7 +13,7 @@ from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, make_url
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
 from app.core.config import Settings
@@ -57,7 +57,8 @@ def test_database_url() -> str:
 
 @pytest.fixture(scope="session")
 def test_settings(test_database_url: str) -> Settings:
-    return Settings(env="test", database_url=test_database_url, cors_origins=[])
+    # bcrypt cost 4 keeps tests fast; real environments are forced to use at least 12.
+    return Settings(env="test", database_url=test_database_url, cors_origins=[], bcrypt_rounds=4)
 
 
 @pytest.fixture(scope="session")
@@ -77,6 +78,20 @@ def engine(migrated_database: str) -> Iterator[Engine]:
 def db_session(engine: Engine) -> Iterator[Session]:
     with transactional_session(engine) as session:
         yield session
+
+
+@pytest.fixture
+def session_factory(engine: Engine) -> Iterator[sessionmaker[Session]]:
+    """Sessions that may commit (e.g. CLI commands) but whose work is rolled back afterwards."""
+    connection = engine.connect()
+    outer = connection.begin()
+    try:
+        yield sessionmaker(
+            bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+        )
+    finally:
+        outer.rollback()
+        connection.close()
 
 
 @pytest.fixture

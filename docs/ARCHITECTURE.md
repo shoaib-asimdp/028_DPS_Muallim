@@ -144,7 +144,7 @@ muallim/
 | `DB_CONNECT_TIMEOUT_SECONDS` | `5` | no | keeps health checks fast when the DB is down |
 | `ACCESS_TOKEN_MINUTES` | `15` | no | added with MU-005 |
 | `REFRESH_TOKEN_DAYS` | `30` | no | |
-| `BCRYPT_ROUNDS` | `12` | no | added with MU-004; lowered (e.g. 4) only in `test` for speed |
+| `BCRYPT_ROUNDS` | `12` | no | added with MU-004; 4–16; values below 12 are refused unless `ENV=test` (tests use 4 for speed) |
 | `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | no | added with MU-008 |
 | `CORS_ORIGINS` | empty | no | mobile apps don't need CORS; only for a web build |
 | `LOG_LEVEL` | `INFO` | no | |
