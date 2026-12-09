@@ -1,0 +1,165 @@
+# API Design
+
+REST + JSON over HTTPS · FastAPI · base path **`/api/v1`** · OpenAPI at `/api/v1/openapi.json` (Swagger UI disabled in production).
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Naming | Plural nouns, `snake_case` JSON fields, kebab-free paths. |
+| IDs | UUID strings. |
+| Dates | `YYYY-MM-DD` for calendar dates; ISO-8601 UTC (`2026-12-09T10:00:00Z`) for timestamps. |
+| Auth | `Authorization: Bearer <access_token>` on every endpoint except `/auth/login`, `/auth/refresh`, `/health`. |
+| Pagination | `?limit=20&offset=0` (limit 1–100). Response: `{ "items": [...], "total": 123, "limit": 20, "offset": 0 }`. |
+| Filtering | Explicit query params only (e.g. `from`, `to`, `status`, `subject_id`). Unknown params ignored; unknown **body** fields rejected (422). |
+| Sorting | Fixed sensible default per list (newest first); `?sort=` only where needed. |
+| Writes | `POST` create (201 + body), `PATCH` partial update (200), `POST …/void` for voiding (200). No `DELETE` for learning records. |
+| Errors | Envelope defined in [ARCHITECTURE.md §7.2](ARCHITECTURE.md#72-error-response-format-all-non-2xx). |
+| Request ID | `X-Request-ID` accepted/generated and echoed. |
+| Versioning | Breaking changes → `/api/v2`. Mobile sends `X-App-Version` for diagnostics. |
+
+Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student` (Muallim any, parent linked child, student self); **A** = any authenticated user (own data).
+
+## 2. Endpoints
+
+### Health & auth
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/health` | public | `{status, db}` |
+| POST | `/auth/login` | public | `{login_id, password}` → `{access_token, refresh_token, token_type, expires_in, user}` |
+| POST | `/auth/refresh` | public (refresh token) | `{refresh_token}` → new pair (rotation) |
+| POST | `/auth/logout` | A | `{refresh_token}`; `?all=true` bumps token_version |
+| GET | `/auth/me` | A | user + role + `must_change_password`; for parent: linked children summary; for student: own student id |
+| POST | `/auth/change-password` | A | `{current_password, new_password}` |
+
+### Dashboard
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/dashboard` | A | Role-specific payload. **Muallim:** counts of active students, today's attendance status, homework due/overdue, open major mistakes, revisions due today, recent activity. **Parent:** `?student_id=` (must be linked; defaults to first child) — latest lessons, pending homework, open mistakes, attendance this month. **Student:** same shape for self. |
+
+### Students
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/students` | A (scoped) | `?status=&q=` — Muallim all; parent children; student self |
+| POST | `/students` | M | create record (optionally with login: `{create_login: true, login_id, temp_password}`) |
+| GET | `/students/{student_id}` | S | Muallim schema includes `muallim_notes` |
+| PATCH | `/students/{student_id}` | M | incl. archive via `status=left, left_on` |
+| POST | `/students/{student_id}/login` | M | create login for an existing student |
+| GET | `/students/{student_id}/parents` | M | linked parents |
+| POST | `/students/{student_id}/parents` | M | `{parent_user_id, relationship}` |
+| DELETE | `/students/{student_id}/parents/{parent_user_id}` | M | unlink (audited; link rows are not learning records) |
+
+### Parents (accounts)
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/parents` | M | `?q=&is_active=` |
+| POST | `/parents` | M | `{full_name, login_id, phone?, email?, temp_password}` |
+| GET | `/parents/{user_id}` | M | incl. linked children |
+| PATCH | `/parents/{user_id}` | M | name/phone/email/is_active |
+| POST | `/users/{user_id}/reset-password` | M | parent or student users only; returns nothing secret except the temp password the Muallim entered |
+
+### Subjects
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/subjects` | A | active subjects (Muallim: `?include_inactive=true`) |
+| POST | `/subjects` | M | |
+| PATCH | `/subjects/{subject_id}` | M | rename, reorder, deactivate |
+
+### Learning progress (lessons)
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/students/{student_id}/progress` | S | `?from=&to=&subject_id=&lesson_type=&limit=&offset=`; Muallim may add `include_voided=true` |
+| POST | `/students/{student_id}/progress` | M | create entry; creates parent/student notification |
+| GET | `/students/{student_id}/progress/{entry_id}` | S | |
+| PATCH | `/students/{student_id}/progress/{entry_id}` | M | audited |
+| POST | `/students/{student_id}/progress/{entry_id}/void` | M | `{reason}` |
+| POST | `/progress/bulk` | M | "Today" screen: list of entries for several students in one transaction (all-or-nothing) |
+
+### Homework
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/students/{student_id}/homework` | S | `?status=&from=&to=` |
+| POST | `/students/{student_id}/homework` | M | |
+| GET | `/students/{student_id}/homework/{homework_id}` | S | |
+| PATCH | `/students/{student_id}/homework/{homework_id}` | M | edit or review (`status`, `reviewed_on`, `quality_rating`, `review_remarks`) |
+| POST | `/students/{student_id}/homework/{homework_id}/void` | M | |
+| GET | `/homework/due` | M | across students: `?on=YYYY-MM-DD&overdue=true` |
+
+### Mistakes & corrections
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/students/{student_id}/mistakes` | S | `?status=&category=&severity=` |
+| POST | `/students/{student_id}/mistakes` | M | |
+| GET | `/students/{student_id}/mistakes/{mistake_id}` | S | includes `corrections[]` history |
+| PATCH | `/students/{student_id}/mistakes/{mistake_id}` | M | description/category/severity only (status changes go through corrections) |
+| POST | `/students/{student_id}/mistakes/{mistake_id}/void` | M | |
+| POST | `/students/{student_id}/mistakes/{mistake_id}/corrections` | M | `{checked_on, result, remarks}`; updates mistake status atomically |
+
+### Revision schedule
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/students/{student_id}/revisions` | S | `?from=&to=&status=` |
+| POST | `/students/{student_id}/revisions` | M | single item or `{items:[…]}` |
+| PATCH | `/students/{student_id}/revisions/{revision_id}` | M | mark done/missed/cancelled with result |
+| GET | `/revisions/due` | M | across students for a date |
+
+### Attendance
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/students/{student_id}/attendance` | S | `?from=&to=` + summary counts |
+| GET | `/attendance?date=YYYY-MM-DD` | M | whole class for a day (unmarked students included) |
+| PUT | `/attendance?date=YYYY-MM-DD` | M | bulk upsert `{records:[{student_id, status, remarks}]}`; idempotent; absence notifies parents |
+
+### Reports
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/students/{student_id}/report` | S | `?from=&to=` — lessons by type/subject, average ratings, homework completion %, mistakes opened/corrected, attendance %, revision completion %. Parent/student get the same figures without private fields. |
+| GET | `/reports/class` | M | `?from=&to=` per-student summary table |
+
+### Notifications
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/notifications` | A | own only; `?unread=true` |
+| GET | `/notifications/unread-count` | A | |
+| POST | `/notifications/{notification_id}/read` | A | 404 if not own |
+| POST | `/notifications/read-all` | A | |
+
+### Audit
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/audit-logs` | M | `?entity_type=&entity_id=` |
+
+## 3. Example: create progress entry
+
+```http
+POST /api/v1/students/2b0c…/progress
+Authorization: Bearer eyJ…
+Content-Type: application/json
+
+{
+  "subject_id": "a91e…",
+  "entry_date": "2026-12-09",
+  "lesson_type": "sabaq",
+  "surah_from": 78, "ayah_from": 1, "surah_to": 78, "ayah_to": 16,
+  "quality_rating": 4,
+  "outcome": "completed",
+  "remarks": "Good fluency; watch madd lengths."
+}
+```
+`201 Created` → the entry (Muallim schema). Errors: `404` student not found, `422` ayah 16 > ayah_count, `403` caller not Muallim.
+
+## 4. Notifications produced (same transaction as the write)
+
+| Event | Recipients |
+|---|---|
+| Progress entry created | linked parents + student login |
+| Homework assigned / reviewed | linked parents + student |
+| Mistake recorded (major) / corrected | linked parents + student |
+| Absence recorded | linked parents |
+| Revision items scheduled | student |
+
+In-app only in v1. Expo push (via a `push_tokens` table and the Expo push API, sent after commit) is a later phase.
+
+## 5. Performance notes
+
+Expected data volume is small (≈ 50 students × 1–3 entries/day). Indexes in DATABASE-DESIGN.md cover all list filters. Dashboard/report queries are plain SQL aggregates; no caching layer.

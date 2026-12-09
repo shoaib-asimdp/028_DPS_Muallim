@@ -1,0 +1,285 @@
+# Architecture
+
+## 1. Current repository state (inspected 2026-12-09)
+
+| Path | Found | Action |
+|---|---|---|
+| `mobile/` | Expo **SDK 58** "tabs" template, untouched (React 19.3, RN 0.88.2, expo-router 58, TypeScript 6, `typedRoutes` on). Routes live in `mobile/app/`. No Jest / RNTL installed. `app.json` name/slug/scheme = `mobile`. | Keep. In Phase 1: move routes to `mobile/src/app/` (matches `mobile/AGENTS.md`), rename app, remove template screens, add test tooling. |
+| `mobile/AGENTS.md` | Expo agent rules: use `npx expo install`, verify APIs against versioned docs (v58), run lint + `tsc` before done. | Follow. |
+| `backend/venv/` | Python **3.10.12** venv with fastapi 0.162, sqlalchemy 2.0.59, alembic 1.20, pydantic 2.14, pydantic-settings, psycopg 3.3, python-jose 3.5, passlib 1.9.6, bcrypt 5.1, uvicorn. **No** pytest, httpx. | Recreate with **Python 3.12** (3.10 reached end-of-life Oct 2026; 3.12 is installed on this machine). Replace python-jose and passlib (see §4.4). |
+| `backend/app/` | Empty | Scaffold in Phase 1. |
+| `database/` | Empty | Hold dev Docker Compose init scripts / seed SQL only; migrations live in `backend/alembic/`. |
+| Git | The enclosing git repository is **`/home/asimkhan` (home directory)**, with no commits. `muallim/` is not its own repository. | **Recommend `git init` inside `muallim/`** before Phase 1 so the home directory is never committed accidentally. Needs owner approval. |
+| Ports | Host port 5432 is already used by an unrelated local Postgres. | Muallim dev DB uses host port **5434**. |
+
+## 2. High-level architecture
+
+```
+┌──────────────────────────┐        HTTPS (JSON, JWT bearer)      ┌────────────────────────┐
+│  Mobile app (Expo / RN)  │  ─────────────────────────────────▶  │  Reverse proxy (Caddy) │
+│  Muallim / Parent /      │                                      │  TLS, gzip             │
+│  Student UIs             │                                      └───────────┬────────────┘
+│  Tokens in SecureStore   │                                                  │
+└──────────────────────────┘                                      ┌───────────▼────────────┐
+                                                                  │  FastAPI (uvicorn)     │
+                                                                  │  single container      │
+                                                                  └───────────┬────────────┘
+                                                                              │ SQLAlchemy 2 (sync, psycopg 3)
+                                                                  ┌───────────▼────────────┐
+                                                                  │  PostgreSQL 16         │
+                                                                  │  volume + nightly dump │
+                                                                  └────────────────────────┘
+```
+
+**Decisions**
+
+| # | Decision | Why |
+|---|---|---|
+| A1 | **Modular monolith**: one FastAPI service, one Postgres DB | One teacher, tens of students. Anything more is overhead. |
+| A2 | **Synchronous SQLAlchemy** (plain `def` endpoints, threadpool) | Simpler code and tests; load is tiny. Async adds complexity with no benefit here. |
+| A3 | **No Redis / Celery** | Notifications are DB rows created in the same transaction. Rate limiting is a DB counter on the user row. Revisit only if push notifications need retries at scale. |
+| A4 | **Single-tenant, single-Muallim** enforced at the **database** level (partial unique index on `users.role = 'muallim'`) | Makes "multiple Muallims" impossible, not just unimplemented. |
+| A5 | **Resource-oriented API with central student-access check** instead of separate `/parent/...`, `/student/...` APIs | One permission function (`get_accessible_student`) guards every student-scoped read. Fewer endpoints, one place to test. |
+| A6 | **Separate response schemas per audience** (`...Muallim` vs `...Public`) | Private fields (e.g. Muallim notes) are excluded by schema, not by remembering to filter. |
+| A7 | **Append-only history** for learning records (void instead of delete + audit log) | Requirement: preserve historical progress. |
+| A8 | **UUID primary keys** | No guessable/enumerable IDs in URLs. |
+| A9 | Mobile server state via **TanStack Query**; forms validated with **zod** | Caching, retries, loading/error states without a hand-rolled store. Only two runtime dependencies added. |
+
+## 3. Project folder structure (target)
+
+```
+muallim/
+├── README.md                     # quick start (Phase 1)
+├── .gitignore                    # venv, node_modules, .env, etc.
+├── .env.example                  # documented variables, no real values
+├── docker-compose.yml            # dev: postgres (host port 5434)
+├── docker-compose.prod.yml       # prod: api + postgres + caddy
+├── docs/                         # this documentation
+├── database/
+│   └── init/                     # optional dev init SQL (e.g. create test DB)
+├── backend/
+│   ├── pyproject.toml            # deps + pytest/ruff config
+│   ├── Dockerfile
+│   ├── alembic.ini
+│   ├── alembic/
+│   │   ├── env.py
+│   │   └── versions/
+│   ├── app/
+│   │   ├── main.py               # app factory, routers, exception handlers
+│   │   ├── core/
+│   │   │   ├── config.py         # pydantic-settings, reads env only
+│   │   │   ├── security.py       # hashing, JWT encode/decode
+│   │   │   ├── errors.py         # AppError types + handlers
+│   │   │   └── logging.py
+│   │   ├── db/
+│   │   │   ├── base.py           # DeclarativeBase, naming convention
+│   │   │   ├── session.py        # engine, SessionLocal, get_db
+│   │   │   └── types.py          # shared column types/mixins
+│   │   ├── models/               # SQLAlchemy models, one file per aggregate
+│   │   ├── schemas/              # Pydantic request/response models
+│   │   ├── api/
+│   │   │   ├── deps.py           # get_current_user, require_muallim, get_accessible_student
+│   │   │   └── v1/               # routers: auth, students, parents, subjects, progress,
+│   │   │                         #   homework, mistakes, revisions, attendance,
+│   │   │                         #   notifications, reports, dashboard
+│   │   ├── services/             # business logic + audit + notification creation
+│   │   └── cli.py                # create-muallim, reset-password (no public signup)
+│   └── tests/
+│       ├── conftest.py           # test DB, transactional fixtures, factories, clients per role
+│       ├── unit/
+│       ├── db/                   # constraint & relationship tests
+│       └── api/                  # endpoint, auth, permission, isolation tests
+└── mobile/
+    ├── app.json / package.json / tsconfig.json / eas.json
+    ├── jest.config.js
+    └── src/
+        ├── app/                  # Expo Router routes ONLY (see §5)
+        ├── api/                  # typed fetch client, endpoint functions, query keys
+        ├── auth/                 # AuthProvider, token storage (expo-secure-store)
+        ├── components/           # design-system components (ui/) + feature components
+        ├── features/             # per-module hooks/components (students, homework, ...)
+        ├── theme/                # tokens: colors, spacing, typography, radii
+        ├── utils/                # dates, formatting, validation schemas (zod)
+        └── __tests__/            # or co-located *.test.tsx
+```
+
+## 4. Backend design
+
+### 4.1 Layering
+
+`router` (HTTP, auth deps, schemas) → `service` (rules, transactions, audit, notifications) → `models` (SQLAlchemy). Routers never contain business rules; services never import FastAPI. No separate repository layer — SQLAlchemy sessions are used directly in services (keeps code small).
+
+### 4.2 Request lifecycle
+
+1. Request ID assigned (header `X-Request-ID` echoed back).
+2. `get_current_user` decodes the access token, loads the user, checks `is_active` and `token_version`.
+3. Role dependency (`require_muallim`) or scope dependency (`get_accessible_student`) runs.
+4. Pydantic validates body/query (`extra="forbid"`).
+5. Service runs inside one DB transaction: writes record + audit row + notifications, then commits.
+6. Response serialised through an audience-specific schema.
+
+### 4.3 Configuration and secrets
+
+- All config from environment via `pydantic-settings` (`DATABASE_URL`, `JWT_SECRET`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, `CORS_ORIGINS`, `ENV`).
+- App **refuses to start** in `prod` if `JWT_SECRET` is missing or shorter than 32 bytes.
+- `.env` is git-ignored; only `.env.example` is committed. Mobile only receives the public API base URL (`EXPO_PUBLIC_API_URL`); no secrets in the app bundle.
+
+### 4.4 Library choices to correct in Phase 1
+
+| Installed | Problem | Replacement |
+|---|---|---|
+| `python-jose` | Slow maintenance, past CVEs, unneeded JOSE features | **PyJWT** (HS256 only) |
+| `passlib` + `bcrypt 5` | passlib is unmaintained and has known incompatibilities with bcrypt ≥ 4.1 | Use **`bcrypt`** directly (cost 12). Reject passwords > 72 bytes in validation. |
+| — | Missing test deps | `pytest`, `httpx` (for FastAPI `TestClient`), `ruff` |
+
+### 4.5 Deployment
+
+- `docker-compose.prod.yml`: `api` (python:3.12-slim, non-root user, uvicorn 2 workers), `db` (postgres:16, volume, **not** published to the internet), `caddy` (automatic HTTPS).
+- Migrations run as a one-off `alembic upgrade head` before the API starts.
+- Nightly `pg_dump` to a file kept off the VPS (cron + rsync/object storage). Restore tested once per phase.
+- Mobile builds via **EAS Build** (`development`, `preview`, `production` profiles); API URL per profile through `EXPO_PUBLIC_API_URL`.
+
+## 5. Mobile navigation
+
+Expo Router with role-based route groups. The root layout reads auth state and **only mounts the route group for the signed-in role** (use Expo Router's protected-route guards — verify exact API against SDK 58 docs before implementing, as required by `mobile/AGENTS.md`). The server still enforces every permission; client guards are only UX.
+
+```
+src/app/
+├── _layout.tsx                  # providers (Query, Auth, Theme) + role guard
+├── (auth)/
+│   ├── login.tsx
+│   └── change-password.tsx      # forced when must_change_password = true
+├── (muallim)/
+│   ├── (tabs)/
+│   │   ├── _layout.tsx          # Tabs: Home · Students · Today · Reports · More
+│   │   ├── index.tsx            # Dashboard: today's attendance, homework due, open mistakes, revisions due
+│   │   ├── students.tsx         # list + search + status filter
+│   │   ├── today.tsx            # quick entry: attendance + sabaq/sabqi/manzil for the day
+│   │   ├── reports.tsx
+│   │   └── more.tsx             # subjects, parents, notifications, profile, sign out
+│   ├── students/
+│   │   ├── new.tsx
+│   │   └── [studentId]/
+│   │       ├── index.tsx        # overview (sub-tabs/segments below)
+│   │       ├── edit.tsx
+│   │       ├── progress/index.tsx, progress/new.tsx, progress/[entryId].tsx
+│   │       ├── homework/index.tsx, homework/new.tsx, homework/[homeworkId].tsx
+│   │       ├── mistakes/index.tsx, mistakes/new.tsx, mistakes/[mistakeId].tsx   # incl. correction history
+│   │       ├── revisions/index.tsx, revisions/new.tsx
+│   │       ├── attendance.tsx
+│   │       ├── parents.tsx      # link/unlink parent accounts
+│   │       └── report.tsx
+│   ├── parents/index.tsx, parents/new.tsx, parents/[parentId].tsx
+│   ├── subjects.tsx
+│   └── notifications.tsx
+├── (parent)/
+│   ├── (tabs)/
+│   │   ├── _layout.tsx          # Tabs: Home · Progress · Homework · Attendance · Alerts
+│   │   ├── index.tsx            # Dashboard; child switcher if >1 child
+│   │   ├── progress.tsx
+│   │   ├── homework.tsx
+│   │   ├── attendance.tsx
+│   │   └── notifications.tsx
+│   ├── mistakes.tsx             # mistakes + correction status (from Progress)
+│   └── profile.tsx
+└── (student)/
+    ├── (tabs)/
+    │   ├── _layout.tsx          # Tabs: Home · Lessons · Homework · Mistakes · Revision
+    │   ├── index.tsx            # Dashboard
+    │   ├── lessons.tsx          # My lessons (today/recent sabaq)
+    │   ├── homework.tsx
+    │   ├── mistakes.tsx
+    │   └── revision.tsx         # revision schedule
+    ├── progress.tsx             # My progress (charts/summary)
+    ├── history.tsx              # learning history timeline
+    ├── notifications.tsx
+    └── profile.tsx
+```
+
+Parent "selected child" is held in the Auth context and persisted (non-secret) so the app reopens on the same child.
+
+## 6. Design system
+
+Calm, readable, high-contrast; built for quick daily data entry by the Muallim and easy reading by parents and children.
+
+### 6.1 Tokens (`src/theme/`)
+
+| Token | Value |
+|---|---|
+| `color.primary` | `#0F766E` (teal 700) — buttons, active tabs |
+| `color.primaryMuted` | `#CCFBF1` |
+| `color.accent` | `#B45309` (amber 700) — highlights, due-soon |
+| `color.bg` / `color.surface` | `#F8FAF9` / `#FFFFFF` |
+| `color.text` / `color.textMuted` | `#0F172A` / `#475569` |
+| `color.border` | `#E2E8F0` |
+| `color.success` | `#15803D` — present, completed, corrected |
+| `color.warning` | `#B45309` — late, partial, improving |
+| `color.danger` | `#B91C1C` — absent, overdue, open/major mistake |
+| `color.info` | `#1D4ED8` — pending, scheduled |
+| `space` | 4-point scale: 4, 8, 12, 16, 24, 32, 48 |
+| `radius` | 6 (inputs), 12 (cards), 999 (chips) |
+| `font.size` | 12 caption · 14 body-sm · 16 body · 18 subtitle · 22 title · 28 display |
+| `font.weight` | 400 regular · 600 semibold · 700 bold |
+
+All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown with **text/icon + color**, never color alone. v1 ships light theme; tokens are structured so a dark theme can be added later.
+
+### 6.2 Core components (`src/components/ui/`)
+
+`Screen` (safe area + scroll + pull-to-refresh) · `AppText` (typography variants) · `Button` (primary/secondary/ghost/danger, loading state) · `TextField` (label, helper, error) · `Select` · `DateField` · `RatingInput` (1–5) · `Card` · `ListItem` · `StatusChip` · `EmptyState` · `ErrorState` (retry) · `LoadingState` (skeleton) · `ConfirmDialog` · `Toast` · `SectionHeader` · `StatTile`.
+
+### 6.3 Rules
+
+- Minimum touch target 44×44 pt; support system font scaling up to 200% without clipping.
+- Every list screen has loading, empty, error and content states.
+- Dates displayed in the device locale; stored and sent as ISO-8601 (`YYYY-MM-DD` for dates).
+- Every destructive or "void" action requires confirmation and a reason.
+- All user-facing strings go through one `t()` helper (English only in v1) so Urdu/RTL can be added later.
+- Accessibility labels on all icon-only buttons.
+
+## 7. Validation and error-handling standards
+
+### 7.1 Validation
+
+| Layer | Responsibility |
+|---|---|
+| Mobile (zod) | Fast feedback: required fields, lengths, formats, date order. **Never trusted** by the server. |
+| API (Pydantic v2) | Authoritative input validation. All models use `extra="forbid"`, stripped strings, explicit `max_length`, enum types, `ge/le` bounds. |
+| Service | Cross-field / cross-record rules (e.g. ayah within surah's ayah count, parent link only to parent-role user, homework due date ≥ assigned date). |
+| Database | Last line of defence: NOT NULL, FK, UNIQUE, CHECK, enum types (see DATABASE-DESIGN.md). |
+
+Common limits: names ≤ 120 chars; titles ≤ 200; remarks/descriptions ≤ 2000; login ID 3–64 chars `[a-zA-Z0-9._+-]`; password 10–72 bytes; page size 1–100 (default 20).
+
+### 7.2 Error response format (all non-2xx)
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed.",
+    "details": [{ "field": "due_on", "issue": "must be on or after assigned_on" }],
+    "request_id": "6f1c…"
+  }
+}
+```
+
+| HTTP | `code` | When |
+|---|---|---|
+| 400 | `BAD_REQUEST` | Malformed request not covered by validation |
+| 401 | `UNAUTHENTICATED` / `TOKEN_EXPIRED` / `INVALID_CREDENTIALS` | Missing/invalid/expired token; bad login |
+| 403 | `FORBIDDEN` / `PASSWORD_CHANGE_REQUIRED` | Authenticated but role not allowed (e.g. parent calling a write endpoint) |
+| 404 | `NOT_FOUND` | Resource missing **or outside the caller's scope** (no existence leak) |
+| 409 | `CONFLICT` | Unique violation (duplicate login ID, duplicate attendance for date), invalid state transition |
+| 422 | `VALIDATION_ERROR` | Pydantic / service validation failure, with `details` |
+| 423 | `ACCOUNT_LOCKED` | Too many failed logins |
+| 429 | `RATE_LIMITED` | Reserved (proxy-level limits) |
+| 500 | `INTERNAL_ERROR` | Unexpected; generic message, full trace only in server logs |
+
+Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped to 409/422 with a safe message; logs never contain passwords, tokens or full request bodies with personal data.
+
+### 7.3 Mobile error handling
+
+- API client converts the error envelope to a typed `ApiError`.
+- `401 TOKEN_EXPIRED` → one silent refresh, then retry once; refresh failure → sign out to login.
+- `403 PASSWORD_CHANGE_REQUIRED` → route to change-password.
+- `422` → map `details[].field` onto form fields.
+- Other errors → `ErrorState` with retry, or toast for mutations. A root error boundary catches render crashes.

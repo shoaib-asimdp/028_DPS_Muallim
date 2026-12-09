@@ -1,0 +1,133 @@
+# Testing Strategy
+
+Principle: **a test result is only reported if it was actually executed**, with the command and output summary recorded in the phase report.
+
+## 1. Tooling
+
+| Layer | Tool | Notes |
+|---|---|---|
+| Backend unit/API | **pytest**, FastAPI `TestClient` (httpx) | To be installed in Phase 1 (not present in current venv). |
+| Backend DB | pytest against a **real PostgreSQL 16** test database (Docker, host port 5434, DB `muallim_test`) | No SQLite: we rely on partial indexes, enums, CHECKs, `lower()` unique indexes. |
+| Migrations | `alembic upgrade head` → `downgrade base` → `upgrade head` on an empty DB | |
+| Lint/type | `ruff`, `mypy` (backend, lenient start); `tsc --noEmit`, `expo lint` (mobile) | |
+| Mobile unit/component | **Jest** (`jest-expo` preset) + **React Native Testing Library** | Install with `npx expo install` to get SDK-58-compatible versions. |
+| Mobile API mocking | Mock the API client module (or MSW if needed later) | |
+| Manual / device | Expo dev build on one Android + one iOS device per phase | Checklist in each phase report. |
+| CI | GitHub Actions (once a repo exists): backend job with Postgres service; mobile job with Jest + tsc | |
+
+## 2. Backend test layout and fixtures
+
+```
+backend/tests/
+  conftest.py      # engine on muallim_test; each test in a transaction rolled back at end
+  factories.py     # make_muallim(), make_parent(), make_student(with_login=True), link(parent, student), make_progress(...)
+  unit/            # security (hash/verify, JWT encode/decode/expiry), portion validation, status transitions
+  db/              # constraints and relationships
+  api/             # endpoints, auth, permissions, validation, isolation
+```
+
+Fixtures provide ready-made authenticated clients: `muallim_client`, `parent_client` (linked to `child_a`), `other_parent_client` (linked to `child_b`), `student_a_client`, `student_b_client`.
+
+## 3. Database relationship & constraint tests
+
+| # | Test | Expected |
+|---|---|---|
+| D1 | Insert second user with role `muallim` | `IntegrityError` (single-Muallim index) |
+| D2 | Duplicate `login_id` differing only by case | `IntegrityError` |
+| D3 | Two students sharing one `user_id` | `IntegrityError` |
+| D4 | Duplicate parent-student link | `IntegrityError` |
+| D5 | Parent with two children; child with two parents | Both allowed, relationships load correctly |
+| D6 | Delete a student that has progress entries | Blocked (FK RESTRICT) |
+| D7 | `quality_rating` = 0 or 6 | CHECK violation |
+| D8 | Homework `due_on < assigned_on` | CHECK violation |
+| D9 | Two attendance rows same student/date | `IntegrityError` |
+| D10 | `voided_at` set without `void_reason` | CHECK violation |
+| D11 | Portion with no structured fields and no text | CHECK violation |
+| D12 | Mistake `status=corrected` without `corrected_on` | CHECK violation |
+| D13 | Migrations upgrade/downgrade/upgrade on empty DB | Succeeds; 114 surahs seeded |
+
+## 4. Authentication tests
+
+| # | Test | Expected |
+|---|---|---|
+| A1 | Login with correct credentials | 200, tokens + user role |
+| A2 | Wrong password / unknown login ID | 401 `INVALID_CREDENTIALS`, identical message |
+| A3 | 5 failed attempts then correct password | 423 `ACCOUNT_LOCKED` |
+| A4 | No token / malformed / wrong signature / `alg=none` | 401 |
+| A5 | Expired access token | 401 `TOKEN_EXPIRED` |
+| A6 | Refresh token used as access token | 401 |
+| A7 | Refresh rotates; old refresh token reused | 401 and all sessions revoked |
+| A8 | Deactivated user with a still-valid token | 401 |
+| A9 | Token after password reset (`token_version` bumped) | 401 |
+| A10 | `must_change_password` user calls `/students` | 403 `PASSWORD_CHANGE_REQUIRED`; `/auth/change-password` works |
+| A11 | Password hash never returned in any response | Assert on all user-returning endpoints |
+| A12 | App start in `prod` without `JWT_SECRET` | Startup fails |
+
+## 5. Role-based permission tests (matrix)
+
+A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.
+
+Additional cases:
+- P1 Muallim can perform every write.
+- P2 Parent/student cannot create parent accounts, links, subjects, reset passwords, read audit logs (403).
+- P3 Muallim-only list endpoints (`/parents`, `/attendance?date=`, `/reports/class`, `/homework/due`) return 403 for parent/student.
+
+## 6. Parent-child access restriction tests
+
+| # | Test | Expected |
+|---|---|---|
+| PC1 | Parent reads linked child's progress/homework/mistakes/revisions/attendance/report | 200 |
+| PC2 | Parent reads same resources for an **unlinked** student | **404** for every resource type |
+| PC3 | Parent fetches `child_b`'s homework item via **`child_a`'s** URL (`/students/A/homework/{id_of_B}`) | 404 |
+| PC4 | `GET /students` as parent | Only linked children |
+| PC5 | Parent dashboard with `student_id` of unlinked child | 404 |
+| PC6 | After Muallim unlinks parent, previously allowed reads | 404 |
+| PC7 | Parent response bodies never contain `muallim_notes`, voided records, `recorded_by` | Asserted via schema/key checks |
+
+## 7. Student data isolation tests
+
+| # | Test | Expected |
+|---|---|---|
+| S1 | Student reads own data | 200 |
+| S2 | Student reads any other student's data (every resource) | 404 |
+| S3 | `GET /students` as student | Exactly one item: self |
+| S4 | Student reads another user's notification / marks it read | 404 |
+| S5 | Student cannot see voided entries or private notes | Asserted |
+| S6 | Student with archived status still reads own history | 200 |
+
+## 8. API validation tests
+
+- V1 Unknown body field → 422.
+- V2 Missing required field / wrong type / bad enum → 422 with `details[].field`.
+- V3 String over max length → 422.
+- V4 `ayah_to` greater than surah's ayah count; `surah_to < surah_from` → 422.
+- V5 `limit=0` / `limit=101` → 422.
+- V6 Malformed UUID in path → 422; valid but nonexistent UUID → 404.
+- V7 All error responses match the error envelope schema and contain `request_id`; no stack traces.
+- V8 Correction added → mistake status/corrected_on updated in same transaction; failure rolls both back.
+- V9 Bulk attendance with one invalid row → nothing written.
+- V10 Every Muallim write creates exactly one audit row; voids keep the original row.
+
+## 9. Mobile tests
+
+| # | Area | Test |
+|---|---|---|
+| N1 | Navigation | Signed-out user lands on `login`; deep link to protected route redirects to login |
+| N2 | Navigation | Muallim/parent/student each land on their own tab set, with correct tab labels |
+| N3 | Navigation | Parent navigating to a Muallim route (deep link) is redirected to parent home |
+| N4 | Navigation | `must_change_password` routes to change-password screen |
+| N5 | Auth | Token stored via SecureStore mock; logout clears it and resets navigation |
+| N6 | Auth | 401 `TOKEN_EXPIRED` triggers one refresh + retry; refresh failure signs out |
+| N7 | Forms | zod errors and server 422 `details` render under the right fields |
+| N8 | UI states | List screens render loading, empty, error (retry), and data states |
+| N9 | Role UI | Write buttons absent for parent/student |
+| N10 | Parent | Child switcher changes the data queries |
+
+Navigation tests use Expo Router's testing utilities (`expo-router/testing-library` `renderRouter`) — verify availability for SDK 58 when setting up.
+
+## 10. Definition of done per phase
+
+1. All new endpoints covered by permission matrix + isolation tests.
+2. `pytest`, `ruff`, `tsc --noEmit`, `jest`, `expo lint` executed; actual output summarised in the phase report.
+3. Migrations verified up/down.
+4. Manual device checklist for new screens completed (or explicitly listed as not done).
