@@ -33,7 +33,9 @@ def make(**overrides: Any) -> Settings:
 def test_dev_defaults_without_secret() -> None:
     settings = make()
     assert settings.env == "dev"
-    assert settings.jwt_secret is None
+    # dev without JWT_SECRET gets a random per-process signing key (with a startup warning)
+    assert settings.jwt_secret_is_ephemeral is True
+    assert len(settings.signing_key.encode()) >= MIN_JWT_SECRET_BYTES
     assert settings.docs_enabled is True
     assert settings.cors_origins == []
 
@@ -88,7 +90,7 @@ def test_empty_strings_in_environment_mean_unset(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setenv("JWT_SECRET", "")
     monkeypatch.setenv("ENABLE_DOCS", "")
     settings = Settings(_env_file=None)
-    assert settings.jwt_secret is None
+    assert settings.jwt_secret_is_ephemeral is True  # empty JWT_SECRET counts as unset
     assert settings.enable_docs is None
 
 
@@ -126,3 +128,19 @@ def test_only_the_test_environment_may_lower_bcrypt_rounds() -> None:
 def test_bcrypt_rounds_upper_bound() -> None:
     with pytest.raises(ValidationError):
         make(bcrypt_rounds=17)
+
+
+def test_configured_jwt_secret_is_used_as_is() -> None:
+    settings = make(jwt_secret="s" * 40)
+    assert settings.signing_key == "s" * 40
+    assert settings.jwt_secret_is_ephemeral is False
+
+
+def test_each_dev_process_gets_a_different_random_secret() -> None:
+    assert make().signing_key != make().signing_key
+
+
+def test_token_lifetimes_default_to_15_minutes_and_30_days() -> None:
+    settings = make()
+    assert settings.access_token_minutes == 15
+    assert settings.refresh_token_days == 30

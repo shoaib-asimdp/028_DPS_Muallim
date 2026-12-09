@@ -260,6 +260,7 @@ Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALU
 
 - Migration `0001` (MU-002): empty baseline.
 - Migration `0002` (MU-004): `user_role` enum, `users`, `audit_logs`.
+- Migration `0003` (MU-005): `refresh_tokens`.
 - Each later story adds its own migration for the tables it introduces (e.g. `users` with MU-004, `students` with MU-010, `subjects` + `quran_surahs` seed with MU-017), so every migration is small, reviewed with its story, and tested up/down.
 - Muallim account created with CLI `python -m app.cli create-muallim` (prompts for password; never in a migration).
 - Every migration must upgrade and downgrade cleanly on an empty DB (tested in CI).

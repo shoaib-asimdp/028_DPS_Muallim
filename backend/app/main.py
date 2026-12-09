@@ -3,6 +3,7 @@
 Run locally:  uvicorn app.main:create_app --factory --reload --port 8010
 """
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -18,10 +19,18 @@ from app.db.session import build_engine, build_session_factory
 
 API_PREFIX = "/api/v1"
 
+logger = logging.getLogger("app")
+
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
+    if settings.jwt_secret_is_ephemeral:
+        logger.warning(
+            "JWT_SECRET is not set: using a random secret for this process (ENV=%s). "
+            "Sign-ins stop working after a restart; set JWT_SECRET in .env.",
+            settings.env,
+        )
     engine = build_engine(settings.database_url, settings.db_connect_timeout_seconds)
 
     @asynccontextmanager

@@ -56,6 +56,16 @@ describe('successful responses', () => {
     expect(init?.headers).toMatchObject({ 'Content-Type': 'application/json' });
   });
 
+  it('sends the access token as a bearer Authorization header when given', async () => {
+    const { client, fetchFn } = setup(() => jsonResponse(200, {}));
+
+    await client.get('/auth/me', { accessToken: 'abc.def.ghi' });
+    await client.get('/health');
+
+    expect(fetchFn.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer abc.def.ghi' });
+    expect(fetchFn.mock.calls[1][1]?.headers).not.toHaveProperty('Authorization');
+  });
+
   it('returns undefined for 204 No Content', async () => {
     const { client } = setup(() => new Response(null, { status: 204 }));
 

@@ -13,6 +13,8 @@ export type RequestOptions = {
   timeoutMs?: number;
   /** Lets the caller cancel, e.g. when a screen unmounts. */
   signal?: AbortSignal;
+  /** Sent as `Authorization: Bearer <token>`. */
+  accessToken?: string;
 };
 
 export type ApiClientOptions = {
@@ -44,7 +46,7 @@ async function readJson(response: Response): Promise<unknown> {
 /**
  * Small JSON client for the Muallim API. Paths are relative to the base URL
  * (e.g. '/health'); absolute URLs are refused so requests never leave the API host.
- * Authentication headers are added by the authentication stories, not here.
+ * Pass `accessToken` for endpoints that need a signed-in user; token refresh is MU-006.
  */
 export function createApiClient({
   baseUrl,
@@ -63,6 +65,9 @@ export function createApiClient({
     }
 
     const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
+    if (options.accessToken) {
+      headers.Authorization = `Bearer ${options.accessToken}`;
+    }
     let body: string | undefined;
     if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json';

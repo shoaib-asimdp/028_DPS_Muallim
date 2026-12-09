@@ -17,10 +17,11 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
 from app.core.config import Settings
-from app.db.session import build_engine
+from app.db.session import build_engine, get_db
 from app.main import create_app
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+TEST_JWT_SECRET = "test-only-signing-key-0123456789abcdef"  # 38 bytes, never used outside tests
 
 
 def alembic_config(database_url: str) -> Config:
@@ -58,7 +59,13 @@ def test_database_url() -> str:
 @pytest.fixture(scope="session")
 def test_settings(test_database_url: str) -> Settings:
     # bcrypt cost 4 keeps tests fast; real environments are forced to use at least 12.
-    return Settings(env="test", database_url=test_database_url, cors_origins=[], bcrypt_rounds=4)
+    return Settings(
+        env="test",
+        database_url=test_database_url,
+        cors_origins=[],
+        bcrypt_rounds=4,
+        jwt_secret=TEST_JWT_SECRET,
+    )
 
 
 @pytest.fixture(scope="session")
@@ -100,6 +107,24 @@ def app(test_settings: Settings, migrated_database: str) -> FastAPI:
 
 
 @pytest.fixture
-def client(app: FastAPI) -> Iterator[TestClient]:
+def client(app: FastAPI, session_factory: sessionmaker[Session]) -> Iterator[TestClient]:
+    """Test client whose requests use the test's rolled-back connection.
+
+    Data created through ``session_factory`` (and committed) is visible to the API, and
+    everything is rolled back after the test.
+    """
+
+    def test_db() -> Iterator[Session]:
+        session = session_factory()
+        try:
+            yield session
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = test_db
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
+    app.dependency_overrides.clear()

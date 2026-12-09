@@ -10,7 +10,7 @@ from app.db.base import NAMING_CONVENTION
 from app.models import Base
 from tests.conftest import alembic_config
 
-HEAD = "0002"  # users and audit_logs (MU-004)
+HEAD = "0003"  # refresh_tokens (MU-005)
 
 
 def current_revision(url: str) -> str | None:
@@ -40,7 +40,12 @@ def test_upgrade_downgrade_upgrade_cycle(migrated_database: str) -> None:
 
 def test_only_approved_tables_exist(engine: Engine) -> None:
     # Product tables arrive with their own stories (DATABASE-DESIGN §7).
-    assert set(inspect(engine).get_table_names()) == {"alembic_version", "users", "audit_logs"}
+    assert set(inspect(engine).get_table_names()) == {
+        "alembic_version",
+        "users",
+        "audit_logs",
+        "refresh_tokens",
+    }
 
 
 def test_downgrade_removes_tables_and_enum(migrated_database: str) -> None:

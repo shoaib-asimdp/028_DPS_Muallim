@@ -8,3 +8,11 @@ jest.mock(
       }
     ).default,
 );
+
+// In-memory stand-in for the native Keychain/Keystore. Tests can inspect or seed it via
+// `mockSecureStore` from tests/secureStoreMock.ts; it is cleared before every test.
+jest.mock('expo-secure-store', () => jest.requireActual('./secureStoreMock').secureStoreModule);
+
+beforeEach(() => {
+  (jest.requireActual('./secureStoreMock') as typeof import('./secureStoreMock')).mockSecureStore.clear();
+});

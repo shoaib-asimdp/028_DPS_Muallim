@@ -66,6 +66,10 @@ Fixtures provide ready-made authenticated clients: `muallim_client`, `parent_cli
 | A11 | Password hash never returned in any response | Assert on all user-returning endpoints |
 | A12 | App start in `prod` without `JWT_SECRET` | Startup fails |
 
+Status: A1, A2, A4, A5, A6, A8 and A11 are automated in `backend/tests/integration/test_auth.py` (MU-005). A9 is covered there as a `token_version` mismatch and gets its full test when password reset arrives. A12 is in `tests/unit/test_config.py`. A3 is MU-008, A7 is MU-006 and A10 is MU-007. Route-listing tests use `tests/routes.py`, because FastAPI 0.166 does not flatten included routers into `app.routes`.
+
+Mobile (`mobile/tests/auth.test.tsx`): login form validation, sign-in per role into its home, tokens stored only in SecureStore, server 401, 422 and network errors shown, failed secure storage does not sign in, and session restore on start (valid token, rejected token removed, offline keeps tokens).
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

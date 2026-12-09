@@ -6,9 +6,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorState, Screen } from '@/components/ui';
 import { navigationTheme } from '@/navigation/navigationTheme';
 import { RootNavigator } from '@/navigation/RootNavigator';
-import { SessionProvider, useSession } from '@/session';
+import { AuthProvider } from '@/auth';
+import { useSession } from '@/session';
 
-// Keep the splash screen up until the session is known (sign-in restore arrives with MU-005).
+// Keep the splash screen up until the stored session has been checked.
 void SplashScreen.preventAutoHideAsync();
 
 /** Catches render errors anywhere below the root layout; shows no technical details. */
@@ -37,10 +38,10 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider value={navigationTheme}>
-        <SessionProvider>
+        <AuthProvider>
           <StatusBar style="dark" />
           <SplashGate />
-        </SessionProvider>
+        </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
