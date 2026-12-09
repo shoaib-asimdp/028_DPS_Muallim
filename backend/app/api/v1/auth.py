@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query, Response, status
 from app.api.deps import AppSettings, CurrentUserDep, DbSession
 from app.core.errors import AppError
 from app.schemas.auth import (
+    ChangePasswordRequest,
     CurrentUser,
     LoginRequest,
     LogoutRequest,
@@ -89,6 +90,31 @@ def logout_route(
     auth_service.logout(db, user, body.refresh_token, everywhere=everywhere)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/change-password", response_model=TokenResponse, responses=_ERROR_RESPONSES)
+def change_password_route(
+    body: ChangePasswordRequest, user: CurrentUserDep, db: DbSession, settings: AppSettings
+) -> TokenResponse:
+    """Change the password; required first when ``must_change_password`` is set.
+
+    Returns a new token pair for this device. Every other session ends (refresh tokens
+    revoked, ``token_version`` bumped). A wrong current password is a 422, not a 401, so
+    the app does not mistake it for an ended session.
+    """
+    try:
+        issued = auth_service.change_password(
+            db, user, body.current_password, body.new_password, settings=settings
+        )
+    except auth_service.PasswordChangeError as problem:
+        raise AppError(
+            422,
+            "VALIDATION_ERROR",
+            "The password could not be changed.",
+            details=[{"field": problem.field, "issue": problem.issue}],
+        ) from None
+    db.commit()
+    return _token_response(issued)
 
 
 @router.get("/me", response_model=CurrentUser, responses={401: _ERROR_RESPONSES[401]})

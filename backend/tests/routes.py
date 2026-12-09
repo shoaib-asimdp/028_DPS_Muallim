@@ -24,3 +24,8 @@ def _walk(routes: Sequence[BaseRoute]) -> Iterator[APIRoute]:
 def api_routes(app: FastAPI) -> list[tuple[str, frozenset[str]]]:
     """(path, methods) for every API route of the app."""
     return [(route.path, frozenset(route.methods or ())) for route in _walk(app.routes)]
+
+
+def all_api_routes(app: FastAPI) -> list[APIRoute]:
+    """Every APIRoute object of the app, including those inside included routers."""
+    return list(_walk(app.routes))

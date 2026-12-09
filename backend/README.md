@@ -64,7 +64,7 @@ docker compose run --rm api python -m app.cli create-muallim
 - Running the command again fails without asking anything: the database allows only one Muallim.
 - Each creation writes an `audit_logs` row (role and login ID only).
 
-## Sign-in API (MU-005, MU-006)
+## Sign-in API (MU-005 to MU-007)
 
 | Endpoint | Notes |
 |---|---|
@@ -72,6 +72,9 @@ docker compose run --rm api python -m app.cli create-muallim
 | `GET /api/v1/auth/me` | Needs `Authorization: Bearer <access_token>` and returns the signed-in user. |
 | `POST /api/v1/auth/refresh` | `{refresh_token}` returns a new token pair (same shape as login). The presented token stops working. Any failure is `401 UNAUTHENTICATED`. |
 | `POST /api/v1/auth/logout` | Needs the access token. `{refresh_token}` revokes that token; `?all=true` revokes every session and bumps `token_version`, so all access tokens stop working too. Returns 204. |
+| `POST /api/v1/auth/change-password` | Needs the access token. `{current_password, new_password}` checks the current password and the policy, refuses the same password, clears `must_change_password`, ends every other session and returns a new token pair for this device. Refusals are `422 VALIDATION_ERROR` with the field in `details` (not 401, so the app doesn't treat a typo as a lost session). |
+
+**Temporary passwords:** while `must_change_password` is set, every endpoint except `/auth/me`, `/auth/change-password` and `/auth/logout` returns `403 PASSWORD_CHANGE_REQUIRED`. New routes must take the user from `ActiveUserDep` (`app/api/deps.py`); `CurrentUserDep` is only for those three. `tests/integration/test_change_password.py` fails if an authenticated route skips the check.
 
 - The access token is a JWT signed with HS256 that lasts 15 minutes (`ACCESS_TOKEN_MINUTES`). Every request re-reads the user, including the role, from the database and rejects deactivated users and old `token_version`s.
 - The refresh token is a random 256-bit string that lasts 30 days (`REFRESH_TOKEN_DAYS`). Only its SHA-256 hash is stored. Every refresh revokes the old row and links it to its replacement (`replaced_by_id`).

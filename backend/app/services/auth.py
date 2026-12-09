@@ -8,7 +8,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.passwords import hash_password, verify_password
+from app.core.passwords import (
+    PasswordPolicyError,
+    hash_password,
+    validate_password,
+    verify_password,
+)
 from app.core.tokens import create_access_token, hash_refresh_token, new_refresh_token
 from app.models import RefreshToken, User
 from app.services.audit import record_audit
@@ -16,6 +21,15 @@ from app.services.audit import record_audit
 
 class InvalidCredentialsError(Exception):
     """Unknown login ID, wrong password or deactivated account (deliberately not told apart)."""
+
+
+class PasswordChangeError(Exception):
+    """A change-password request was refused; ``field`` names the input at fault."""
+
+    def __init__(self, field: str, issue: str) -> None:
+        super().__init__(issue)
+        self.field = field
+        self.issue = issue
 
 
 class InvalidRefreshTokenError(Exception):
@@ -184,3 +198,41 @@ def logout(
         entity_id=user.id,
     )
     db.flush()
+
+
+def change_password(
+    db: Session,
+    user: User,
+    current_password: str,
+    new_password: str,
+    *,
+    settings: Settings,
+    now: datetime | None = None,
+) -> IssuedTokens:
+    """Replace the user's password and end every other session.
+
+    Checks the current password, the policy, and that the new one differs. Then clears
+    ``must_change_password``, revokes all refresh tokens, bumps ``token_version`` and
+    returns a fresh token pair for the device that made the change.
+    """
+    if not verify_password(current_password, user.password_hash):
+        raise PasswordChangeError("current_password", "The current password is incorrect.")
+    try:
+        validate_password(new_password)
+    except PasswordPolicyError as problem:
+        raise PasswordChangeError("new_password", str(problem)) from None
+    if verify_password(new_password, user.password_hash):
+        raise PasswordChangeError(
+            "new_password", "Choose a password different from your current one."
+        )
+
+    current = now or datetime.now(UTC)
+    user.password_hash = hash_password(new_password, settings.bcrypt_rounds)
+    user.must_change_password = False
+    _revoke_all_sessions(db, user, now=current)
+    issued, _ = _issue_tokens(db, user, settings=settings, now=current)
+    record_audit(
+        db, actor_user_id=user.id, action="password_change", entity_type="user", entity_id=user.id
+    )
+    db.flush()
+    return issued

@@ -1,4 +1,9 @@
-"""Shared route dependencies: database session, settings, current user."""
+"""Shared route dependencies: database session, settings, current user.
+
+Routes use ``ActiveUserDep``. Only ``/auth/me``, ``/auth/change-password`` and
+``/auth/logout`` use ``CurrentUserDep``, which also lets in users who must still change
+their temporary password (ROLE-PERMISSIONS §1; a test enforces this).
+"""
 
 from typing import Annotated
 
@@ -62,3 +67,17 @@ def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def require_password_changed(user: CurrentUserDep) -> User:
+    """The current user, unless they must still replace a temporary password (403)."""
+    if user.must_change_password:
+        raise AppError(
+            403,
+            "PASSWORD_CHANGE_REQUIRED",
+            "Please change your temporary password before continuing.",
+        )
+    return user
+
+
+ActiveUserDep = Annotated[User, Depends(require_password_changed)]

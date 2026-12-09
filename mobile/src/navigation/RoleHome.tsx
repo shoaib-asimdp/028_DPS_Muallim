@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useAuth } from '@/auth';
@@ -8,6 +9,7 @@ import type { Role } from '@/session';
 /** Placeholder home for a role until its dashboard story is implemented; offers sign-out. */
 export function RoleHome({ role }: { role: Role }) {
   const { signOut } = useAuth();
+  const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
   function handleSignOut(everywhere: boolean) {
@@ -23,6 +25,12 @@ export function RoleHome({ role }: { role: Role }) {
         <StatusChip label={t('home.comingSoon')} tone="info" />
         <AppText color="textMuted">{t(`home.${role}.placeholder`)}</AppText>
       </Card>
+      <Button
+        title={t('auth.changePassword')}
+        variant="secondary"
+        disabled={signingOut}
+        onPress={() => router.push('/change-password')}
+      />
       <Button
         title={t('auth.signOut')}
         variant="secondary"

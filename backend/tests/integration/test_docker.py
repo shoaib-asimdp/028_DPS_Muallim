@@ -25,8 +25,20 @@ def compose_config() -> dict[str, Any]:
     if not docker_available():
         pytest.skip("Docker CLI not available")
     env = {**os.environ, **PLACEHOLDER_ENV}
+    # Only the committed file: a developer's local .env or docker-compose.override.yml
+    # (e.g. to reach the API from a phone) must not change what these tests check.
     result = subprocess.run(
-        ["docker", "compose", "--env-file", os.devnull, "config", "--format", "json"],
+        [
+            "docker",
+            "compose",
+            "--file",
+            "docker-compose.yml",
+            "--env-file",
+            os.devnull,
+            "config",
+            "--format",
+            "json",
+        ],
         cwd=REPO_ROOT,
         env=env,
         capture_output=True,

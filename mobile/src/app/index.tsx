@@ -9,6 +9,9 @@ export default function Index() {
     return null;
   }
   if (session.status === 'signedIn') {
+    if (session.mustChangePassword) {
+      return <Redirect href="/change-password" />;
+    }
     return <Redirect href={ROLE_HOME[session.role]} />;
   }
   return <Redirect href="/login" />;
