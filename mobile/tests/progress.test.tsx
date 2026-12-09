@@ -87,6 +87,10 @@ function fakeLessons(initial: Entry[]) {
       ...reference,
       [`GET /students/${STUDENT}`]: { status: 200, body: student },
       [`GET /students/${STUDENT}/parents`]: { status: 200, body: [] },
+      [`GET /students/${STUDENT}/homework`]: {
+        status: 200,
+        body: { items: [], total: 0, limit: 3, offset: 0 },
+      },
       [`GET /students/${STUDENT}/attendance`]: {
         status: 200,
         body: {

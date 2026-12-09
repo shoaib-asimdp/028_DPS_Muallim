@@ -1,3 +1,5 @@
+import { byDueDate, dueState, dueText } from '@/features/homework/due';
+import { validateHomeworkForm, validateReview } from '@/features/homework/form';
 import { monthGrid } from '@/features/attendance/month';
 import { buildBulk, emptyRow, isBlankRow, rowErrors } from '@/features/today/lessons';
 import { hasArabic, startsRtl } from '@/components/ui';
@@ -267,6 +269,74 @@ describe('attendance and Today helpers', () => {
     ).toEqual({ a: { student: 'Student not found.' }, b: { ayah_to: 'Surah 78 has 40 ayahs.' } });
     expect(rowErrors([{ field: 'records.0.student_id', issue: 'x' }], ['a'], 'records')).toEqual({
       a: { student: 'x' },
+    });
+  });
+});
+
+describe('homework helpers', () => {
+  const item = (status: string, due_on: string) =>
+    ({ status, due_on, created_at: '2026-03-01T00:00:00Z' }) as never;
+
+  it('works out whether homework is overdue, due today, upcoming or reviewed', () => {
+    expect(dueState(item('assigned', '2026-03-13'), '2026-03-14')).toBe('overdue');
+    expect(dueState(item('assigned', '2026-03-14'), '2026-03-14')).toBe('today');
+    expect(dueState(item('assigned', '2026-03-15'), '2026-03-14')).toBe('upcoming');
+    expect(dueState(item('completed', '2026-03-01'), '2026-03-14')).toBe('reviewed');
+    expect(dueText(item('assigned', '2026-03-13'), '2026-03-14')).toBe(
+      'Overdue · was due 13 Mar 2026',
+    );
+    expect(dueText(item('excused', '2026-03-13'), '2026-03-14')).toBe('Excused');
+  });
+
+  it('sorts to-do homework by due date', () => {
+    const sorted = byDueDate([
+      { id: 'b', due_on: '2026-03-20', created_at: '1' },
+      { id: 'a', due_on: '2026-03-02', created_at: '2' },
+    ]);
+    expect(sorted.map((x) => x.id)).toEqual(['a', 'b']);
+  });
+
+  it('checks the homework form', () => {
+    const base = {
+      title: ' Learn Al-Asr ',
+      instructions: '',
+      subjectId: '',
+      assignedOn: '2026-03-14',
+      dueOn: '2026-03-15',
+    };
+    const ok = validateHomeworkForm(base);
+    expect(ok.ok && ok.input).toEqual({
+      title: 'Learn Al-Asr',
+      instructions: null,
+      subject_id: null,
+      assigned_on: '2026-03-14',
+      due_on: '2026-03-15',
+    });
+    const bad = validateHomeworkForm({ ...base, title: ' ', dueOn: '2026-03-01' });
+    expect(bad.ok ? {} : bad.errors).toEqual({
+      title: 'Give the homework a title.',
+      due_on: 'The due date cannot be before the assigned date.',
+    });
+  });
+
+  it('checks a review and drops the rating for excused homework', () => {
+    const values = {
+      status: 'excused' as const,
+      reviewedOn: '2026-03-14',
+      rating: '4' as const,
+      remarks: '',
+    };
+    const excused = validateReview(values, '2026-03-10');
+    expect(excused.ok && excused.input).toEqual({
+      status: 'excused',
+      reviewed_on: '2026-03-14',
+      quality_rating: null,
+      review_remarks: null,
+    });
+    const early = validateReview({ ...values, status: '', reviewedOn: '2026-03-01' }, '2026-03-10');
+    expect(early.ok ? {} : early.errors).toEqual({
+      status: 'Choose how the homework went.',
+      reviewed_on: 'The review date cannot be before the assigned date.',
     });
   });
 });
