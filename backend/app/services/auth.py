@@ -1,21 +1,31 @@
-"""Sign-in. Works inside the caller's transaction and never commits."""
+"""Sign-in, token refresh and sign-out. Works inside the caller's transaction; never commits."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.passwords import hash_password, verify_password
-from app.core.tokens import create_access_token, new_refresh_token
+from app.core.tokens import create_access_token, hash_refresh_token, new_refresh_token
 from app.models import RefreshToken, User
 from app.services.audit import record_audit
 
 
 class InvalidCredentialsError(Exception):
     """Unknown login ID, wrong password or deactivated account (deliberately not told apart)."""
+
+
+class InvalidRefreshTokenError(Exception):
+    """Unknown, expired, revoked or reused refresh token, or a deactivated user."""
+
+    def __init__(self, *, reuse_detected: bool = False) -> None:
+        super().__init__()
+        # True when an already-rotated token came back: every session of the user was
+        # revoked, and the caller must commit that before answering.
+        self.reuse_detected = reuse_detected
 
 
 @dataclass(frozen=True)
@@ -48,31 +58,129 @@ def authenticate(db: Session, login_id: str, password: str, *, settings: Setting
     return user
 
 
+def _issue_tokens(
+    db: Session, user: User, *, settings: Settings, now: datetime
+) -> tuple[IssuedTokens, RefreshToken]:
+    access_lifetime = timedelta(minutes=settings.access_token_minutes)
+    access_token = create_access_token(
+        user, signing_key=settings.signing_key, lifetime=access_lifetime, now=now
+    )
+    raw_refresh, refresh_hash = new_refresh_token()
+    stored = RefreshToken(
+        user_id=user.id,
+        token_hash=refresh_hash,
+        expires_at=now + timedelta(days=settings.refresh_token_days),
+    )
+    db.add(stored)
+    issued = IssuedTokens(
+        access_token=access_token,
+        refresh_token=raw_refresh,
+        expires_in=int(access_lifetime.total_seconds()),
+        user=user,
+    )
+    return issued, stored
+
+
 def login(
     db: Session, login_id: str, password: str, *, settings: Settings, now: datetime | None = None
 ) -> IssuedTokens:
     """Check credentials, then issue an access token and a stored refresh token."""
     user = authenticate(db, login_id, password, settings=settings)
     issued_at = now or datetime.now(UTC)
-
-    access_lifetime = timedelta(minutes=settings.access_token_minutes)
-    access_token = create_access_token(
-        user, signing_key=settings.signing_key, lifetime=access_lifetime, now=issued_at
-    )
-    raw_refresh, refresh_hash = new_refresh_token()
-    db.add(
-        RefreshToken(
-            user_id=user.id,
-            token_hash=refresh_hash,
-            expires_at=issued_at + timedelta(days=settings.refresh_token_days),
-        )
-    )
+    issued, _ = _issue_tokens(db, user, settings=settings, now=issued_at)
     user.last_login_at = issued_at
     record_audit(db, actor_user_id=user.id, action="login", entity_type="user", entity_id=user.id)
     db.flush()
-    return IssuedTokens(
-        access_token=access_token,
-        refresh_token=raw_refresh,
-        expires_in=int(access_lifetime.total_seconds()),
-        user=user,
+    return issued
+
+
+def _revoke_all_sessions(db: Session, user: User, *, now: datetime) -> None:
+    """Revoke every refresh token of the user and invalidate their access tokens."""
+    db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
     )
+    user.token_version += 1
+
+
+def refresh(
+    db: Session, raw_token: str, *, settings: Settings, now: datetime | None = None
+) -> IssuedTokens:
+    """Rotate a refresh token: revoke it and issue a new pair.
+
+    A token that was already rotated (``replaced_by_id`` set) coming back means it was
+    copied, so every session of that user is revoked (reuse detection). The row is locked,
+    so two concurrent refreshes with the same token cannot both succeed.
+    """
+    current = now or datetime.now(UTC)
+    stored = db.scalar(
+        select(RefreshToken)
+        .where(RefreshToken.token_hash == hash_refresh_token(raw_token))
+        .with_for_update()
+    )
+    if stored is None:
+        raise InvalidRefreshTokenError
+    user = db.get(User, stored.user_id, with_for_update=True)
+    if user is None:
+        raise InvalidRefreshTokenError
+
+    if stored.revoked_at is not None:
+        if stored.replaced_by_id is not None:
+            _revoke_all_sessions(db, user, now=current)
+            record_audit(
+                db,
+                actor_user_id=user.id,
+                action="refresh_token_reuse",
+                entity_type="user",
+                entity_id=user.id,
+            )
+            db.flush()
+            raise InvalidRefreshTokenError(reuse_detected=True)
+        raise InvalidRefreshTokenError  # signed out with this token
+    if stored.expires_at <= current or not user.is_active:
+        raise InvalidRefreshTokenError
+
+    issued, replacement = _issue_tokens(db, user, settings=settings, now=current)
+    db.flush()  # assigns replacement.id
+    stored.revoked_at = current
+    stored.replaced_by_id = replacement.id
+    db.flush()
+    return issued
+
+
+def logout(
+    db: Session,
+    user: User,
+    raw_token: str,
+    *,
+    everywhere: bool = False,
+    now: datetime | None = None,
+) -> None:
+    """Revoke the presented refresh token (if it is the user's and still active).
+
+    ``everywhere`` revokes all of the user's refresh tokens and bumps ``token_version``,
+    so every access token stops working too. Unknown tokens are ignored: the result is
+    the same, and the answer does not reveal which tokens exist.
+    """
+    current = now or datetime.now(UTC)
+    if everywhere:
+        _revoke_all_sessions(db, user, now=current)
+    else:
+        db.execute(
+            update(RefreshToken)
+            .where(
+                RefreshToken.token_hash == hash_refresh_token(raw_token),
+                RefreshToken.user_id == user.id,
+                RefreshToken.revoked_at.is_(None),
+            )
+            .values(revoked_at=current)
+        )
+    record_audit(
+        db,
+        actor_user_id=user.id,
+        action="logout_all" if everywhere else "logout",
+        entity_type="user",
+        entity_id=user.id,
+    )
+    db.flush()

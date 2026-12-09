@@ -110,7 +110,7 @@ Each role has its own URL prefix, and the root navigator mounts only the signed-
   - `status`, `code`, `message`, `details`, `requestId`
   - `fieldErrors()`, which maps 422 errors to form fields
 - Error messages are safe to show to users. Raw response bodies are never shown.
-- `accessToken` in the request options sends `Authorization: Bearer …` (MU-005). Token refresh comes with MU-006.
+- `accessToken` in the request options sends `Authorization: Bearer …` (MU-005). Screens use `useAuth().request(...)` instead, which adds the token, refreshes once on `401 TOKEN_EXPIRED` (requests that expire together share one refresh) and retries; a failed refresh or any other 401 signs out (MU-006, `src/auth/authSession.ts`).
 
 ### Secure storage
 
@@ -130,7 +130,7 @@ v1 is English with a light theme. Arabic content (right-to-left text, an Arabic 
 
 ## Known limitations
 
-- **Sign-in (MU-005):** tokens are stored only in SecureStore (`muallim.access_token`, `muallim.refresh_token`). There is no refresh or sign-out until MU-006, so once the 15-minute access token expires the user signs in again. Role homes remain placeholders until MU-009.
+- **Sign-in (MU-005, MU-006):** tokens are stored only in SecureStore (`muallim.access_token`, `muallim.refresh_token`). Each role home has *Sign out* and *Sign out on all devices* until the profile/More screen arrives with MU-009. Sign-out clears the device even when the server can't be reached. There is no server-data cache yet; when one is added, sign-out must clear it.
 - **Device testing:** this foundation was checked with unit and component tests, `expo export` bundles for Android and iOS, and a web dev-server run. It has not been run on a physical device, emulator or simulator.
 - **No EAS build profiles yet:** `eas.json` and app identifiers come in MU-048.
 - **Web:** web works for quick checks, but it is not a supported target. Secure storage is unavailable there.

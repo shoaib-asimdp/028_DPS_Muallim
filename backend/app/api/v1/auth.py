@@ -1,9 +1,18 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import AppSettings, CurrentUserDep, DbSession
 from app.core.errors import AppError
-from app.schemas.auth import CurrentUser, LoginRequest, TokenResponse
-from app.services.auth import InvalidCredentialsError, login
+from app.schemas.auth import (
+    CurrentUser,
+    LoginRequest,
+    LogoutRequest,
+    RefreshRequest,
+    TokenResponse,
+)
+from app.services import auth as auth_service
+from app.services.auth import IssuedTokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -21,8 +30,8 @@ def login_route(body: LoginRequest, db: DbSession, settings: AppSettings) -> Tok
     401 INVALID_CREDENTIALS, so the response never reveals which accounts exist.
     """
     try:
-        issued = login(db, body.login_id, body.password, settings=settings)
-    except InvalidCredentialsError:
+        issued = auth_service.login(db, body.login_id, body.password, settings=settings)
+    except auth_service.InvalidCredentialsError:
         raise AppError(
             401,
             "INVALID_CREDENTIALS",
@@ -30,12 +39,56 @@ def login_route(body: LoginRequest, db: DbSession, settings: AppSettings) -> Tok
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
     db.commit()
+    return _token_response(issued)
+
+
+def _token_response(issued: IssuedTokens) -> TokenResponse:
     return TokenResponse(
         access_token=issued.access_token,
         refresh_token=issued.refresh_token,
         expires_in=issued.expires_in,
         user=CurrentUser.model_validate(issued.user, from_attributes=True),
     )
+
+
+@router.post("/refresh", response_model=TokenResponse, responses=_ERROR_RESPONSES)
+def refresh_route(body: RefreshRequest, db: DbSession, settings: AppSettings) -> TokenResponse:
+    """Exchange a refresh token for a new access + refresh token pair.
+
+    The presented token stops working (rotation). Presenting an already-rotated token
+    again signs the user out everywhere. Any failure is 401 UNAUTHENTICATED: the app
+    then signs in again.
+    """
+    try:
+        issued = auth_service.refresh(db, body.refresh_token, settings=settings)
+    except auth_service.InvalidRefreshTokenError as error:
+        if error.reuse_detected:
+            db.commit()  # keep the revocation even though the request fails
+        raise AppError(
+            401,
+            "UNAUTHENTICATED",
+            "Your session has ended. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
+    db.commit()
+    return _token_response(issued)
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={401: _ERROR_RESPONSES[401], 422: _ERROR_RESPONSES[422]},
+)
+def logout_route(
+    body: LogoutRequest,
+    user: CurrentUserDep,
+    db: DbSession,
+    everywhere: Annotated[bool, Query(alias="all", description="Sign out on every device")] = False,
+) -> Response:
+    """Sign out: revoke the presented refresh token, or every session with ``?all=true``."""
+    auth_service.logout(db, user, body.refresh_token, everywhere=everywhere)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/me", response_model=CurrentUser, responses={401: _ERROR_RESPONSES[401]})

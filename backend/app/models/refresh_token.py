@@ -1,7 +1,8 @@
 """``refresh_tokens``: one row per issued refresh token (DATABASE-DESIGN §3.14).
 
 Only the SHA-256 hash of the opaque token is stored; the raw token exists only in the
-login response and on the user's device. Rotation and revocation arrive with MU-006.
+login/refresh response and on the user's device. Each refresh revokes the row and points
+``replaced_by_id`` at its successor (MU-006).
 """
 
 import uuid

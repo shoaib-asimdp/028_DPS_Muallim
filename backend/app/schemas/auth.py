@@ -21,6 +21,20 @@ class LoginRequest(APIModel):
     ]
 
 
+# 43 characters in practice (32 random bytes, URL-safe base64); the bound only limits work.
+RefreshTokenValue = Annotated[
+    str, StringConstraints(min_length=1, max_length=256, strip_whitespace=False), Field(repr=False)
+]
+
+
+class RefreshRequest(APIModel):
+    refresh_token: RefreshTokenValue
+
+
+class LogoutRequest(APIModel):
+    refresh_token: RefreshTokenValue
+
+
 class CurrentUser(APIModel):
     id: uuid.UUID
     role: UserRole

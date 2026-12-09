@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, validateLoginForm } from '@/auth';
@@ -11,8 +11,12 @@ type Reply = { status: number; body?: unknown } | Error;
 
 /** Fake backend: replies by "METHOD path"; records every request. */
 function mockApi(routes: Record<string, Reply>) {
-  const calls: { method: string; url: string; headers: Record<string, string>; body: unknown }[] =
-    [];
+  const calls: {
+    method: string;
+    url: string;
+    headers: Record<string, string>;
+    body: unknown;
+  }[] = [];
   jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
     const method = init?.method ?? 'GET';
@@ -59,6 +63,23 @@ const tokens = (role: 'muallim' | 'parent' | 'student') => ({
   },
 });
 
+const tokenExpired = {
+  error: {
+    code: 'TOKEN_EXPIRED',
+    message: 'expired',
+    details: [],
+    request_id: null,
+  },
+};
+const sessionEnded = {
+  error: {
+    code: 'UNAUTHENTICATED',
+    message: 'ended',
+    details: [],
+    request_id: null,
+  },
+};
+
 const invalidCredentials = {
   status: 401,
   body: {
@@ -96,7 +117,10 @@ describe('login form validation', () => {
   it('requires both fields and trims the login ID but not the password', () => {
     expect(validateLoginForm({ loginId: '  ', password: '' })).toEqual({
       ok: false,
-      errors: { loginId: 'Enter your login ID.', password: 'Enter your password.' },
+      errors: {
+        loginId: 'Enter your login ID.',
+        password: 'Enter your password.',
+      },
     });
     expect(validateLoginForm({ loginId: ' aisha ', password: ' pass word ' })).toEqual({
       ok: true,
@@ -105,10 +129,16 @@ describe('login form validation', () => {
   });
 
   it('limits the login ID length', () => {
-    const result = validateLoginForm({ loginId: 'x'.repeat(65), password: 'p' });
+    const result = validateLoginForm({
+      loginId: 'x'.repeat(65),
+      password: 'p',
+    });
     expect(result).toEqual({
       ok: false,
-      errors: { loginId: 'Login ID is at most 64 characters.', password: undefined },
+      errors: {
+        loginId: 'Login ID is at most 64 characters.',
+        password: undefined,
+      },
     });
   });
 });
@@ -170,7 +200,12 @@ describe('sign-in screen', () => {
           error: {
             code: 'VALIDATION_ERROR',
             message: 'Request validation failed.',
-            details: [{ field: 'login_id', issue: 'String should have at most 64 characters' }],
+            details: [
+              {
+                field: 'login_id',
+                issue: 'String should have at most 64 characters',
+              },
+            ],
             request_id: null,
           },
         },
@@ -180,9 +215,7 @@ describe('sign-in screen', () => {
 
     await fillAndSubmit('parent.one', 'some password');
 
-    expect(
-      await screen.findByText('String should have at most 64 characters'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('String should have at most 64 characters')).toBeOnTheScreen();
     expect(screen.getByText('Request validation failed.')).toBeOnTheScreen();
   });
 
@@ -218,7 +251,9 @@ describe('restoring a session on start', () => {
 
   it('opens the role home when the stored token is still valid', async () => {
     seedTokens();
-    const calls = mockApi({ 'GET /auth/me': { status: 200, body: user('muallim') } });
+    const calls = mockApi({
+      'GET /auth/me': { status: 200, body: user('muallim') },
+    });
 
     await renderRouter({ appDir: 'src/app', overrides: {} }, { initialUrl: '/' });
 
@@ -226,18 +261,64 @@ describe('restoring a session on start', () => {
     expect(calls[0].headers.Authorization).toBe('Bearer stored-access');
   });
 
-  it('removes a rejected token and shows sign-in', async () => {
+  it('refreshes an expired access token and stores the new pair', async () => {
+    seedTokens();
+    let meCalls = 0;
+    jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input).replace(API, '');
+      const reply = (status: number, body: unknown) =>
+        Promise.resolve(
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      if (url === '/auth/me') {
+        meCalls += 1;
+        const auth = (init?.headers as Record<string, string>).Authorization;
+        return auth === 'Bearer access-token-value'
+          ? reply(200, user('parent'))
+          : reply(401, tokenExpired);
+      }
+      if (url === '/auth/refresh') {
+        expect(JSON.parse(String(init?.body))).toEqual({
+          refresh_token: 'stored-refresh',
+        });
+        return reply(200, tokens('parent').body);
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    });
+
+    await renderRouter({ appDir: 'src/app', overrides: {} }, { initialUrl: '/' });
+
+    expect(await screen.findByText('Parent home')).toBeOnTheScreen();
+    expect(meCalls).toBe(2);
+    expect(mockSecureStore.get(ACCESS_TOKEN_KEY)).toBe('access-token-value');
+    expect(mockSecureStore.get(REFRESH_TOKEN_KEY)).toBe('refresh-token-value');
+  });
+
+  it('clears the tokens and shows sign-in when the refresh is rejected', async () => {
     seedTokens();
     mockApi({
-      'GET /auth/me': {
-        status: 401,
-        body: { error: { code: 'TOKEN_EXPIRED', message: 'x', details: [], request_id: null } },
-      },
+      'GET /auth/me': { status: 401, body: tokenExpired },
+      'POST /auth/refresh': { status: 401, body: sessionEnded },
     });
 
     await openApp();
 
-    expect(mockSecureStore.size).toBe(0);
+    await waitFor(() => expect(mockSecureStore.size).toBe(0));
+  });
+
+  it('clears a token the server rejects outright', async () => {
+    seedTokens();
+    const calls = mockApi({
+      'GET /auth/me': { status: 401, body: sessionEnded },
+    });
+
+    await openApp();
+
+    await waitFor(() => expect(mockSecureStore.size).toBe(0));
+    expect(calls).toHaveLength(1); // no refresh attempt for a non-expiry 401
   });
 
   it('keeps the tokens when the server cannot be reached', async () => {
@@ -253,5 +334,63 @@ describe('restoring a session on start', () => {
     const calls = mockApi({});
     await openApp();
     expect(calls).toEqual([]);
+  });
+});
+
+describe('signing out', () => {
+  async function signInAs(role: 'muallim' | 'parent' | 'student', extra: Record<string, Reply>) {
+    const calls = mockApi({ 'POST /auth/login': tokens(role), ...extra });
+    await openApp();
+    await fillAndSubmit(`${role}.one`, 'correct horse battery');
+    await screen.findByTestId(`${role}-home`);
+    return calls;
+  }
+
+  it('revokes the refresh token, clears SecureStore and returns to sign-in', async () => {
+    const calls = await signInAs('student', {
+      'POST /auth/logout': { status: 204 },
+    });
+
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByTestId('login-screen')).toBeOnTheScreen();
+    await waitFor(() => expect(mockSecureStore.size).toBe(0));
+    const logout = calls.find((call) => call.url.endsWith('/auth/logout'));
+    expect(logout).toMatchObject({
+      method: 'POST',
+      headers: { Authorization: 'Bearer access-token-value' },
+      body: { refresh_token: 'refresh-token-value' },
+    });
+  });
+
+  it('signs out on all devices with ?all=true', async () => {
+    const calls = await signInAs('parent', {
+      'POST /auth/logout?all=true': { status: 204 },
+    });
+
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Sign out on all devices' }));
+
+    expect(await screen.findByTestId('login-screen')).toBeOnTheScreen();
+    expect(calls.some((call) => call.url.endsWith('/auth/logout?all=true'))).toBe(true);
+  });
+
+  it('still clears the device when the server cannot be reached', async () => {
+    await signInAs('muallim', {
+      'POST /auth/logout': new TypeError('Network request failed'),
+    });
+
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByTestId('login-screen')).toBeOnTheScreen();
+    await waitFor(() => expect(mockSecureStore.size).toBe(0));
+  });
+
+  it('cannot reach a role area after signing out', async () => {
+    await signInAs('muallim', { 'POST /auth/logout': { status: 204 } });
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Sign out' }));
+    await screen.findByTestId('login-screen');
+
+    expect(screen.queryByTestId('muallim-home')).toBeNull();
+    expect(screen).toHavePathname('/login');
   });
 });
