@@ -14,6 +14,7 @@ import {
   StatusChip,
 } from '@/components/ui';
 import { StudentLoginSection, StudentParents } from '@/features/accounts/StudentAccounts';
+import { StudentAttendance } from '@/features/attendance/StudentAttendance';
 import { StudentLessons } from '@/features/progress/StudentLessons';
 import { useStudent, useUpdateStudent } from '@/features/students/api';
 import { STATUS_TONE, statusLabel } from '@/features/students/status';
@@ -129,6 +130,7 @@ export default function StudentScreen() {
         />
       )}
       <StudentLessons student={data} />
+      <StudentAttendance student={data} />
       <StudentParents student={data} />
       <StudentLoginSection student={data} />
     </Screen>

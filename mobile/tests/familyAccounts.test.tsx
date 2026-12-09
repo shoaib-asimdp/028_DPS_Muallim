@@ -46,6 +46,16 @@ const noLessons = {
     status: 200,
     body: { items: [], total: 0, limit: 3, offset: 0 },
   },
+  [`GET /students/${aisha.id}/attendance`]: {
+    status: 200,
+    body: {
+      student_id: aisha.id,
+      date_from: '2026-12-01',
+      date_to: '2026-12-31',
+      days: [],
+      summary: { present: 0, absent: 0, late: 0, excused: 0, marked: 0, rate: null },
+    },
+  },
 };
 
 const page = (items: unknown[]) => ({

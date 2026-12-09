@@ -9,10 +9,12 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from pydantic import BaseModel
 
 from app.api.deps import ActiveUserDep, DbSession, MuallimDep
 from app.core.errors import AppError
 from app.models import LessonType, ProgressEntry, Student, Subject, User, UserRole
+from app.schemas.attendance import BulkProgress
 from app.schemas.progress import (
     ProgressCreate,
     ProgressMuallim,
@@ -28,6 +30,7 @@ from app.services import progress as service
 from app.services import students as student_service
 
 router = APIRouter(prefix="/students/{student_id}/progress", tags=["progress"])
+bulk_router = APIRouter(prefix="/progress", tags=["progress"])
 
 _ERRORS: dict[int | str, dict[str, str]] = {
     code: {"description": "Standard error envelope"} for code in (401, 403, 404, 409, 422)
@@ -207,3 +210,34 @@ def void_progress(
         raise AppError(409, "CONFLICT", "This entry is already voided.") from None
     db.commit()
     return _muallim_view(db, entry, user)
+
+
+class BulkResult(BaseModel):
+    items: list[ProgressMuallim]
+
+
+@bulk_router.post(
+    "/bulk", response_model=BulkResult, status_code=status.HTTP_201_CREATED, responses=_ERRORS
+)
+def create_progress_bulk(body: BulkProgress, user: MuallimDep, db: DbSession) -> BulkResult:
+    """Lessons for several students (Today screen). One invalid row saves nothing, and every
+    problem names its row: ``entries.<n>.<field>``."""
+    problems: list[dict[str, str]] = []
+    created: list[ProgressEntry] = []
+    for index, row in enumerate(body.entries):
+        data = row.model_dump(exclude={"student_id"})
+        try:
+            student = student_service.get_accessible_student(db, user, row.student_id)
+            created.append(service.create_entry(db, user, student, data))
+        except student_service.StudentNotFoundError:
+            problems.append({"field": f"entries.{index}.student_id", "issue": "Student not found."})
+        except service.ProgressRuleError as problem:
+            problems.extend(
+                {"field": f"entries.{index}.{field}", "issue": issue}
+                for field, issue in problem.problems
+            )
+    if problems:
+        db.rollback()
+        raise AppError(422, "VALIDATION_ERROR", "No lessons were saved.", details=problems)
+    db.commit()
+    return BulkResult(items=[_muallim_view(db, entry, user) for entry in created])

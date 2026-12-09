@@ -106,6 +106,19 @@ MU-053 status:
     - the student summary and month-grouped history.
   - `helpers.test.ts`: portion formatting, stars, month grouping, the lesson form, default measure per subject kind, Arabic detection and `tOr`.
 
+MU-054 status:
+- **Backend:** `test_attendance.py`:
+  - D9 straight against the database; V9 for attendance (unknown, repeated, archived student, future day) and for bulk lessons (each row named, nothing saved, no audit rows);
+  - idempotent marking (no audit rows for unchanged marks; before and after on change); archived students leave the class list unless already marked that day;
+  - PC and S isolation for a student's attendance; class attendance is Muallim only; summary counts, rate and month bounds.
+  - Mutation-checked: skipping the row checks in `mark_day` or in the bulk route makes the V9 tests fail.
+- **Mobile:**
+  - `attendance.test.tsx`:
+    - Today attendance: All present, per-student marks, the PUT body (existing remarks kept), the saved message, row errors from the server, and moving between days (never into the future);
+    - Today lessons: absent students left out (checked to fail without the filter), per-student checks, server row errors on the right student, Qaida by lesson number;
+    - the parent Attendance tab (letters, accessible day labels, counts, rate, remarks, previous month) and the Muallim's student section and month screen.
+  - `helpers.test.ts`: date arithmetic, the Monday-first month grid, blank-row skipping, and mapping row errors back to students.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

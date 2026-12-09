@@ -51,3 +51,39 @@ export function formatMonth(iso: string): string {
   const [year, month] = iso.split('-').map(Number);
   return MONTH_NAMES[month - 1] ? `${MONTH_NAMES[month - 1]} ${year}` : iso;
 }
+
+function utc(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+const iso = (date: Date) => date.toISOString().slice(0, 10);
+
+/** `2026-03-31` + 1 → `2026-04-01`. */
+export function addDays(day: string, days: number): string {
+  const date = utc(day);
+  date.setUTCDate(date.getUTCDate() + days);
+  return iso(date);
+}
+
+/** The first day of the month `day` is in. */
+export function monthStart(day: string): string {
+  return `${day.slice(0, 7)}-01`;
+}
+
+/** The first day of the month `months` away from `day`'s month. */
+export function addMonths(day: string, months: number): string {
+  const date = utc(monthStart(day));
+  date.setUTCMonth(date.getUTCMonth() + months);
+  return iso(date);
+}
+
+/** The last day of the month `day` is in. */
+export function monthEnd(day: string): string {
+  return addDays(addMonths(day, 1), -1);
+}
+
+/** Monday = 0 … Sunday = 6. */
+export function weekdayIndex(day: string): number {
+  return (utc(day).getUTCDay() + 6) % 7;
+}
