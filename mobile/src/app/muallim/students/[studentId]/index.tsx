@@ -13,6 +13,7 @@ import {
   Screen,
   StatusChip,
 } from '@/components/ui';
+import { StudentLoginSection, StudentParents } from '@/features/accounts/StudentAccounts';
 import { useStudent, useUpdateStudent } from '@/features/students/api';
 import { STATUS_TONE, statusLabel } from '@/features/students/status';
 import { t } from '@/i18n';
@@ -93,10 +94,6 @@ export default function StudentScreen() {
         {data.left_on ? (
           <Field label={t('student.leftOn')} value={formatDate(data.left_on)} />
         ) : null}
-        <Field
-          label={t('student.login')}
-          value={data.has_login ? t('student.login.yes') : t('student.login.no')}
-        />
         {data.muallim_notes ? (
           <Field label={t('student.notes')} value={data.muallim_notes} />
         ) : null}
@@ -130,6 +127,8 @@ export default function StudentScreen() {
           onPress={confirmArchive}
         />
       )}
+      <StudentParents student={data} />
+      <StudentLoginSection student={data} />
     </Screen>
   );
 }

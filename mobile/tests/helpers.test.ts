@@ -1,3 +1,5 @@
+import { validateParentForm } from '@/features/accounts/form';
+import { accountStatus } from '@/features/accounts/status';
 import { validateStudentForm } from '@/features/students/form';
 import { t } from '@/i18n';
 import { formatDate, isIsoDate, todayIso } from '@/utils/dates';
@@ -50,4 +52,39 @@ describe('student form', () => {
 it('t() fills placeholders and leaves unknown ones', () => {
   expect(t('students.count', { shown: 2, total: 5 })).toBe('2 of 5');
   expect(t('students.count', { shown: 2 })).toBe('2 of {total}');
+});
+
+describe('parent form', () => {
+  it('accepts a username or a phone number as login ID and maps to the API shape', () => {
+    expect(
+      validateParentForm({ fullName: ' Maryam ', loginId: '+923001234567', phone: '' }),
+    ).toEqual({
+      ok: true,
+      input: { full_name: 'Maryam', login_id: '+923001234567', phone: null },
+    });
+    expect(
+      validateParentForm({ fullName: 'M', loginId: 'maryam.s', phone: '0300-1234567' }).ok,
+    ).toBe(true);
+  });
+
+  it('rejects what the server would reject', () => {
+    const checked = validateParentForm({ fullName: '', loginId: 'ab', phone: '12' });
+    expect(checked.ok).toBe(false);
+    expect(Object.keys(checked.ok ? {} : checked.errors).sort()).toEqual([
+      'fullName',
+      'loginId',
+      'phone',
+    ]);
+    expect(validateParentForm({ fullName: 'M', loginId: 'with space', phone: '' }).ok).toBe(false);
+  });
+});
+
+it('account status labels', () => {
+  expect(accountStatus({ is_active: false, must_change_password: true }).label).toBe(
+    'Switched off',
+  );
+  expect(accountStatus({ is_active: true, must_change_password: true }).label).toBe(
+    'Not signed in yet',
+  );
+  expect(accountStatus({ is_active: true, must_change_password: false }).tone).toBe('success');
 });

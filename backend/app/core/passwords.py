@@ -6,6 +6,7 @@ bcrypt only reads the first 72 bytes, so longer passwords are rejected instead o
 silently truncated. The bcrypt library is used directly (passlib is unmaintained).
 """
 
+import secrets
 import unicodedata
 
 import bcrypt
@@ -51,3 +52,21 @@ def verify_password(password: str, password_hash: str) -> bool:
         return bcrypt.checkpw(encoded, password_hash.encode("ascii"))
     except ValueError:  # malformed hash
         return False
+
+
+# No 0/o, 1/l/i: easy to read aloud or copy from a screen.
+_TEMPORARY_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def generate_temporary_password(groups: int = 3, group_size: int = 4) -> str:
+    """A random password like ``k7mp-x3qa-9fhd`` (about 59 bits) for the Muallim to pass on.
+
+    The user must replace it at first sign-in (``must_change_password``), so it is
+    shown once and only its hash is stored.
+    """
+    password = "-".join(
+        "".join(secrets.choice(_TEMPORARY_ALPHABET) for _ in range(group_size))
+        for _ in range(groups)
+    )
+    validate_password(password)
+    return password

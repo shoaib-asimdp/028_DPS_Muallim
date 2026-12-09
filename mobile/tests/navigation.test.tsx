@@ -58,13 +58,16 @@ describe('initial route', () => {
     ['muallim', '/muallim', 'Muallim home'],
     ['parent', '/parent', 'Parent home'],
     ['student', '/student', 'Student home'],
-  ] as const)('sends a %s to %s with its placeholder', async (role, path, title) => {
+  ] as const)('sends a %s to %s', async (role, path, title) => {
     await renderApp(signedIn(role));
 
     expect(await screen.findByTestId(`${role}-home`)).toBeOnTheScreen();
     expect(screen).toHavePathname(path);
     expect(screen.getByText(title)).toBeOnTheScreen();
-    expect(screen.getByText('Coming soon')).toBeOnTheScreen();
+    // Muallim and student homes are placeholders until their dashboards (MU-041, MU-043).
+    if (role !== 'parent') {
+      expect(screen.getByText('Coming soon')).toBeOnTheScreen();
+    }
   });
 });
 

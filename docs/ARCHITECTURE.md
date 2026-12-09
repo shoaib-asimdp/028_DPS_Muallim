@@ -243,7 +243,7 @@ src/app/
     └── profile.tsx
 ```
 
-Parent "selected child" is held in the Auth context and persisted (non-secret) so the app reopens on the same child.
+Parent "selected child" is held by `SelectedChildProvider` (`src/features/children`, wrapping the parent area) and persisted as `<parent id>:<child id>` (non-secret), so the app reopens on the same child for that parent only. It is stored with the existing secure-storage wrapper so no extra storage library is needed. The server still checks access on every request.
 
 ## 6. Design system
 

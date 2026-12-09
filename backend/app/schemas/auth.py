@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
-from app.models import UserRole
+from app.models import StudentStatus, UserRole
 from app.schemas.base import APIModel
 
 
@@ -50,12 +50,24 @@ class ChangePasswordRequest(APIModel):
     ]
 
 
+class ChildSummary(APIModel):
+    id: uuid.UUID
+    full_name: str
+    status: StudentStatus
+
+
 class CurrentUser(APIModel):
     id: uuid.UUID
     role: UserRole
     login_id: str
     full_name: str
     must_change_password: bool
+    children: list[ChildSummary] | None = Field(
+        default=None, description="Parents only: linked children, sorted by name (MU-018)"
+    )
+    student_id: uuid.UUID | None = Field(
+        default=None, description="Students only: their own student record (MU-019)"
+    )
 
 
 class TokenResponse(APIModel):

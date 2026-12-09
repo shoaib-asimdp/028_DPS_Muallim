@@ -9,4 +9,4 @@ export {
   type LoginFormValues,
 } from './loginForm';
 export { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY } from './tokenStorage';
-export type { AuthUser, TokenResponse } from './types';
+export type { AuthUser, ChildSummary, TokenResponse } from './types';

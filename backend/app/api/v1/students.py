@@ -1,15 +1,27 @@
-"""Student records (MU-010, MU-011, MU-012). Writes are Muallim-only; reads are scoped."""
+"""Student records (MU-010, MU-011, MU-012), their parents (MU-014) and login (MU-015).
+
+Writes are Muallim-only; reads are scoped.
+"""
 
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
-from app.api.deps import ActiveUserDep, DbSession, MuallimDep
+from app.api.deps import ActiveUserDep, AppSettings, DbSession, MuallimDep
+from app.api.v1.parents import login_id_taken, no_store
 from app.core.errors import AppError
 from app.models import Student, User, UserRole
+from app.schemas.account import (
+    LinkCreate,
+    LinkedParent,
+    StudentLogin,
+    StudentLoginCreate,
+    StudentLoginCreated,
+)
 from app.schemas.student import (
     Limit,
+    LoginSummary,
     Offset,
     StatusFilter,
     StudentCreate,
@@ -18,12 +30,14 @@ from app.schemas.student import (
     StudentPublic,
     StudentUpdate,
 )
+from app.services import accounts, links
 from app.services import students as service
+from app.services.users import LoginIdTakenError
 
 router = APIRouter(prefix="/students", tags=["students"])
 
 _ERRORS: dict[int | str, dict[str, str]] = {
-    code: {"description": "Standard error envelope"} for code in (401, 403, 404, 422)
+    code: {"description": "Standard error envelope"} for code in (401, 403, 404, 409, 422)
 }
 
 
@@ -31,7 +45,7 @@ def _not_found() -> AppError:
     return AppError(404, "NOT_FOUND", "Student not found.")
 
 
-def _muallim_view(student: Student) -> StudentMuallim:
+def _muallim_view(student: Student, login: User | None = None) -> StudentMuallim:
     return StudentMuallim(
         id=student.id,
         full_name=student.full_name,
@@ -40,9 +54,33 @@ def _muallim_view(student: Student) -> StudentMuallim:
         left_on=student.left_on,
         muallim_notes=student.muallim_notes,
         has_login=service.has_login(student),
+        login=LoginSummary.model_validate(
+            {"user_id": login.id, **{f: getattr(login, f) for f in _LOGIN_FIELDS}}
+        )
+        if login
+        else None,
         created_at=student.created_at,
         updated_at=student.updated_at,
     )
+
+
+_LOGIN_FIELDS = ("login_id", "is_active", "must_change_password", "last_login_at")
+
+
+def _detail(db: DbSession, student: Student) -> StudentMuallim:
+    """The Muallim's single-student view, with the student's login if there is one."""
+    return _muallim_view(student, accounts.get_student_login(db, student))
+
+
+def _rule_error(message: str, field: str, issue: str) -> AppError:
+    return AppError(422, "VALIDATION_ERROR", message, details=[{"field": field, "issue": issue}])
+
+
+def _muallim_student(db: DbSession, user: User, student_id: uuid.UUID) -> Student:
+    try:
+        return service.get_accessible_student(db, user, student_id)
+    except service.StudentNotFoundError:
+        raise _not_found() from None
 
 
 def _out(student: Student, viewer: User) -> StudentMuallim | StudentPublic:
@@ -105,6 +143,8 @@ def get_student(
         student = service.get_accessible_student(db, user, student_id)
     except service.StudentNotFoundError:
         raise _not_found() from None
+    if user.role is UserRole.MUALLIM:
+        return _detail(db, student)
     return _out(student, user)
 
 
@@ -128,4 +168,107 @@ def update_student(
             details=[{"field": problem.field, "issue": problem.issue}],
         ) from None
     db.commit()
-    return _muallim_view(student)
+    return _detail(db, student)
+
+
+def _linked_parent(link: links.ParentLink) -> LinkedParent:
+    parent = link.parent
+    return LinkedParent(
+        id=parent.id,
+        full_name=parent.full_name,
+        login_id=parent.login_id,
+        phone=parent.phone,
+        is_active=parent.is_active,
+        relationship=link.relationship,
+    )
+
+
+@router.get("/{student_id}/parents", response_model=list[LinkedParent], responses=_ERRORS)
+def list_student_parents(
+    student_id: uuid.UUID, user: MuallimDep, db: DbSession
+) -> list[LinkedParent]:
+    """Parents linked to the student (Muallim only)."""
+    student = _muallim_student(db, user, student_id)
+    return [_linked_parent(link) for link in links.parents_of(db, student)]
+
+
+@router.post(
+    "/{student_id}/parents",
+    response_model=LinkedParent,
+    status_code=status.HTTP_201_CREATED,
+    responses=_ERRORS,
+)
+def link_parent(
+    student_id: uuid.UUID, body: LinkCreate, user: MuallimDep, db: DbSession
+) -> LinkedParent:
+    """Link a parent to the child; the parent can see the child from now on."""
+    student = _muallim_student(db, user, student_id)
+    try:
+        link = links.link_parent(
+            db, user, student, parent_id=body.parent_id, relationship=body.relationship
+        )
+    except accounts.AccountRuleError as problem:
+        raise _rule_error("The parent could not be linked.", problem.field, problem.issue) from None
+    except links.LinkExistsError:
+        raise AppError(409, "CONFLICT", "This parent is already linked to the student.") from None
+    db.commit()
+    return _linked_parent(link)
+
+
+@router.delete(
+    "/{student_id}/parents/{parent_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=_ERRORS,
+)
+def unlink_parent(
+    student_id: uuid.UUID, parent_id: uuid.UUID, user: MuallimDep, db: DbSession
+) -> Response:
+    """Remove the link; the parent loses access to the child immediately."""
+    student = _muallim_student(db, user, student_id)
+    try:
+        links.unlink_parent(db, user, student, parent_id=parent_id)
+    except links.LinkNotFoundError:
+        raise AppError(404, "NOT_FOUND", "This parent is not linked to the student.") from None
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{student_id}/login",
+    response_model=StudentLoginCreated,
+    status_code=status.HTTP_201_CREATED,
+    responses=_ERRORS,
+)
+def create_student_login(
+    student_id: uuid.UUID,
+    body: StudentLoginCreate,
+    user: MuallimDep,
+    db: DbSession,
+    settings: AppSettings,
+    response: Response,
+) -> StudentLoginCreated:
+    """Give the student their own login, with a temporary password returned only here."""
+    student = _muallim_student(db, user, student_id)
+    try:
+        created = accounts.create_student_login(
+            db, user, student, login_id=body.login_id, rounds=settings.bcrypt_rounds
+        )
+    except accounts.StudentHasLoginError:
+        raise AppError(409, "CONFLICT", "This student already has a login.") from None
+    except LoginIdTakenError:
+        raise login_id_taken() from None
+    except accounts.AccountRuleError as problem:
+        raise _rule_error("The login could not be created.", problem.field, problem.issue) from None
+    db.commit()
+    no_store(response)
+    login = created.user
+    return StudentLoginCreated(
+        login=StudentLogin(
+            user_id=login.id,
+            login_id=login.login_id,
+            is_active=login.is_active,
+            must_change_password=login.must_change_password,
+            last_login_at=login.last_login_at,
+        ),
+        temporary_password=created.temporary_password,
+    )

@@ -11,6 +11,16 @@ export type Student = {
   left_on: string | null;
   muallim_notes?: string | null;
   has_login?: boolean;
+  /** The student's own login (Muallim, single-student responses only). */
+  login?: LoginSummary | null;
+};
+
+export type LoginSummary = {
+  user_id: string;
+  login_id: string;
+  is_active: boolean;
+  must_change_password: boolean;
+  last_login_at: string | null;
 };
 
 export type StudentPage = { items: Student[]; total: number; limit: number; offset: number };

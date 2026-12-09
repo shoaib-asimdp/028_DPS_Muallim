@@ -67,6 +67,9 @@ def test_a1_login_returns_tokens_and_the_user(
         "login_id": f"{role.value}.one",
         "full_name": "Test Person",
         "must_change_password": True,
+        # A parent with no links has an empty list; a student without a record has none.
+        "children": [] if role is UserRole.PARENT else None,
+        "student_id": None,
     }
     claims = jwt.decode(body["access_token"], TEST_JWT_SECRET, algorithms=[ALGORITHM])
     assert claims["sub"] == str(user.id)
