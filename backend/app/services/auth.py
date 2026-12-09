@@ -172,7 +172,7 @@ def login(
     return issued
 
 
-def _revoke_all_sessions(db: Session, user: User, *, now: datetime) -> None:
+def revoke_all_sessions(db: Session, user: User, *, now: datetime) -> None:
     """Revoke every refresh token of the user and invalidate their access tokens."""
     db.execute(
         update(RefreshToken)
@@ -205,7 +205,7 @@ def refresh(
 
     if stored.revoked_at is not None:
         if stored.replaced_by_id is not None:
-            _revoke_all_sessions(db, user, now=current)
+            revoke_all_sessions(db, user, now=current)
             record_audit(
                 db,
                 actor_user_id=user.id,
@@ -243,7 +243,7 @@ def logout(
     """
     current = now or datetime.now(UTC)
     if everywhere:
-        _revoke_all_sessions(db, user, now=current)
+        revoke_all_sessions(db, user, now=current)
     else:
         db.execute(
             update(RefreshToken)
@@ -299,7 +299,7 @@ def change_password(
     _clear_failed_attempts(user)
     user.password_hash = hash_password(new_password, settings.bcrypt_rounds)
     user.must_change_password = False
-    _revoke_all_sessions(db, user, now=current)
+    revoke_all_sessions(db, user, now=current)
     issued, _ = _issue_tokens(db, user, settings=settings, now=current)
     record_audit(
         db, actor_user_id=user.id, action="password_change", entity_type="user", entity_id=user.id

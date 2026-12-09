@@ -81,11 +81,12 @@ mobile/
 │   │   ├── (auth)/login.tsx # /login: sign-in form (MU-005)
 │   │   ├── change-password.tsx # /change-password; forced for temporary passwords (MU-007)
 │   │   ├── muallim/         # /muallim: (tabs) Home · Students · Today · Reports · More;
-│   │   │                    #   students/new, students/[studentId], students/[studentId]/edit, subjects
+│   │   │                    #   students/new, students/[studentId] (+ edit, link-parent, login),
+│   │   │                    #   parents (list, new, [parentId], [parentId]/edit), subjects
 │   │   ├── parent/          # /parent: (tabs) Home · Progress · Homework · Attendance · Alerts; profile
 │   │   └── student/         # /student: (tabs) Home · Lessons · Homework · Mistakes · Revision; profile
 │   ├── navigation/          # RootNavigator (role guards), RoleStack, RoleTabs, RoleHome, AccountActions, ComingSoon
-│   ├── features/            # per-feature data hooks and forms: students/, subjects/
+│   ├── features/            # per-feature data hooks and forms: students/, subjects/, accounts/, children/
 │   ├── utils/               # dates (YYYY-MM-DD helpers)
 │   ├── session/             # Role, Session, SessionProvider/useSession
 │   ├── components/ui/       # Screen, AppText, Button, TextField, Card, ChoiceChips, ListRow, StatusChip, EmptyState, ErrorState, LoadingState
@@ -137,6 +138,8 @@ v1 is English with a light theme. Arabic content (right-to-left text, an Arabic 
 - **Temporary passwords (MU-007):** a user with `must_change_password` only reaches `/change-password` (or can sign out) until the change succeeds. The server then ends every other session and returns a new token pair for this device.
 - **Sign-in (MU-005, MU-006):** tokens are stored only in SecureStore (`muallim.access_token`, `muallim.refresh_token`). *Change password*, *Sign out* and *Sign out on all devices* are on the Muallim's More tab and on the parent and student Profile (header button). Sign-out clears the device even when the server can't be reached.
 - **Server data (MU-051):** screens load data with TanStack Query hooks in `src/features/*/api.ts`, which call `useAuth().request` (token added, refreshed once when expired). `AuthProvider` owns the query cache and empties it on sign-in, sign-out and when a session ends, so one user never sees another's data.
+- **Family accounts (MU-052):** temporary passwords from the server are shown once in `TemporaryPasswordPanel`. They are kept only in that screen's state: never cached, stored or put in a URL. Text is selectable; there is no copy or share button (no clipboard library yet).
+- **Parent's children (MU-052):** the children come from sign-in; pull down on the parent Home to fetch newly linked ones. The chosen child is remembered per parent on the device.
 - **Tabs (MU-051):** tab labels only; no icon set is installed yet. Tabs for features of later stories show a "Coming soon" placeholder.
 - **Dates:** entered as `YYYY-MM-DD` text (no date-picker library yet) and shown as `1 Mar 2026`.
 - **Device testing:** this foundation was checked with unit and component tests, `expo export` bundles for Android and iOS, and a web dev-server run. It has not been run on a physical device, emulator or simulator.

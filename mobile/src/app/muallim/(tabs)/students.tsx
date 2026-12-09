@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import {
@@ -21,6 +21,7 @@ import type { StudentFilter } from '@/features/students/types';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
 import { formatDate } from '@/utils/dates';
+import { useDebounced } from '@/utils/useDebounced';
 
 const FILTERS: Choice<StudentFilter>[] = [
   { value: 'current', label: t('students.filter.current') },
@@ -28,16 +29,6 @@ const FILTERS: Choice<StudentFilter>[] = [
   { value: 'left', label: t('students.filter.left') },
   { value: 'all', label: t('students.filter.all') },
 ];
-
-/** Waits until typing pauses, so each keystroke doesn't start a request. */
-function useDebounced(value: string, delayMs = 300): string {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return settled;
-}
 
 /** Students tab (MU-011): search, status filter, and a list that loads more as you scroll. */
 export default function StudentsTab() {

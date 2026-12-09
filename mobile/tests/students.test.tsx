@@ -21,6 +21,8 @@ const bilal = {
   muallim_notes: null,
 };
 
+const noParents = { [`GET /students/${aisha.id}/parents`]: { status: 200, body: [] } };
+
 const page = (items: unknown[], total = items.length, offset = 0) => ({
   status: 200,
   body: { items, total, limit: 50, offset },
@@ -141,6 +143,7 @@ describe('adding a student', () => {
     const calls = await openSignedIn('muallim', '/muallim/students/new', {
       'POST /students': { status: 201, body: created },
       'GET /students': page([created]),
+      [`GET /students/${created.id}/parents`]: { status: 200, body: [] },
     });
     await screen.findByTestId('new-student');
     const person = userEvent.setup();
@@ -151,7 +154,9 @@ describe('adding a student', () => {
     await person.press(screen.getByRole('button', { name: 'Add student' }));
 
     expect(await screen.findByTestId('student-detail')).toBeOnTheScreen();
-    expect(screen.getByText('No login yet')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('This student has no login. Older students can have their own.'),
+    ).toBeOnTheScreen();
     expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
       full_name: 'Zaid Ali',
       enrolled_on: '2026-03-01',
@@ -191,6 +196,7 @@ describe('adding a student', () => {
 describe('a student’s screen', () => {
   it('shows details and private notes', async () => {
     await openSignedIn('muallim', `/muallim/students/${aisha.id}`, {
+      ...noParents,
       [`GET /students/${aisha.id}`]: { status: 200, body: aisha },
     });
 
@@ -201,6 +207,7 @@ describe('a student’s screen', () => {
 
   it('says so when the student does not exist', async () => {
     await openSignedIn('muallim', `/muallim/students/${aisha.id}`, {
+      ...noParents,
       [`GET /students/${aisha.id}`]: {
         status: 404,
         body: {
@@ -220,6 +227,7 @@ describe('a student’s screen', () => {
   it('archives after confirmation and can restore', async () => {
     let current: Record<string, unknown> = { ...aisha };
     const calls = await openSignedIn('muallim', `/muallim/students/${aisha.id}`, {
+      ...noParents,
       [`GET /students/${aisha.id}`]: () => ({ status: 200, body: current }),
       [`PATCH /students/${aisha.id}`]: (call: Call) => {
         const changes = call.body as Record<string, unknown>;
@@ -260,6 +268,7 @@ describe('a student’s screen', () => {
 
   it('does nothing when the archive is cancelled', async () => {
     const calls = await openSignedIn('muallim', `/muallim/students/${aisha.id}`, {
+      ...noParents,
       [`GET /students/${aisha.id}`]: { status: 200, body: aisha },
     });
     await screen.findByTestId('student-detail');
@@ -273,6 +282,7 @@ describe('a student’s screen', () => {
   it('edits details and returns to the student', async () => {
     let current: Record<string, unknown> = { ...aisha };
     const calls = await openSignedIn('muallim', `/muallim/students/${aisha.id}`, {
+      ...noParents,
       [`GET /students/${aisha.id}`]: () => ({ status: 200, body: current }),
       [`PATCH /students/${aisha.id}`]: (call: Call) => {
         current = { ...current, ...(call.body as object) };

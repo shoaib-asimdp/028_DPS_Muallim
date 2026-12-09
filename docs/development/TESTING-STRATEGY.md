@@ -81,6 +81,15 @@ MU-051 status:
   - `subjects.test.tsx`: add, duplicate, reorder, rename and deactivate.
   - `helpers.test.ts`: dates, the student form and `t()` placeholders.
 
+MU-052 status:
+- **Backend:**
+  - `test_family_accounts.py`: P2, D3–D5, PC6, A8, A9, S5, reset ending sessions, the Muallim refused, duplicate login IDs (409), non-parent links (422), `/auth/me` children, and audit rows without passwords.
+  - It also runs the end-to-end flow through the API: a temporary password, the forced change, then reading the linked child.
+  - `tests/unit/test_temporary_password.py`: the generated passwords meet the policy and are random.
+- **Mobile:**
+  - `familyAccounts.test.tsx`: Parents list, create (password shown once), validation, conflict, reset and switch off/on with confirmation, link and unlink, create student login.
+  - The same file also covers N10, the parent switcher remembered per parent (checked to fail without the owner check), and the student profile.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

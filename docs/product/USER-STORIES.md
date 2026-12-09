@@ -1125,3 +1125,28 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** A3 and lock expiry; V1–V3; V10; D6; D13; PC4 and PC7; S2 and S3; write routes as parent or student → 403 (route-discovering matrix); duplicate subject → 409; audit before and after.
 **E2E tests:** Muallim signs in, adds a student, finds them by search, edits and archives them, and adds a subject (component tests through the real router; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-052 — Muallim manages family accounts (combines MU-013, MU-014, MU-015, MU-016, MU-018, MU-019)
+**Epic:** E3 · **Phase:** 2 · **Role:** Muallim (parents and students use the result) · **Priority:** Must
+
+**Story:** As the Muallim, I want to create accounts for parents and older students, link each parent to their own children, and reset or switch off an account when needed, so that every family can sign in and see only their own child's learning. Parents with several children switch between them; students see their own profile.
+
+**Business value:** Completes Phase 2. Without accounts and links, parents and students cannot use the app at all, and the parent-child privacy rule has nothing to enforce.
+
+**Acceptance criteria**
+1. **Parents (MU-013):** `POST /parents` (Muallim only) creates a parent with full name, unique login ID (letters, digits, `. _ + -`, 3–64; a phone number works) and optional phone. The server generates a temporary password, returns it **once** in the response and stores only its hash; `must_change_password=true`. `GET /parents` (search, active filter, paging), `GET /parents/{id}` (with linked children), `PATCH /parents/{id}` (name, phone). Duplicate login ID (ignoring case) → 409. Mobile: Parents screen under More with list, create (shows the temporary password once), detail and edit.
+2. **Links (MU-014):** `POST /students/{id}/parents` `{parent_id, relation}` links a parent; non-parent or inactive target → 422; duplicate → 409. Several parents per child and several children per parent (D4, D5). `DELETE /students/{id}/parents/{parent_id}` unlinks and access ends immediately (PC6). `GET /students/{id}/parents` lists links (Muallim). Mobile: the student screen shows parents with link (parent picker) and unlink.
+3. **Student login (MU-015):** `POST /students/{id}/login` `{login_id}` creates a `student` user linked to the record, with a generated temporary password shown once; one login per student (D3, second → 409); not for archived students. Mobile: "Create login" on the student screen. (Creating the login in the same request as the student is left out: two steps keep each screen simple.)
+4. **Reset and deactivate (MU-016):** `POST /users/{id}/reset-password` (parent or student users only) generates a new temporary password, sets `must_change_password`, bumps `token_version` and revokes refresh tokens, so existing sessions end. `PATCH /users/{id}` `{is_active}` deactivates or reactivates; an inactive account cannot sign in and its sessions end (A8, A9). The Muallim's own account is refused (422). Mobile: actions with confirmation on the parent screen and the student screen.
+5. **Parent's children (MU-018):** `/auth/me` for a parent includes linked children (id, full name, status). Parent home shows the selected child, with a switcher when there is more than one; the selection survives restarts (non-secret preference); no children → clear empty state. The server re-checks access on every request.
+6. **Student profile (MU-019):** the student Profile shows name, login ID, enrolment date and status from the scoped student record, never private notes; change password and sign out. Subjects appear once lesson progress records them (MU-020).
+7. Every write is audited; temporary passwords never appear in audit rows, logs or later responses.
+
+**Backend tasks:** temporary-password generator meeting the password policy; parent service and routes; link service and routes; student-login route; user reset/activate routes with session revocation; `/auth/me` children for parents.
+**Mobile tasks:** Parents list, new, detail and edit screens; one-time temporary password panel; student screen parents section with parent picker; create login; reset and deactivate actions; parent home child switcher with persisted choice; student Profile details.
+**Database tasks:** none: `users.phone` (parents only), `is_active`, `token_version` and `parent_student_links` already exist.
+**Security considerations:** Muallim only for every write (403 matrix); targets checked by role (the Muallim account is never reset or deactivated here); temporary password returned only in the create/reset response; deactivation and reset end sessions immediately; unlink removes access immediately; audit without secrets.
+**Unit tests:** temporary password meets the policy and is random; login ID validation; switcher and selection persistence.
+**Integration tests:** P2 for parent routes; D3, D4, D5; PC6; A8, A9; reset revokes sessions; reset or deactivate the Muallim → 422; non-parent link → 422; duplicates → 409; `/auth/me` children only linked; audit rows carry no password.
+**E2E tests:** Muallim creates a parent and links them to a child; the parent signs in with the temporary password, is forced to change it, and sees the child; Muallim creates a student login; resets a password and the old session ends (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.

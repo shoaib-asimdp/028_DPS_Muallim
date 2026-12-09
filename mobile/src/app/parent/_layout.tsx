@@ -1,5 +1,10 @@
+import { SelectedChildProvider } from '@/features/children/SelectedChild';
 import { RoleStack } from '@/navigation/RoleStack';
 
 export default function ParentLayout() {
-  return <RoleStack />;
+  return (
+    <SelectedChildProvider>
+      <RoleStack />
+    </SelectedChildProvider>
+  );
 }

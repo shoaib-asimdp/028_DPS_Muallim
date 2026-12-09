@@ -29,7 +29,7 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | POST | `/auth/login` | public | `{login_id, password}` → `{access_token, refresh_token, token_type, expires_in, user}` |
 | POST | `/auth/refresh` | public (refresh token) | `{refresh_token}` → new pair (rotation) |
 | POST | `/auth/logout` | A | `{refresh_token}`; `?all=true` bumps token_version |
-| GET | `/auth/me` | A | user + role + `must_change_password` (MU-005: `id, role, login_id, full_name, must_change_password`); for parent: linked children summary; for student: own student id (added when those tables exist) |
+| GET | `/auth/me` | A | `id, role, login_id, full_name, must_change_password`, plus `children` (parent: linked children `{id, full_name, status}`, sorted by name; `null` for other roles) and `student_id` (student: own record; otherwise `null`) (MU-052). The login, refresh and change-password responses carry the same `user` |
 | POST | `/auth/change-password` | A | `{current_password, new_password}` |
 
 ### Dashboard
@@ -44,19 +44,20 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | POST | `/students` | M | create record `{full_name, enrolled_on, muallim_notes?}` (MU-051). Creating a login with it (`{create_login: true, login_id, temp_password}`) comes with MU-015 |
 | GET | `/students/{student_id}` | S | Muallim schema includes `muallim_notes` |
 | PATCH | `/students/{student_id}` | M | incl. archive via `status=left, left_on` |
-| POST | `/students/{student_id}/login` | M | create login for an existing student |
-| GET | `/students/{student_id}/parents` | M | linked parents |
-| POST | `/students/{student_id}/parents` | M | `{parent_user_id, relationship}` |
+| POST | `/students/{student_id}/login` | M | `{login_id}` → `{login, temporary_password}` (generated, shown once, `Cache-Control: no-store`). One per student (409); not for archived students (422) |
+| GET | `/students/{student_id}/parents` | M | linked parents `{id, full_name, login_id, phone, is_active, relationship}` |
+| POST | `/students/{student_id}/parents` | M | `{parent_id, relationship}`; non-parent or switched-off account → 422; already linked → 409 |
 | DELETE | `/students/{student_id}/parents/{parent_user_id}` | M | unlink (audited; link rows are not learning records) |
 
 ### Parents (accounts)
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/parents` | M | `?q=&is_active=` |
-| POST | `/parents` | M | `{full_name, login_id, phone?, temp_password}` |
+| GET | `/parents` | M | `?q=` (name or login ID) `&active=true\|false&limit=&offset=`; each parent includes linked `children` |
+| POST | `/parents` | M | `{full_name, login_id, phone?}` → `{parent, temporary_password}`. The server generates the temporary password (MU-052): returned only here, `Cache-Control: no-store`, only its hash stored |
 | GET | `/parents/{user_id}` | M | incl. linked children |
-| PATCH | `/parents/{user_id}` | M | name/phone/is_active |
-| POST | `/users/{user_id}/reset-password` | M | parent or student users only; returns nothing secret except the temp password the Muallim entered |
+| PATCH | `/parents/{user_id}` | M | `{full_name?, phone?}` (login ID is fixed; switch off with `PATCH /users/{id}`) |
+| POST | `/users/{user_id}/reset-password` | M | parent or student users only (Muallim → 422) → `{temporary_password}` (generated, shown once); ends every session of that user |
+| PATCH | `/users/{user_id}` | M | `{is_active}`; switching off refuses sign-in and ends every session; parent or student users only |
 
 ### Subjects
 | Method | Path | Access | Notes |

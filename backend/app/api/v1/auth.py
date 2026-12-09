@@ -2,11 +2,15 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.api.deps import AppSettings, CurrentUserDep, DbSession
 from app.core.errors import AppError
+from app.models import Student, User, UserRole
 from app.schemas.auth import (
     ChangePasswordRequest,
+    ChildSummary,
     CurrentUser,
     LoginRequest,
     LogoutRequest,
@@ -14,6 +18,7 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.services import auth as auth_service
+from app.services import links
 from app.services.auth import IssuedTokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -58,15 +63,30 @@ def login_route(body: LoginRequest, db: DbSession, settings: AppSettings) -> Tok
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
     db.commit()
-    return _token_response(issued)
+    return _token_response(db, issued)
 
 
-def _token_response(issued: IssuedTokens) -> TokenResponse:
+def current_user_view(db: Session, user: User) -> CurrentUser:
+    """The signed-in user, with linked children (parents) or own record (students)."""
+    view = CurrentUser.model_validate(user, from_attributes=True)
+    if user.role is UserRole.PARENT:
+        view.children = [
+            ChildSummary(
+                id=link.student.id, full_name=link.student.full_name, status=link.student.status
+            )
+            for link in links.children_of(db, [user.id]).get(user.id, [])
+        ]
+    elif user.role is UserRole.STUDENT:
+        view.student_id = db.scalar(select(Student.id).where(Student.user_id == user.id))
+    return view
+
+
+def _token_response(db: Session, issued: IssuedTokens) -> TokenResponse:
     return TokenResponse(
         access_token=issued.access_token,
         refresh_token=issued.refresh_token,
         expires_in=issued.expires_in,
-        user=CurrentUser.model_validate(issued.user, from_attributes=True),
+        user=current_user_view(db, issued.user),
     )
 
 
@@ -90,7 +110,7 @@ def refresh_route(body: RefreshRequest, db: DbSession, settings: AppSettings) ->
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
     db.commit()
-    return _token_response(issued)
+    return _token_response(db, issued)
 
 
 @router.post(
@@ -135,10 +155,10 @@ def change_password_route(
             details=[{"field": problem.field, "issue": problem.issue}],
         ) from None
     db.commit()
-    return _token_response(issued)
+    return _token_response(db, issued)
 
 
 @router.get("/me", response_model=CurrentUser, responses={401: _ERROR_RESPONSES[401]})
-def me(user: CurrentUserDep) -> CurrentUser:
-    """The signed-in user. Linked children / own student id are added with MU-010+."""
-    return CurrentUser.model_validate(user, from_attributes=True)
+def me(user: CurrentUserDep, db: DbSession) -> CurrentUser:
+    """The signed-in user; parents also get their linked children, students their record id."""
+    return current_user_view(db, user)

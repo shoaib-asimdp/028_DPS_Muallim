@@ -48,9 +48,22 @@ class StudentPublic(APIModel):
     left_on: date | None
 
 
+class LoginSummary(APIModel):
+    """The student's own login, as the Muallim sees it (MU-015, MU-016)."""
+
+    user_id: uuid.UUID
+    login_id: str
+    is_active: bool
+    must_change_password: bool
+    last_login_at: datetime | None
+
+
 class StudentMuallim(StudentPublic):
     muallim_notes: str | None
     has_login: bool
+    login: LoginSummary | None = Field(
+        default=None, description="Only on single-student responses, not in lists"
+    )
     created_at: datetime
     updated_at: datetime
 
