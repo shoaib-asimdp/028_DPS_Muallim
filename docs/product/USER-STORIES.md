@@ -1202,3 +1202,43 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** D9; V9 for attendance and bulk lessons; idempotent upsert; PC and S isolation; summary counts.
 **E2E tests:** Muallim marks the class and records lessons for three students from Today; the parent opens Attendance (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-055 — Homework (combines MU-028, MU-029, MU-034, MU-036)
+**Epic:** E6 · **Phase:** 4 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As the Muallim, I want to assign homework to one student or several at once, see what is due or overdue across the class, and review each piece with a status, rating and remarks. Parents and students see what is to do and how it went.
+
+**Business value:** Structured practice between classes, with accountability at home.
+
+**Acceptance criteria**
+1. **Assign (MU-028):**
+   - `POST /students/{id}/homework` takes a title, optional instructions and subject, and assigned and due dates (due ≥ assigned; assigned not in the future).
+   - `POST /homework` assigns the same homework to several students (1–200) in one transaction. One bad student saves nothing, and the error names the row.
+   - Archived students and inactive subjects are refused.
+2. **Read:**
+   - The list (`?status=` repeatable, paged, by due date, newest first) and detail are scoped. An item is always fetched by its id **and** the student's id (PC3).
+   - `GET /homework/due?on=&overdue=` (Muallim) lists unreviewed homework due on or before a day across students, with names, oldest first.
+3. **Review (MU-029):**
+   - `PATCH` sets the status (`completed`, `incomplete` or `excused`), `reviewed_on` (default today; not before assigned and not in the future), an optional rating (not for excused) and remarks.
+   - A reviewed item can have its review corrected but cannot go back to `assigned` (409). Review fields on unreviewed homework → 422.
+   - The title, instructions, subject and dates can be edited; voiding works as for lessons (a reason is required, the item is hidden from parents and students, it can't be edited again, and there is no delete).
+   - Every change is audited, and the history shows on the item.
+4. **Parent (MU-034):** the Homework tab shows the selected child's homework as **To do**, earliest due first, with *Overdue* and *Due today* stated in words as well as colour, and **Done**, with status, rating and remarks.
+5. **Student (MU-036):** the same view on the student's own Homework tab.
+6. **Muallim screens:**
+   - a Homework section on the student screen (to-do count, latest items, *Assign homework*, *All homework*);
+   - the item screen with Review, Edit, Void and history;
+   - **Homework due**, under More: due and overdue across the class with a quick path to review, plus *Assign to several students*.
+7. Notifications for assigned or reviewed homework come with MU-039.
+
+**Backend tasks:** `homework_status` and `homework` (migration `0008`); homework service (assign, multi-assign, list, due, edit/review with transition rules, void); routes.
+**Mobile tasks:** `features/homework`; Muallim student section, list, assign, multi-assign, item, review, edit, due screen; parent and student Homework tabs.
+**Database tasks:** migration `0008`:
+- CHECKs: D8 `due_on >= assigned_on`; reviewed requires `reviewed_on`; rating 1–5; void reason with void time.
+- Indexes: (student, due_on) and a partial index on due_on for unreviewed, non-voided homework.
+
+**Security considerations:** Muallim writes (403 matrix); scoped reads (PC1–PC3, S1, S2, S5); voided and `recorded_by` hidden from parents and students.
+**Unit tests:** due state (overdue, due today, upcoming, reviewed); review form rules.
+**Integration tests:** D8 and the other CHECKs; transitions (409/422); multi-assign all-or-nothing; due list; PC and S isolation; audit.
+**E2E tests:** assign → review → the parent and student see the status (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
