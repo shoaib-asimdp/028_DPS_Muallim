@@ -64,15 +64,18 @@ docker compose run --rm api python -m app.cli create-muallim
 - Running the command again fails without asking anything: the database allows only one Muallim.
 - Each creation writes an `audit_logs` row (role and login ID only).
 
-## Sign-in API (MU-005)
+## Sign-in API (MU-005, MU-006)
 
 | Endpoint | Notes |
 |---|---|
 | `POST /api/v1/auth/login` | `{login_id, password}` returns `{access_token, refresh_token, token_type: "bearer", expires_in, user}`. Wrong password, unknown login ID and deactivated accounts all return the same `401 INVALID_CREDENTIALS`. |
 | `GET /api/v1/auth/me` | Needs `Authorization: Bearer <access_token>` and returns the signed-in user. |
+| `POST /api/v1/auth/refresh` | `{refresh_token}` returns a new token pair (same shape as login). The presented token stops working. Any failure is `401 UNAUTHENTICATED`. |
+| `POST /api/v1/auth/logout` | Needs the access token. `{refresh_token}` revokes that token; `?all=true` revokes every session and bumps `token_version`, so all access tokens stop working too. Returns 204. |
 
 - The access token is a JWT signed with HS256 that lasts 15 minutes (`ACCESS_TOKEN_MINUTES`). Every request re-reads the user, including the role, from the database and rejects deactivated users and old `token_version`s.
-- The refresh token is a random 256-bit string that lasts 30 days (`REFRESH_TOKEN_DAYS`). Only its SHA-256 hash is stored. Refreshing and logging out arrive with MU-006.
+- The refresh token is a random 256-bit string that lasts 30 days (`REFRESH_TOKEN_DAYS`). Only its SHA-256 hash is stored. Every refresh revokes the old row and links it to its replacement (`replaced_by_id`).
+- **Reuse detection:** presenting an already-rotated refresh token again means it was copied, so the user is signed out everywhere (all refresh tokens revoked, `token_version` bumped, audit row `refresh_token_reuse`). A token revoked by logout just gets a 401. A lost refresh response that the app retries with the old token also counts as reuse; the app therefore never sends two refreshes with the same token.
 - Errors use `401 UNAUTHENTICATED`, or `401 TOKEN_EXPIRED` for an expired access token, with `WWW-Authenticate: Bearer`.
 - Set `JWT_SECRET` in `.env` (see `.env.example`). Without it, dev uses a random secret per process and logs a warning.
 

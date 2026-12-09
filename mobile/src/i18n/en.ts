@@ -16,6 +16,8 @@ export const en = {
   'auth.loginId': 'Login ID',
   'auth.password': 'Password',
   'auth.submit': 'Sign in',
+  'auth.signOut': 'Sign out',
+  'auth.signOutEverywhere': 'Sign out on all devices',
   'auth.storageFailed': "Signed in, but this device couldn't store your session securely. Please try again.",
   'role.muallim': 'Muallim',
   'role.parent': 'Parent',

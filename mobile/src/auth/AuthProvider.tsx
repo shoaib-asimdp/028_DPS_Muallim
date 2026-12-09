@@ -1,26 +1,49 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
-import { getApiClient, isApiError, type ApiClient } from '@/api';
+import { getApiClient, type ApiClient, type HttpMethod } from '@/api';
 import { SessionProvider, type Session } from '@/session';
 
-import { fetchCurrentUser, requestLogin } from './authApi';
+import { requestLogin } from './authApi';
+import { AuthSession, type AuthedRequestOptions } from './authSession';
 import { clearTokens, loadTokens, saveTokens } from './tokenStorage';
-import type { AuthUser } from './types';
+import type { AuthUser, StoredTokens } from './types';
+
+/** Sign-out waits at most this long for the server before clearing the device anyway. */
+const LOGOUT_TIMEOUT_MS = 5_000;
 
 type AuthContextValue = {
   user: AuthUser | null;
   /** Signs in and stores both tokens in SecureStore. Throws ApiError or SecureStorageError. */
   signIn: (loginId: string, password: string) => Promise<void>;
+  /**
+   * Revokes the refresh token on the server (or every session with `everywhere`), then
+   * clears SecureStore and returns to sign-in. The device is cleared even when the server
+   * cannot be reached.
+   */
+  signOut: (options?: { everywhere?: boolean }) => Promise<void>;
+  /** Request as the signed-in user, refreshing an expired access token once. */
+  request: <T>(method: HttpMethod, path: string, options?: AuthedRequestOptions) => Promise<T>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-type AuthState = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; user: AuthUser };
+type AuthState =
+  { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; user: AuthUser };
 
 /**
  * Owns the sign-in state. On start it restores the session from SecureStore by calling
- * GET /auth/me; a rejected token (401) is removed. Refreshing an expired access token and
- * signing out arrive with MU-006, so until then an expired token means signing in again.
+ * GET /auth/me (refreshing an expired access token once); a session the server rejects is
+ * cleared. There is no cached server data yet, so signing out only clears tokens and
+ * in-memory state; a query cache added later must be cleared in `signOut` too.
  */
 export function AuthProvider({
   children,
@@ -30,45 +53,108 @@ export function AuthProvider({
   client?: ApiClient;
 }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
-  const client = clientOverride ?? null;
+  const sessionRef = useRef<AuthSession | null>(null);
+  const clientRef = useRef<ApiClient | null>(clientOverride ?? null);
+  const getClient = useCallback(() => (clientRef.current ??= getApiClient()), []);
+
+  const startSession = useCallback(
+    (tokens: StoredTokens) => {
+      const session: AuthSession = new AuthSession(getClient(), tokens, {
+        saveTokens,
+        onUser: (user) => {
+          if (sessionRef.current === session) {
+            setState({ status: 'signedIn', user });
+          }
+        },
+        onSessionEnded: () => {
+          if (sessionRef.current !== session) {
+            return; // an older session; a newer sign-in must not be undone
+          }
+          sessionRef.current = null;
+          setState({ status: 'signedOut' });
+          void clearTokens().catch(() => undefined);
+        },
+      });
+      sessionRef.current = session;
+      return session;
+    },
+    [getClient],
+  );
 
   useEffect(() => {
     let cancelled = false;
-    async function restore() {
+    async function restore(): Promise<AuthState> {
+      let tokens: StoredTokens | null;
       try {
-        const tokens = await loadTokens();
-        if (!tokens) {
-          return { status: 'signedOut' } as const;
+        tokens = await loadTokens();
+      } catch {
+        return { status: 'signedOut' };
+      }
+      if (!tokens) {
+        return { status: 'signedOut' };
+      }
+      const session = startSession(tokens);
+      try {
+        const user = await session.request<AuthUser>('GET', '/auth/me');
+        return { status: 'signedIn', user };
+      } catch {
+        // Rejected sessions were already cleared by the session; offline keeps the tokens
+        // for the next start.
+        if (sessionRef.current === session) {
+          sessionRef.current = null;
         }
-        const user = await fetchCurrentUser(client ?? getApiClient(), tokens.accessToken);
-        return { status: 'signedIn', user } as const;
-      } catch (error) {
-        if (isApiError(error) && error.status === 401) {
-          await clearTokens().catch(() => undefined);
-        }
-        return { status: 'signedOut' } as const;
+        return { status: 'signedOut' };
       }
     }
     void restore().then((next) => {
       if (!cancelled) {
-        setState(next);
+        setState((current) => (current.status === 'loading' ? next : current));
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [client]);
+  }, [startSession]);
 
   const signIn = useCallback(
     async (loginId: string, password: string) => {
-      const response = await requestLogin(client ?? getApiClient(), loginId, password);
-      await saveTokens({
+      const response = await requestLogin(getClient(), loginId, password);
+      const tokens = {
         accessToken: response.access_token,
         refreshToken: response.refresh_token,
-      });
+      };
+      await saveTokens(tokens);
+      startSession(tokens);
       setState({ status: 'signedIn', user: response.user });
     },
-    [client],
+    [getClient, startSession],
+  );
+
+  const signOut = useCallback(async ({ everywhere = false }: { everywhere?: boolean } = {}) => {
+    const session = sessionRef.current;
+    sessionRef.current = null;
+    setState({ status: 'signedOut' });
+    if (session && !session.isEnded) {
+      const path = everywhere ? '/auth/logout?all=true' : '/auth/logout';
+      await session
+        .request('POST', path, {
+          body: { refresh_token: session.refreshToken },
+          timeoutMs: LOGOUT_TIMEOUT_MS,
+        })
+        .catch(() => undefined); // the device is signed out either way
+    }
+    await clearTokens().catch(() => undefined);
+  }, []);
+
+  const request = useCallback(
+    <T,>(method: HttpMethod, path: string, options?: AuthedRequestOptions): Promise<T> => {
+      const session = sessionRef.current;
+      if (!session) {
+        return Promise.reject(new Error('Not signed in'));
+      }
+      return session.request<T>(method, path, options);
+    },
+    [],
   );
 
   const session: Session = useMemo(() => {
@@ -79,8 +165,13 @@ export function AuthProvider({
   }, [state]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user: state.status === 'signedIn' ? state.user : null, signIn }),
-    [state, signIn],
+    () => ({
+      user: state.status === 'signedIn' ? state.user : null,
+      signIn,
+      signOut,
+      request,
+    }),
+    [state, signIn, signOut, request],
   );
 
   return (
