@@ -28,11 +28,11 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-018 | Parent sees linked children and switches child | E3 | 2 | Parent | Must | Done (MU-052) | — | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
 | MU-019 | Student sees own profile | E3 | 2 | Student | Should | Done (MU-052) | — | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
 | MU-020 | Record lesson progress | E4 | 3 | Muallim | Must | Done (MU-053) | — | [#22](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/22) |
-| MU-021 | Today quick entry | E4 | 3 | Muallim | Should | In Progress (MU-054) | — | — |
+| MU-021 | Today quick entry | E4 | 3 | Muallim | Should | In Review (MU-054) | — | [#24](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/24) |
 | MU-022 | Edit or void a progress entry with history | E4 | 3 | Muallim | Must | Done (MU-053) | — | [#22](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/22) |
-| MU-023 | Mark daily attendance | E5 | 3 | Muallim | Must | In Progress (MU-054) | — | — |
+| MU-023 | Mark daily attendance | E5 | 3 | Muallim | Must | In Review (MU-054) | — | [#24](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/24) |
 | MU-024 | Parent views child's learning progress | E4 | 3 | Parent | Must | Done (MU-053) | — | [#22](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/22) |
-| MU-025 | Parent views child's attendance | E5 | 3 | Parent | Must | In Progress (MU-054) | — | — |
+| MU-025 | Parent views child's attendance | E5 | 3 | Parent | Must | In Review (MU-054) | — | [#24](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/24) |
 | MU-026 | Student views my lessons and progress | E4 | 3 | Student | Must | Done (MU-053) | — | [#22](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/22) |
 | MU-027 | Student learning history | E4 | 3 | Student | Should | Done (MU-053) | — | [#22](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/22) |
 | MU-028 | Assign homework | E6 | 4 | Muallim | Must | Backlog | — | — |
@@ -61,7 +61,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-051 | Muallim manages students (combines MU-008, MU-009, MU-010, MU-011, MU-012, MU-017) | E2+E3 | 1–2 | Muallim, Parent, Student | Must | Done | [#17](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/17) | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
 | MU-052 | Muallim manages family accounts (combines MU-013, MU-014, MU-015, MU-016, MU-018, MU-019) | E3 | 2 | Muallim, Parent, Student | Must | Done | [#19](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/19) | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
 | MU-053 | Lesson progress (combines MU-020, MU-022, MU-024, MU-026, MU-027) | E4 | 3 | Muallim, Parent, Student | Must | Done | [#21](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/21) | [#22](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/22) |
-| MU-054 | Attendance and Today (combines MU-021, MU-023, MU-025) | E4+E5 | 3 | Muallim, Parent | Must | In Progress | [#23](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/23) | — |
+| MU-054 | Attendance and Today (combines MU-021, MU-023, MU-025) | E4+E5 | 3 | Muallim, Parent | Must | In Review | [#23](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/23) | [#24](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/24) |
 
 ## Blocked by open questions
 
