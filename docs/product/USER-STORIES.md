@@ -1096,3 +1096,32 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 **Integration tests:** export contains only that student's data; delete leaves other students intact.
 **E2E tests:** Not applicable.
 **Definition of Done:** Standard DoD.
+
+## Combined stories
+
+From MU-051 on, related stories can be delivered together as one larger, end-to-end story with one branch and one pull request. Each combined story lists the stories it covers. Their acceptance criteria, security rules and tests still apply, and each one is marked Done when the combined pull request merges.
+
+### MU-051 — Muallim manages students (combines MU-008, MU-009, MU-010, MU-011, MU-012, MU-017)
+**Epic:** E2 + E3 · **Phase:** 1–2 · **Role:** Muallim (read access for parents and students) · **Priority:** Must
+
+**Story:** As the Muallim, I want to open the app to my own tabs, add my students, find them quickly, keep their details up to date, archive those who leave, and maintain the subjects I teach, so that I am ready to record their learning. Accounts lock after repeated wrong passwords so nobody can guess their way in.
+
+**Business value:** This is the first feature the Muallim uses every day. Every later feature (lessons, attendance, homework, reports) needs student records and subjects.
+
+**Acceptance criteria**
+1. **Lockout (MU-008):** 5 consecutive failed logins lock the account for 15 minutes (`423 ACCOUNT_LOCKED`, even with the correct password). A successful login resets the counter, the lock expires by itself, and lock events are audited. Wrong current passwords in change-password count too.
+2. **Role tabs (MU-009):** each role lands on its own tab layout (labels per ARCHITECTURE §5). Muallim: Home · Students · Today · Reports · More. Parent: Home · Progress · Homework · Attendance · Alerts. Student: Home · Lessons · Homework · Mistakes · Revision. Screens of later stories are placeholders. Account actions (change password, sign out) move to More (Muallim) or Profile (parent, student). Deep links into another role's area still redirect home (N1–N4).
+3. **Create (MU-010):** `POST /students` (Muallim only) with full name, enrolment date and optional private notes; status `active`; no date of birth, phone, email or photo (BR8). Mobile "New student" form opens the new student's screen. Audited.
+4. **List and search (MU-011):** `GET /students` is scoped (Muallim: all; parent: linked children; student: self), with name search, status filter and pagination. `GET /students/{id}` returns 404 outside scope. `get_accessible_student` is introduced for all later student routes. The Students tab lists, searches and filters, with loading, empty and error states.
+5. **Edit and archive (MU-012):** `PATCH /students/{id}` (Muallim only) edits details; archiving needs `status=left` and `left_on`. No delete endpoint, and the database blocks deleting a student with linked records. Archived students are hidden by default and shown with a filter. Changes are audited with before and after values.
+6. **Subjects (MU-017):** the six default subjects and all 114 surahs are seeded (`GET /quran/surahs`). The Muallim adds, renames, reorders and deactivates subjects (no delete; names unique ignoring case). Every role lists active subjects. Mobile Subjects screen under More.
+7. Private notes (`muallim_notes`) are returned only to the Muallim.
+
+**Backend tasks:** lockout in the login and change-password services; `students`, `parent_student_links` (table only; link routes are MU-014), `subjects`, `quran_surahs` models and migrations with seed data; `require_muallim` and `get_accessible_student`; student, subject and surah routes; Muallim and public schemas.
+**Mobile tasks:** TanStack Query (ARCHITECTURE A9) with the cache cleared on sign-out; tab layouts for the three roles; More and Profile screens; Students tab, new, detail, edit and archive screens; Subjects screen.
+**Database tasks:** migrations `0004` (enums `student_status` and `guardian_relation`; `students`; `parent_student_links`) and `0005` (`subject_kind`; `subjects`; `quran_surahs` with seed data).
+**Security considerations:** writes are Muallim only (403 for parents and students); out-of-scope reads return 404; `muallim_notes` is never in parent or student responses; every write is audited; lockout is audited.
+**Unit tests:** lockout timing; student and subject schema validation; surah data integrity (114 rows, 6236 ayahs); form validation; tab and guard logic.
+**Integration tests:** A3 and lock expiry; V1–V3; V10; D6; D13; PC4 and PC7; S2 and S3; write routes as parent or student → 403 (route-discovering matrix); duplicate subject → 409; audit before and after.
+**E2E tests:** Muallim signs in, adds a student, finds them by search, edits and archives them, and adds a subject (component tests through the real router; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.

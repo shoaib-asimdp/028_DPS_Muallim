@@ -40,8 +40,8 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Students
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students` | A (scoped) | `?status=&q=` — Muallim all; parent children; student self |
-| POST | `/students` | M | create record (optionally with login: `{create_login: true, login_id, temp_password}`) |
+| GET | `/students` | A (scoped) | `?status=current\|active\|paused\|left\|all&q=&limit=&offset=` — Muallim all (default `current` hides archived); parent children; student self (default `all`) |
+| POST | `/students` | M | create record `{full_name, enrolled_on, muallim_notes?}` (MU-051). Creating a login with it (`{create_login: true, login_id, temp_password}`) comes with MU-015 |
 | GET | `/students/{student_id}` | S | Muallim schema includes `muallim_notes` |
 | PATCH | `/students/{student_id}` | M | incl. archive via `status=left, left_on` |
 | POST | `/students/{student_id}/login` | M | create login for an existing student |

@@ -1,13 +1,10 @@
 import { Stack } from 'expo-router';
 
-import { t } from '@/i18n';
-import type { Role } from '@/session';
-
-/** Stack navigator shared by the three role groups; each later gets its own tabs. */
-export function RoleStack({ role }: { role: Role }) {
+/** Each role's area: the tab bar, with detail screens pushed on top of it. */
+export function RoleStack() {
   return (
     <Stack>
-      <Stack.Screen name="index" options={{ title: t(`role.${role}`) }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     </Stack>
   );
 }

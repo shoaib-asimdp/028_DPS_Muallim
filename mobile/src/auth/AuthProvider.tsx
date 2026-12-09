@@ -9,7 +9,9 @@ import {
   type ReactNode,
 } from 'react';
 
-import { getApiClient, type ApiClient, type HttpMethod } from '@/api';
+import { QueryClientProvider } from '@tanstack/react-query';
+
+import { createQueryClient, getApiClient, type ApiClient, type HttpMethod } from '@/api';
 import { SessionProvider, type Session } from '@/session';
 
 import { requestLogin } from './authApi';
@@ -48,8 +50,8 @@ type AuthState =
 /**
  * Owns the sign-in state. On start it restores the session from SecureStore by calling
  * GET /auth/me (refreshing an expired access token once); a session the server rejects is
- * cleared. There is no cached server data yet, so signing out only clears tokens and
- * in-memory state; a query cache added later must be cleared in `signOut` too.
+ * cleared. It also owns the server-data cache (TanStack Query): signing out, or the
+ * session ending, empties it so the next user never sees the previous user's data.
  */
 export function AuthProvider({
   children,
@@ -59,6 +61,7 @@ export function AuthProvider({
   client?: ApiClient;
 }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
+  const [queryClient] = useState(createQueryClient);
   const sessionRef = useRef<AuthSession | null>(null);
   const clientRef = useRef<ApiClient | null>(clientOverride ?? null);
   const getClient = useCallback(() => (clientRef.current ??= getApiClient()), []);
@@ -78,13 +81,14 @@ export function AuthProvider({
           }
           sessionRef.current = null;
           setState({ status: 'signedOut' });
+          queryClient.clear();
           void clearTokens().catch(() => undefined);
         },
       });
       sessionRef.current = session;
       return session;
     },
-    [getClient],
+    [getClient, queryClient],
   );
 
   useEffect(() => {
@@ -130,27 +134,32 @@ export function AuthProvider({
         refreshToken: response.refresh_token,
       };
       await saveTokens(tokens);
+      queryClient.clear();
       startSession(tokens);
       setState({ status: 'signedIn', user: response.user });
     },
-    [getClient, startSession],
+    [getClient, queryClient, startSession],
   );
 
-  const signOut = useCallback(async ({ everywhere = false }: { everywhere?: boolean } = {}) => {
-    const session = sessionRef.current;
-    sessionRef.current = null;
-    setState({ status: 'signedOut' });
-    if (session && !session.isEnded) {
-      const path = everywhere ? '/auth/logout?all=true' : '/auth/logout';
-      await session
-        .request('POST', path, {
-          body: { refresh_token: session.refreshToken },
-          timeoutMs: LOGOUT_TIMEOUT_MS,
-        })
-        .catch(() => undefined); // the device is signed out either way
-    }
-    await clearTokens().catch(() => undefined);
-  }, []);
+  const signOut = useCallback(
+    async ({ everywhere = false }: { everywhere?: boolean } = {}) => {
+      const session = sessionRef.current;
+      sessionRef.current = null;
+      setState({ status: 'signedOut' });
+      queryClient.clear();
+      if (session && !session.isEnded) {
+        const path = everywhere ? '/auth/logout?all=true' : '/auth/logout';
+        await session
+          .request('POST', path, {
+            body: { refresh_token: session.refreshToken },
+            timeoutMs: LOGOUT_TIMEOUT_MS,
+          })
+          .catch(() => undefined); // the device is signed out either way
+      }
+      await clearTokens().catch(() => undefined);
+    },
+    [queryClient],
+  );
 
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
@@ -205,9 +214,11 @@ export function AuthProvider({
   );
 
   return (
-    <AuthContext.Provider value={value}>
-      <SessionProvider session={session}>{children}</SessionProvider>
-    </AuthContext.Provider>
+    <QueryClientProvider client={queryClient}>
+      <AuthContext.Provider value={value}>
+        <SessionProvider session={session}>{children}</SessionProvider>
+      </AuthContext.Provider>
+    </QueryClientProvider>
   );
 }
 

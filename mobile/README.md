@@ -80,14 +80,17 @@ mobile/
 │   │   ├── +not-found.tsx
 │   │   ├── (auth)/login.tsx # /login: sign-in form (MU-005)
 │   │   ├── change-password.tsx # /change-password; forced for temporary passwords (MU-007)
-│   │   ├── muallim/         # /muallim
-│   │   ├── parent/          # /parent
-│   │   └── student/         # /student
-│   ├── navigation/          # RootNavigator (role guards), RoleStack, RoleHome, navigation theme
+│   │   ├── muallim/         # /muallim: (tabs) Home · Students · Today · Reports · More;
+│   │   │                    #   students/new, students/[studentId], students/[studentId]/edit, subjects
+│   │   ├── parent/          # /parent: (tabs) Home · Progress · Homework · Attendance · Alerts; profile
+│   │   └── student/         # /student: (tabs) Home · Lessons · Homework · Mistakes · Revision; profile
+│   ├── navigation/          # RootNavigator (role guards), RoleStack, RoleTabs, RoleHome, AccountActions, ComingSoon
+│   ├── features/            # per-feature data hooks and forms: students/, subjects/
+│   ├── utils/               # dates (YYYY-MM-DD helpers)
 │   ├── session/             # Role, Session, SessionProvider/useSession
-│   ├── components/ui/       # Screen, AppText, Button, TextField, Card, StatusChip, EmptyState, ErrorState, LoadingState
+│   ├── components/ui/       # Screen, AppText, Button, TextField, Card, ChoiceChips, ListRow, StatusChip, EmptyState, ErrorState, LoadingState
 │   ├── theme/               # colours, spacing, radii, layout, typography tokens
-│   ├── api/                 # createApiClient, getApiClient, ApiError
+│   ├── api/                 # createApiClient, getApiClient, ApiError, createQueryClient
 │   ├── config/              # EXPO_PUBLIC_* parsing and validation
 │   ├── services/            # secureStorage (expo-secure-store wrapper)
 │   └── i18n/                # t() and English strings
@@ -132,7 +135,10 @@ v1 is English with a light theme. Arabic content (right-to-left text, an Arabic 
 ## Known limitations
 
 - **Temporary passwords (MU-007):** a user with `must_change_password` only reaches `/change-password` (or can sign out) until the change succeeds. The server then ends every other session and returns a new token pair for this device.
-- **Sign-in (MU-005, MU-006):** tokens are stored only in SecureStore (`muallim.access_token`, `muallim.refresh_token`). Each role home has *Change password*, *Sign out* and *Sign out on all devices* until the profile/More screen arrives with MU-009. Sign-out clears the device even when the server can't be reached. There is no server-data cache yet; when one is added, sign-out must clear it.
+- **Sign-in (MU-005, MU-006):** tokens are stored only in SecureStore (`muallim.access_token`, `muallim.refresh_token`). *Change password*, *Sign out* and *Sign out on all devices* are on the Muallim's More tab and on the parent and student Profile (header button). Sign-out clears the device even when the server can't be reached.
+- **Server data (MU-051):** screens load data with TanStack Query hooks in `src/features/*/api.ts`, which call `useAuth().request` (token added, refreshed once when expired). `AuthProvider` owns the query cache and empties it on sign-in, sign-out and when a session ends, so one user never sees another's data.
+- **Tabs (MU-051):** tab labels only; no icon set is installed yet. Tabs for features of later stories show a "Coming soon" placeholder.
+- **Dates:** entered as `YYYY-MM-DD` text (no date-picker library yet) and shown as `1 Mar 2026`.
 - **Device testing:** this foundation was checked with unit and component tests, `expo export` bundles for Android and iOS, and a web dev-server run. It has not been run on a physical device, emulator or simulator.
 - **No EAS build profiles yet:** `eas.json` and app identifiers come in MU-048.
 - **Web:** web works for quick checks, but it is not a supported target. Secure storage is unavailable there.
