@@ -2,6 +2,7 @@ import { render, userEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
 import { ErrorBoundary } from '@/app/_layout';
+import { AuthProvider } from '@/auth';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { SessionProvider, type Session } from '@/session';
 
@@ -9,11 +10,15 @@ const APP_DIR = 'src/app';
 
 /** Render the real route tree with the real root navigator and a given session. */
 function renderApp(session: Session, initialUrl = '/') {
+  // The real AuthProvider (sign-in screen needs it) with the session overridden: the
+  // nearest SessionProvider wins, so the guards see the injected session.
   function TestRootLayout() {
     return (
-      <SessionProvider session={session}>
-        <RootNavigator />
-      </SessionProvider>
+      <AuthProvider>
+        <SessionProvider session={session}>
+          <RootNavigator />
+        </SessionProvider>
+      </AuthProvider>
     );
   }
   return renderRouter({ appDir: APP_DIR, overrides: { _layout: TestRootLayout } }, { initialUrl });
@@ -30,7 +35,7 @@ describe('root layout', () => {
 
     expect(await screen.findByTestId('login-screen')).toBeOnTheScreen();
     expect(screen).toHavePathname('/login');
-    expect(screen.getByText(/Sign-in is not available yet/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen();
   });
 
   it('shows the loading screen while the session is being initialised', async () => {

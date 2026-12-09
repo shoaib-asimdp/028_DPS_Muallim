@@ -2,28 +2,31 @@
 
 import pytest
 from fastapi import FastAPI
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+
+from tests.routes import api_routes
 
 WRITE_METHODS = {"POST", "PUT", "PATCH"}
 ACCOUNT_CREATION_WORDS = ("muallim", "register", "signup", "sign-up", "bootstrap", "admin")
 
 
+def test_route_listing_sees_the_real_routes(app: FastAPI) -> None:
+    # Guards the test below against passing on an empty list.
+    routes = dict(api_routes(app))
+    assert {"GET"} <= routes["/health"]
+    assert {"POST"} <= routes["/auth/login"]
+    assert {"GET"} <= routes["/auth/me"]
+
+
 def test_no_write_route_can_create_a_muallim_account(app: FastAPI) -> None:
-    write_routes = [
-        route.path
-        for route in app.routes
-        if isinstance(route, APIRoute) and (route.methods or set()) & WRITE_METHODS
-    ]
+    write_paths = [path for path, methods in api_routes(app) if methods & WRITE_METHODS]
     offending = [
-        path
-        for path in write_routes
-        if any(word in path.lower() for word in ACCOUNT_CREATION_WORDS)
+        path for path in write_paths if any(word in path.lower() for word in ACCOUNT_CREATION_WORDS)
     ]
     assert offending == []
-    # Only these write routes may ever create users, and only parent/student roles
-    # (added by MU-010/MU-013 with their own role checks).
-    assert not any(path.rstrip("/").endswith("/users") for path in write_routes)
+    # Generic user creation is not exposed; parent/student accounts get their own routes
+    # (MU-010/MU-013) with role checks.
+    assert not any(path.rstrip("/").endswith("/users") for path in write_paths)
 
 
 @pytest.mark.parametrize(

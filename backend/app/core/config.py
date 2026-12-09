@@ -5,11 +5,12 @@ then the repository-root ``.env`` file if it exists. ``.env`` is git-ignored; se
 ``.env.example`` for every supported variable.
 """
 
+import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, PrivateAttr, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 Environment = Literal["dev", "test", "staging", "prod"]
@@ -39,6 +40,10 @@ class Settings(BaseSettings):
     db_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
     # bcrypt cost factor. Only the test environment may go below 12 (for speed).
     bcrypt_rounds: int = Field(default=DEFAULT_BCRYPT_ROUNDS, ge=4, le=16)
+    access_token_minutes: int = Field(default=15, ge=1, le=60)
+    refresh_token_days: int = Field(default=30, ge=1, le=90)
+
+    _jwt_secret_is_ephemeral: bool = PrivateAttr(default=False)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
@@ -63,11 +68,28 @@ class Settings(BaseSettings):
                 )
             if "*" in self.cors_origins:
                 raise ValueError(f"CORS_ORIGINS must not contain '*' when ENV={self.env}")
+        elif self.jwt_secret is None:
+            # dev/test only: a random per-process secret, so signing always works. Tokens
+            # stop working when the process restarts; set JWT_SECRET to avoid that.
+            self.jwt_secret = SecretStr(secrets.token_urlsafe(48))
+            self._jwt_secret_is_ephemeral = True
         if self.env != "test" and self.bcrypt_rounds < DEFAULT_BCRYPT_ROUNDS:
             raise ValueError(
                 f"BCRYPT_ROUNDS must be at least {DEFAULT_BCRYPT_ROUNDS} when ENV={self.env}"
             )
         return self
+
+    @property
+    def signing_key(self) -> str:
+        """The JWT signing secret (always set after validation)."""
+        if self.jwt_secret is None:  # pragma: no cover - the model validator always sets it
+            raise RuntimeError("JWT secret is not configured")
+        return self.jwt_secret.get_secret_value()
+
+    @property
+    def jwt_secret_is_ephemeral(self) -> bool:
+        """True when dev/test generated a random secret because JWT_SECRET was unset."""
+        return self._jwt_secret_is_ephemeral
 
     @property
     def is_deployed(self) -> bool:

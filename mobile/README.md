@@ -51,7 +51,7 @@ npm run ios          # iOS simulator (macOS only)
 npm run web          # browser
 ```
 
-Until sign-in exists (MU-005), the app always opens on the sign-in placeholder.
+On start the app restores the session from SecureStore (`GET /auth/me`). With no stored or valid token it opens the sign-in screen.
 
 ## Checks (run before every commit)
 
@@ -78,7 +78,7 @@ mobile/
 │   │   ├── _layout.tsx      # providers, splash, root error boundary
 │   │   ├── index.tsx        # redirects to /login or the role's home
 │   │   ├── +not-found.tsx
-│   │   ├── (auth)/login.tsx # /login (placeholder until MU-005)
+│   │   ├── (auth)/login.tsx # /login: sign-in form (MU-005)
 │   │   ├── muallim/         # /muallim
 │   │   ├── parent/          # /parent
 │   │   └── student/         # /student
@@ -97,7 +97,7 @@ Imports use the `@/` alias for `src/`, for example `import { Button } from '@/co
 
 ### Navigation and roles
 
-Each role has its own URL prefix, and the root navigator mounts only the signed-in role's area with `Stack.Protected`. Opening another role's URL redirects to the user's own home, and signed-out users only see `/login`. This guard is for user experience only: the backend enforces every permission. Until MU-005 adds sign-in, the session is always "signed out". Tests drive the guard by passing a session to `SessionProvider`.
+Each role has its own URL prefix, and the root navigator mounts only the signed-in role's area with `Stack.Protected`. Opening another role's URL redirects to the user's own home, and signed-out users only see `/login`. This guard is for user experience only: the backend enforces every permission. `AuthProvider` (`src/auth/`) supplies the session from the signed-in user's role. Tests drive the guard by passing a session to `SessionProvider`.
 
 ### API client
 
@@ -110,7 +110,7 @@ Each role has its own URL prefix, and the root navigator mounts only the signed-
   - `status`, `code`, `message`, `details`, `requestId`
   - `fieldErrors()`, which maps 422 errors to form fields
 - Error messages are safe to show to users. Raw response bodies are never shown.
-- Authentication headers and token refresh come with MU-005 and MU-006.
+- `accessToken` in the request options sends `Authorization: Bearer …` (MU-005). Token refresh comes with MU-006.
 
 ### Secure storage
 
@@ -130,7 +130,7 @@ v1 is English with a light theme. Arabic content (right-to-left text, an Arabic 
 
 ## Known limitations
 
-- **No sign-in yet:** role homes are placeholders, reachable only in tests until MU-005 and MU-009.
+- **Sign-in (MU-005):** tokens are stored only in SecureStore (`muallim.access_token`, `muallim.refresh_token`). There is no refresh or sign-out until MU-006, so once the 15-minute access token expires the user signs in again. Role homes remain placeholders until MU-009.
 - **Device testing:** this foundation was checked with unit and component tests, `expo export` bundles for Android and iOS, and a web dev-server run. It has not been run on a physical device, emulator or simulator.
 - **No EAS build profiles yet:** `eas.json` and app identifiers come in MU-048.
 - **Web:** web works for quick checks, but it is not a supported target. Secure storage is unavailable there.

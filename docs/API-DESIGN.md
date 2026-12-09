@@ -29,7 +29,7 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | POST | `/auth/login` | public | `{login_id, password}` → `{access_token, refresh_token, token_type, expires_in, user}` |
 | POST | `/auth/refresh` | public (refresh token) | `{refresh_token}` → new pair (rotation) |
 | POST | `/auth/logout` | A | `{refresh_token}`; `?all=true` bumps token_version |
-| GET | `/auth/me` | A | user + role + `must_change_password`; for parent: linked children summary; for student: own student id |
+| GET | `/auth/me` | A | user + role + `must_change_password` (MU-005: `id, role, login_id, full_name, must_change_password`); for parent: linked children summary; for student: own student id (added when those tables exist) |
 | POST | `/auth/change-password` | A | `{current_password, new_password}` |
 
 ### Dashboard

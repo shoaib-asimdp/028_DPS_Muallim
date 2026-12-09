@@ -1,5 +1,11 @@
-import { useId } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useId, type Ref } from 'react';
+import {
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+} from 'react-native';
 
 import { colors, layout, radius, spacing, textVariants } from '@/theme';
 
@@ -10,10 +16,19 @@ export type TextFieldProps = Omit<TextInputProps, 'style'> & {
   helperText?: string;
   /** Shown instead of the helper text and announced to screen readers. */
   error?: string;
+  /** React 19 passes refs as a normal prop; used e.g. to move focus to the next field. */
+  ref?: Ref<TextInputInstance>;
 };
 
 /** Labelled text input with optional helper text and an error message. */
-export function TextField({ label, helperText, error, editable = true, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  helperText,
+  error,
+  editable = true,
+  ref,
+  ...rest
+}: TextFieldProps) {
   const labelId = useId();
   const message = error ?? helperText;
   return (
@@ -22,6 +37,7 @@ export function TextField({ label, helperText, error, editable = true, ...rest }
         {label}
       </AppText>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         accessibilityLabelledBy={labelId}
         accessibilityState={{ disabled: !editable }}

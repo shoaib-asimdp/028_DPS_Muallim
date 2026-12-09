@@ -1,0 +1,37 @@
+"""Authentication request/response schemas. No schema ever includes password_hash."""
+
+import uuid
+from typing import Annotated, Literal
+
+from pydantic import Field, StringConstraints
+
+from app.models import UserRole
+from app.schemas.base import APIModel
+
+
+class LoginRequest(APIModel):
+    # Lengths are bounded but the format is not checked: a malformed login ID simply
+    # fails like any other wrong credentials.
+    login_id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    # Not stripped (spaces are part of the password); 1024 caps the work per request.
+    password: Annotated[
+        str,
+        StringConstraints(min_length=1, max_length=1024, strip_whitespace=False),
+        Field(repr=False),
+    ]
+
+
+class CurrentUser(APIModel):
+    id: uuid.UUID
+    role: UserRole
+    login_id: str
+    full_name: str
+    must_change_password: bool
+
+
+class TokenResponse(APIModel):
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105 - OAuth token type name
+    expires_in: int = Field(description="Access token lifetime in seconds")
+    user: CurrentUser

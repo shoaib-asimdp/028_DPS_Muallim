@@ -64,6 +64,18 @@ docker compose run --rm api python -m app.cli create-muallim
 - Running the command again fails without asking anything: the database allows only one Muallim.
 - Each creation writes an `audit_logs` row (role and login ID only).
 
+## Sign-in API (MU-005)
+
+| Endpoint | Notes |
+|---|---|
+| `POST /api/v1/auth/login` | `{login_id, password}` returns `{access_token, refresh_token, token_type: "bearer", expires_in, user}`. Wrong password, unknown login ID and deactivated accounts all return the same `401 INVALID_CREDENTIALS`. |
+| `GET /api/v1/auth/me` | Needs `Authorization: Bearer <access_token>` and returns the signed-in user. |
+
+- The access token is a JWT signed with HS256 that lasts 15 minutes (`ACCESS_TOKEN_MINUTES`). Every request re-reads the user, including the role, from the database and rejects deactivated users and old `token_version`s.
+- The refresh token is a random 256-bit string that lasts 30 days (`REFRESH_TOKEN_DAYS`). Only its SHA-256 hash is stored. Refreshing and logging out arrive with MU-006.
+- Errors use `401 UNAUTHENTICATED`, or `401 TOKEN_EXPIRED` for an expired access token, with `WWW-Authenticate: Bearer`.
+- Set `JWT_SECRET` in `.env` (see `.env.example`). Without it, dev uses a random secret per process and logs a warning.
+
 ## Checks (run before every commit)
 
 ```bash
@@ -80,14 +92,15 @@ cd backend
 app/
   main.py          application factory (create_app), middleware, routers
   core/            config (env settings), errors (standard envelope), logging, request ID,
-                   passwords (policy + bcrypt)
+                   passwords (policy + bcrypt), tokens (JWT access + opaque refresh)
   db/              declarative base (naming convention), engine + session dependency
-  api/v1/          routers under /api/v1
+  api/v1/          routers under /api/v1 (health, auth)
+  api/deps.py      shared dependencies: DB session, settings, current user
   schemas/         Pydantic models (APIModel forbids unknown fields)
   services/        business logic (no FastAPI imports); audit helper
   models/          SQLAlchemy models, one migration per story (users, audit_logs from MU-004)
   cli.py           server commands: create-muallim
-alembic/           migrations: 0001 empty baseline, 0002 users + audit_logs
+alembic/           migrations: 0001 empty baseline, 0002 users + audit_logs, 0003 refresh_tokens
 tests/unit/        pure logic
 tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 ```
@@ -101,7 +114,7 @@ tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 | DB driver | **psycopg** 3.3 (binary) | Current PostgreSQL driver for SQLAlchemy 2.x. |
 | Test HTTP client | **httpx2** | Starlette 1.10 deprecates `httpx` for `TestClient`. |
 
-bcrypt is used from MU-004 (cost from `BCRYPT_ROUNDS`, default 12); PyJWT from MU-005.
+bcrypt is used from MU-004 (cost from `BCRYPT_ROUNDS`, default 12); PyJWT from MU-005 (HS256 only).
 
 ## Error format
 

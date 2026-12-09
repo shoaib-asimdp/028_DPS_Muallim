@@ -140,10 +140,10 @@ muallim/
 | `ENV` | `dev` | yes | `dev` \| `test` \| `staging` \| `prod` |
 | `DATABASE_URL` | `postgresql+psycopg://muallim:<password>@localhost:5434/muallim_dev` | yes | |
 | `TEST_DATABASE_URL` | `…/muallim_test` | tests | database name must end in `_test`; the suite refuses anything else |
-| `JWT_SECRET` | — | yes | ≥ 32 random bytes; startup fails in `staging`/`prod` if missing or short |
+| `JWT_SECRET` | — | yes | ≥ 32 random bytes; startup fails in `staging`/`prod` if missing or short. In `dev`/`test`, if unset, a random per-process secret is used and a warning is logged (MU-005) |
 | `DB_CONNECT_TIMEOUT_SECONDS` | `5` | no | keeps health checks fast when the DB is down |
-| `ACCESS_TOKEN_MINUTES` | `15` | no | added with MU-005 |
-| `REFRESH_TOKEN_DAYS` | `30` | no | |
+| `ACCESS_TOKEN_MINUTES` | `15` | no | added with MU-005; 1–60 |
+| `REFRESH_TOKEN_DAYS` | `30` | no | added with MU-005; 1–90 |
 | `BCRYPT_ROUNDS` | `12` | no | added with MU-004; 4–16; values below 12 are refused unless `ENV=test` (tests use 4 for speed) |
 | `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | no | added with MU-008 |
 | `CORS_ORIGINS` | empty | no | mobile apps don't need CORS; only for a web build |

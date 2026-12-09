@@ -7,26 +7,9 @@ import {
   SecureStorageError,
 } from '@/services/secureStorage';
 
-// In-memory stand-in for the native Keychain/Keystore module.
-const mockStore = new Map<string, string>();
-
-jest.mock('expo-secure-store', () => ({
-  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 7,
-  setItemAsync: jest.fn((key: string, value: string) => {
-    mockStore.set(key, value);
-    return Promise.resolve();
-  }),
-  getItemAsync: jest.fn((key: string) => Promise.resolve(mockStore.get(key) ?? null)),
-  deleteItemAsync: jest.fn((key: string) => {
-    mockStore.delete(key);
-    return Promise.resolve();
-  }),
-}));
-
 const native = jest.mocked(SecureStore);
 
 beforeEach(() => {
-  mockStore.clear();
   jest.clearAllMocks();
 });
 

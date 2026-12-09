@@ -45,12 +45,14 @@ class AppError(Exception):
         code: str,
         message: str,
         details: Sequence[dict[str, str]] | None = None,
+        headers: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.details = list(details or [])
+        self.headers = dict(headers or {})
 
 
 def error_body(
@@ -96,7 +98,9 @@ def _field_from_loc(loc: Sequence[int | str]) -> str:
 
 async def handle_app_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101 - registered only for AppError
-    return error_response(request, exc.status_code, exc.code, exc.message, exc.details)
+    return error_response(
+        request, exc.status_code, exc.code, exc.message, exc.details, headers=exc.headers
+    )
 
 
 async def handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
