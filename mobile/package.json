@@ -41,7 +41,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
-    "doctor": "expo-doctor"
+    "doctor": "npx expo-doctor@latest"
   },
   "private": true,
   "jest": {
