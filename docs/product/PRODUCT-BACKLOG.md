@@ -20,13 +20,13 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-010 | Create a student record | E3 | 2 | Muallim | Must | Done (MU-051) | — | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
 | MU-011 | View and search students (scoped list) | E3 | 2 | Muallim, Parent, Student | Must | Done (MU-051) | — | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
 | MU-012 | Edit and archive a student | E3 | 2 | Muallim | Must | Done (MU-051) | — | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
-| MU-013 | Create and manage parent accounts | E3 | 2 | Muallim | Must | In Progress (MU-052) | — | — |
-| MU-014 | Link parents to students | E3 | 2 | Muallim | Must | In Progress (MU-052) | — | — |
-| MU-015 | Create a student login | E3 | 2 | Muallim | Should | In Progress (MU-052) | — | — |
-| MU-016 | Reset password and deactivate accounts | E3 | 2 | Muallim | Must | In Progress (MU-052) | — | — |
+| MU-013 | Create and manage parent accounts | E3 | 2 | Muallim | Must | In Review (MU-052) | — | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
+| MU-014 | Link parents to students | E3 | 2 | Muallim | Must | In Review (MU-052) | — | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
+| MU-015 | Create a student login | E3 | 2 | Muallim | Should | In Review (MU-052) | — | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
+| MU-016 | Reset password and deactivate accounts | E3 | 2 | Muallim | Must | In Review (MU-052) | — | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
 | MU-017 | Manage subjects | E3 | 2 | Muallim | Must | Done (MU-051) | — | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
-| MU-018 | Parent sees linked children and switches child | E3 | 2 | Parent | Must | In Progress (MU-052) | — | — |
-| MU-019 | Student sees own profile | E3 | 2 | Student | Should | In Progress (MU-052) | — | — |
+| MU-018 | Parent sees linked children and switches child | E3 | 2 | Parent | Must | In Review (MU-052) | — | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
+| MU-019 | Student sees own profile | E3 | 2 | Student | Should | In Review (MU-052) | — | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
 | MU-020 | Record lesson progress | E4 | 3 | Muallim | Must | Backlog | — | — |
 | MU-021 | Today quick entry | E4 | 3 | Muallim | Should | Backlog | — | — |
 | MU-022 | Edit or void a progress entry with history | E4 | 3 | Muallim | Must | Backlog | — | — |
@@ -59,7 +59,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-049 | Security review and dependency audit | E11 | 6 | Muallim | Must | Backlog | — | — |
 | MU-050 | Student data export and deletion on request | E11 | 6 | Muallim, Parent | Should | Backlog | — | — |
 | MU-051 | Muallim manages students (combines MU-008, MU-009, MU-010, MU-011, MU-012, MU-017) | E2+E3 | 1–2 | Muallim, Parent, Student | Must | Done | [#17](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/17) | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
-| MU-052 | Muallim manages family accounts (combines MU-013, MU-014, MU-015, MU-016, MU-018, MU-019) | E3 | 2 | Muallim, Parent, Student | Must | In Progress | [#19](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/19) | — |
+| MU-052 | Muallim manages family accounts (combines MU-013, MU-014, MU-015, MU-016, MU-018, MU-019) | E3 | 2 | Muallim, Parent, Student | Must | In Review | [#19](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/19) | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
 
 ## Blocked by open questions
 
