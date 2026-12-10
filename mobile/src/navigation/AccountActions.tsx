@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useAuth } from '@/auth';
-import { Button } from '@/components/ui';
+import { AppText, Button } from '@/components/ui';
+import { useOutbox } from '@/features/offline/OutboxProvider';
 import { t } from '@/i18n';
 
 import { PrivacyPolicyLink } from './PrivacyPolicyLink';
@@ -12,6 +13,7 @@ export function AccountActions() {
   const { signOut } = useAuth();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const { items } = useOutbox();
 
   function handleSignOut(everywhere: boolean) {
     setSigningOut(true);
@@ -21,6 +23,11 @@ export function AccountActions() {
 
   return (
     <>
+      {items.length ? (
+        <AppText color="warning" role="alert">
+          {t('offline.signOutWarning', { count: items.length })}
+        </AppText>
+      ) : null}
       <Button
         title={t('auth.changePassword')}
         variant="secondary"

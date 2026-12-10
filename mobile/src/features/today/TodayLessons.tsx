@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -16,6 +17,9 @@ import {
   type Choice,
 } from '@/components/ui';
 import { useClassAttendance } from '@/features/attendance/api';
+import { isConnectionProblem } from '@/features/offline/copy';
+import { pendingMarks } from '@/features/offline/outbox';
+import { useOutbox } from '@/features/offline/OutboxProvider';
 import { progressKeys, useSurahs } from '@/features/progress/api';
 import {
   defaultMode,
@@ -140,6 +144,7 @@ export function TodayLessons({ date }: { date: string }) {
   const subjects = useSubjects(false);
   const surahs = useSurahs();
   const save = useBulkProgress();
+  const outbox = useOutbox();
   const [subjectId, setSubjectId] = useState('');
   const [lessonType, setLessonType] = useState<LessonType>('sabaq');
   const [mode, setMode] = useState<PortionMode>('ayahs');
@@ -159,9 +164,12 @@ export function TodayLessons({ date }: { date: string }) {
       />
     );
   }
-  const present = (day.data?.students ?? []).filter(
-    (row) => row.student_status === 'active' && row.status !== 'absent' && row.status !== 'excused',
-  );
+  // Attendance waiting in the outbox counts too: absent students get no lesson row (MU-064).
+  const waiting = new Map(pendingMarks(outbox.items, date).map((m) => [m.student_id, m.status]));
+  const present = (day.data?.students ?? []).filter((row) => {
+    const status = waiting.get(row.student_id) ?? row.status;
+    return row.student_status === 'active' && status !== 'absent' && status !== 'excused';
+  });
   const away = (day.data?.students.length ?? 0) - present.length;
 
   function chooseSubject(id: string) {
@@ -191,19 +199,27 @@ export function TodayLessons({ date }: { date: string }) {
       return;
     }
     setErrors({});
+    // Each lesson gets its id here, so sending it again later can never record it twice.
+    const entries = checked.entries.map((entry) => ({ ...entry, id: randomUUID() }));
     try {
-      await save.mutateAsync(checked.entries);
+      await save.mutateAsync(entries);
       setRows({});
       setMessage({
         text: t('today.lessons.saved', { count: checked.entries.length }),
         error: false,
       });
     } catch (error) {
+      if (isConnectionProblem(error)) {
+        await outbox.enqueue({ kind: 'lessons', date, entries });
+        setRows({});
+        setMessage({ text: t('offline.lessonsKept', { count: entries.length }), error: false });
+        return;
+      }
       if (isApiError(error)) {
         setErrors(
           rowErrors(
             error.details,
-            checked.entries.map((entry) => entry.student_id),
+            entries.map((entry) => entry.student_id),
           ),
         );
         setMessage({ text: error.message, error: true });

@@ -332,6 +332,16 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
 - `422` → map `details[].field` onto form fields.
 - Other errors → `ErrorState` with retry, or toast for mutations. A root error boundary catches render crashes.
 
+### 7.4 Working offline (MU-064)
+
+- **Opening offline:** with stored tokens and no connection, the app opens as the last account (kept in SecureStore as `muallim.user`). It calls `/auth/me` again once NetInfo reports a connection; a rejected session signs out as before.
+- **Phone copies:** the class list, subjects and surahs are copied to AsyncStorage when loaded (`withOfflineCopy`). They are used only when a request gets no answer, never when the server answers with an error.
+- **Outbox:** Today saves that get no answer go to the outbox (`OutboxProvider`), stored in AsyncStorage per account.
+  - Saves are sent in order on reconnecting, when the app comes to the front, when it opens, and with *Send now*.
+  - Connection trouble, 401 and 5xx stop sending until next time. Any other refusal marks the save with the server's reason until it is discarded.
+  - Lessons carry an id made on the phone, so a resend after a lost reply is recognised by the server, not recorded twice. Attendance is a per-day overwrite, so resending it is harmless.
+- **What's kept on the phone:** AsyncStorage keys are `muallim.offline.<user id>.<name>`. They never hold tokens. Sign-out, the end of a session and signing in as another account remove them.
+
 ## 8. Privacy and security requirements
 
 | # | Requirement | Where designed |

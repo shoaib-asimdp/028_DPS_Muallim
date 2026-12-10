@@ -9,14 +9,22 @@ import {
   type ReactNode,
 } from 'react';
 
+import NetInfo from '@react-native-community/netinfo';
 import { QueryClientProvider } from '@tanstack/react-query';
 
-import { createQueryClient, getApiClient, type ApiClient, type HttpMethod } from '@/api';
+import {
+  createQueryClient,
+  getApiClient,
+  isApiError,
+  type ApiClient,
+  type HttpMethod,
+} from '@/api';
+import { clearOffline } from '@/services/offlineStorage';
 import { SessionProvider, type Session } from '@/session';
 
 import { requestLogin } from './authApi';
 import { AuthSession, type AuthedRequestOptions } from './authSession';
-import { clearTokens, loadTokens, saveTokens } from './tokenStorage';
+import { clearTokens, loadTokens, loadUser, saveTokens, saveUser } from './tokenStorage';
 import type { AuthUser, StoredTokens, TokenResponse } from './types';
 
 /** Sign-out waits at most this long for the server before clearing the device anyway. */
@@ -62,6 +70,7 @@ export function AuthProvider({
 }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
   const [queryClient] = useState(createQueryClient);
+  const [uncheckedSession, setUncheckedSession] = useState<AuthSession | null>(null);
   const sessionRef = useRef<AuthSession | null>(null);
   const clientRef = useRef<ApiClient | null>(clientOverride ?? null);
   const getClient = useCallback(() => (clientRef.current ??= getApiClient()), []);
@@ -73,6 +82,7 @@ export function AuthProvider({
         onUser: (user) => {
           if (sessionRef.current === session) {
             setState({ status: 'signedIn', user });
+            void saveUser(user).catch(() => undefined);
           }
         },
         onSessionEnded: () => {
@@ -83,6 +93,7 @@ export function AuthProvider({
           setState({ status: 'signedOut' });
           queryClient.clear();
           void clearTokens().catch(() => undefined);
+          void clearOffline().catch(() => undefined);
         },
       });
       sessionRef.current = session;
@@ -106,10 +117,17 @@ export function AuthProvider({
       const session = startSession(tokens);
       try {
         const user = await session.request<AuthUser>('GET', '/auth/me');
+        void saveUser(user).catch(() => undefined);
         return { status: 'signedIn', user };
-      } catch {
-        // Rejected sessions were already cleared by the session; offline keeps the tokens
-        // for the next start.
+      } catch (error) {
+        // No connection (MU-064): open as the last known account; it is checked again once
+        // the phone is back online. Rejected sessions were already cleared by the session.
+        const offline = isApiError(error) && (error.kind === 'network' || error.kind === 'timeout');
+        const known = offline ? await loadUser() : null;
+        if (known && sessionRef.current === session) {
+          setUncheckedSession(session);
+          return { status: 'signedIn', user: known };
+        }
         if (sessionRef.current === session) {
           sessionRef.current = null;
         }
@@ -126,6 +144,33 @@ export function AuthProvider({
     };
   }, [startSession]);
 
+  // Opened offline as the last known account: ask the server who this is once it is reachable.
+  useEffect(() => {
+    if (!uncheckedSession) {
+      return;
+    }
+    let checking = false;
+    const stop = NetInfo.addEventListener((net) => {
+      if (checking || net.isConnected === false || net.isInternetReachable === false) {
+        return;
+      }
+      checking = true;
+      uncheckedSession
+        .request<AuthUser>('GET', '/auth/me')
+        .then((user) => {
+          if (sessionRef.current === uncheckedSession) {
+            setState({ status: 'signedIn', user });
+            void saveUser(user).catch(() => undefined);
+          }
+          setUncheckedSession(null);
+        })
+        .catch(() => {
+          checking = false; // still offline; a rejected session has signed out already
+        });
+    });
+    return stop;
+  }, [uncheckedSession]);
+
   const signIn = useCallback(
     async (loginId: string, password: string) => {
       const response = await requestLogin(getClient(), loginId, password);
@@ -137,6 +182,9 @@ export function AuthProvider({
       queryClient.clear();
       startSession(tokens);
       setState({ status: 'signedIn', user: response.user });
+      void saveUser(response.user).catch(() => undefined);
+      // Offline data of any other account never stays next to this one.
+      void clearOffline(response.user.id).catch(() => undefined);
     },
     [getClient, queryClient, startSession],
   );
@@ -147,6 +195,8 @@ export function AuthProvider({
       sessionRef.current = null;
       setState({ status: 'signedOut' });
       queryClient.clear();
+      // Unsent Today saves and the copies kept for offline use go with the account.
+      void clearOffline().catch(() => undefined);
       if (session && !session.isEnded) {
         const path = everywhere ? '/auth/logout?all=true' : '/auth/logout';
         await session
@@ -176,6 +226,7 @@ export function AuthProvider({
       startSession(tokens);
       setState({ status: 'signedIn', user: response.user });
       await saveTokens(tokens).catch(() => undefined);
+      void saveUser(response.user).catch(() => undefined);
     },
     [startSession],
   );

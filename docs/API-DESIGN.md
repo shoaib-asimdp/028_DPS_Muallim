@@ -80,7 +80,7 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | GET | `/students/{student_id}/progress/{entry_id}` | S | looked up by entry **and** student (PC3); voided → 404 for parents and students |
 | PATCH | `/students/{student_id}/progress/{entry_id}` | M | audited (before/after of changed fields); the portion is re-checked as a whole; voided entries cannot be edited (422) |
 | POST | `/students/{student_id}/progress/{entry_id}/void` | M | `{reason}` (1–300); voiding twice → 409 |
-| POST | `/progress/bulk` | M | Today screen (MU-054): `{entries:[{student_id, …lesson}]}` (1–100) in one transaction, same rules as a single entry; one bad row saves nothing and every problem is named `entries.<n>.<field>` |
+| POST | `/progress/bulk` | M | Today screen (MU-054): `{entries:[{student_id, …lesson}]}` (1–100) in one transaction, same rules as a single entry; one bad row saves nothing and every problem is named `entries.<n>.<field>`. A row may carry its own `id` (UUID, made on the phone, MU-064): an id already saved for the same student returns that lesson instead of recording it again, and an id used for another student or twice in one request is refused (`entries.<n>.id`) |
 
 ### Homework
 | Method | Path | Access | Notes |

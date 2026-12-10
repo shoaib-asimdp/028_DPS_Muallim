@@ -370,6 +370,21 @@ export const en = {
   'today.attendance.for': 'Attendance for {name}',
   'today.attendance.save': 'Save attendance',
   'today.attendance.saved': 'Attendance saved for {count} students.',
+  'offline.noConnection': 'No connection. Saves stay on this phone until it is back online.',
+  'offline.classListCopy': 'No connection: this is the class list saved on this phone.',
+  'offline.attendanceKept':
+    'No connection. The attendance is saved on this phone and will be sent when you are back online.',
+  'offline.lessonsKept':
+    'No connection. {count} lessons are saved on this phone and will be sent when you are back online.',
+  'offline.waitingTitle': 'Waiting to send: {count}',
+  'offline.item.attendance': 'Attendance, {date} ({count} students)',
+  'offline.item.lessons': 'Lessons, {date} ({count} students)',
+  'offline.refused': 'Not saved: {reason}',
+  'offline.sendNow': 'Send now',
+  'offline.discard': 'Discard',
+  'offline.discardLabel': 'Discard {item}',
+  'offline.signOutWarning':
+    '{count} Today saves have not been sent yet. Signing out deletes them from this phone.',
   'today.attendance.noneMarked': 'Mark at least one student.',
   'today.lessons.help': 'Fill in the students who had this lesson; empty rows are skipped.',
   'today.lessons.away': '{count} absent or excused students are not listed.',

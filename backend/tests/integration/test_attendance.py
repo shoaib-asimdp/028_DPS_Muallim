@@ -319,3 +319,76 @@ def test_bulk_lessons_are_muallim_only_and_limited(client: TestClient, people: P
     assert client.post(f"{API}/progress/bulk", json=body, headers=people.parent).status_code == 403
     many = {"entries": [lesson(people.child_a, hifz)] * 101}
     assert client.post(f"{API}/progress/bulk", json=many, headers=people.muallim).status_code == 422
+
+
+# --- lessons saved offline and sent again (MU-064) --------------------------------------
+
+
+def test_sending_the_same_lessons_again_records_them_once(
+    client: TestClient, people: People, session_factory: sessionmaker[Session]
+) -> None:
+    hifz = subject_id(client, people)
+    ids = [str(uuid.uuid4()), str(uuid.uuid4())]
+    body = {
+        "entries": [
+            lesson(people.child_a, hifz, id=ids[0]),
+            lesson(people.child_b, hifz, id=ids[1], ayah_to=20),
+        ]
+    }
+    first = client.post(f"{API}/progress/bulk", json=body, headers=people.muallim)
+    again = client.post(f"{API}/progress/bulk", json=body, headers=people.muallim)
+
+    assert first.status_code == again.status_code == 201
+    assert [item["id"] for item in first.json()["items"]] == ids
+    assert again.json() == first.json()
+    assert count(session_factory, ProgressEntry) == 2
+    # One "create" audit entry each, not two.
+    assert count(session_factory, AuditLog) == 2
+
+
+def test_a_resend_can_add_new_lessons_next_to_saved_ones(
+    client: TestClient, people: People, session_factory: sessionmaker[Session]
+) -> None:
+    hifz = subject_id(client, people)
+    saved = str(uuid.uuid4())
+    client.post(
+        f"{API}/progress/bulk",
+        json={"entries": [lesson(people.child_a, hifz, id=saved)]},
+        headers=people.muallim,
+    )
+    response = client.post(
+        f"{API}/progress/bulk",
+        json={"entries": [lesson(people.child_a, hifz, id=saved), lesson(people.child_b, hifz)]},
+        headers=people.muallim,
+    )
+    assert response.status_code == 201
+    assert response.json()["items"][0]["id"] == saved
+    assert count(session_factory, ProgressEntry) == 2
+
+
+def test_an_id_used_for_another_student_or_twice_is_refused(
+    client: TestClient, people: People, session_factory: sessionmaker[Session]
+) -> None:
+    hifz = subject_id(client, people)
+    taken = str(uuid.uuid4())
+    client.post(
+        f"{API}/progress/bulk",
+        json={"entries": [lesson(people.child_a, hifz, id=taken)]},
+        headers=people.muallim,
+    )
+    twice = str(uuid.uuid4())
+    response = client.post(
+        f"{API}/progress/bulk",
+        json={
+            "entries": [
+                lesson(people.child_b, hifz, id=taken),
+                lesson(people.child_a, hifz, id=twice),
+                lesson(people.child_b, hifz, id=twice),
+            ]
+        },
+        headers=people.muallim,
+    )
+    assert response.status_code == 422
+    fields = [detail["field"] for detail in response.json()["error"]["details"]]
+    assert fields == ["entries.0.id", "entries.2.id"]
+    assert count(session_factory, ProgressEntry) == 1

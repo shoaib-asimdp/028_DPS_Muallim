@@ -1,9 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/auth';
+import { withOfflineCopy } from '@/features/offline/copy';
 import { monthEnd, monthStart } from '@/utils/dates';
 
-import type { AttendanceMark, ClassAttendance, StudentAttendance } from './types';
+import type { AttendanceMark, ClassAttendance, ClassRow, StudentAttendance } from './types';
 
 export const attendanceKeys = {
   all: ['attendance'] as const,
@@ -12,13 +13,24 @@ export const attendanceKeys = {
   month: (studentId: string, month: string) => ['attendance', 'student', studentId, month] as const,
 };
 
-/** The whole class for one day, unmarked students included (Muallim). */
+/**
+ * The whole class for one day, unmarked students included (Muallim). Without a connection
+ * the class list saved on the phone is used, unmarked, and `offline` is set (MU-064).
+ */
 export function useClassAttendance(date: string) {
-  const { request } = useAuth();
+  const { request, user } = useAuth();
   return useQuery({
     queryKey: attendanceKeys.day(date),
     queryFn: ({ signal }) =>
-      request<ClassAttendance>('GET', `/attendance?date=${date}`, { signal }),
+      withOfflineCopy<ClassAttendance, ClassRow[]>(
+        user?.id,
+        'class-list',
+        () => request<ClassAttendance>('GET', `/attendance?date=${date}`, { signal }),
+        {
+          save: (day) => day.students.map((row) => ({ ...row, status: null, remarks: null })),
+          restore: (students) => ({ date, students, offline: true }),
+        },
+      ),
   });
 }
 

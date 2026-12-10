@@ -268,6 +268,27 @@ MU-063 status:
   - Mutation-checked: no link in the account sections, and a wrong URL.
 - **Deployment:** the page, its headers, escaping, the required settings and log rotation were checked on the local production stack (`DEPLOYMENT.md` §8).
 
+MU-064 status:
+- **Backend:** `test_attendance.py`:
+  - the same lessons sent twice are recorded once, with one audit entry each;
+  - a resend can add new lessons next to saved ones;
+  - an id used for another student, or twice in one request, is refused.
+  - Mutation-checked: no replay, and no student check.
+- **Mobile:** `tests/offline.test.tsx`:
+  - outbox rules: one attendance save per day, lessons in order, which errors stop and which are refusals; phone copies used only without an answer;
+  - attendance kept offline and sent exactly once on reconnecting;
+  - lessons resent with the same ids;
+  - a refused save shown with its reason and discarded;
+  - the saved class list used for an unseen day;
+  - waiting marks shown over the server's;
+  - opening offline as the last account and checking it on reconnecting, and sign-in still asked for with no remembered account;
+  - the sign-out warning, and all offline data removed;
+  - another account's data never shown.
+  - Mutation-checked (each caught): no send on reconnecting, new ids on resend, waiting marks not shown, no offline start, sign-out keeping data, attendance not replaced, 5xx treated as a refusal.
+  - Not caught: removing the per-account check on the in-memory list. The next account's own list replaces it before a test can look, so it only guards against a moment's flash.
+- **Build:** `expo export` for Android and iOS; `expo-doctor` 20/20.
+- **Not done:** a run on a real phone in aeroplane mode (part of the `MOBILE-BUILDS.md` §5 check).
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.
