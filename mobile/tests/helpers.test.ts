@@ -612,3 +612,22 @@ describe('report helpers (MU-060)', () => {
     expect(rowSummary(base)).toBe('3 lessons · attendance — · homework — · revision —');
   });
 });
+
+describe('newId (offline record ids, works in Expo Go)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { newId } = require('@/utils/uuid') as typeof import('@/utils/uuid');
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  it('makes version-4 UUIDs from secure random bytes when the phone has them', () => {
+    const ids = new Set(Array.from({ length: 200 }, () => newId()));
+    expect(ids.size).toBe(200);
+    ids.forEach((id) => expect(id).toMatch(V4));
+    const fixed = newId({ getRandomValues: (bytes) => bytes.fill(0xff) });
+    expect(fixed).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff');
+  });
+
+  it('still makes them without a secure random source', () => {
+    expect(newId(undefined)).toMatch(V4);
+    expect(newId({})).toMatch(V4);
+  });
+});

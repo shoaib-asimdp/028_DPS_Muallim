@@ -32,12 +32,6 @@ beforeEach(async () => {
   (jest.requireActual('./netInfoMock') as typeof import('./netInfoMock')).resetNetInfo();
 });
 
-// expo-crypto's native UUID is not available under Jest; use Node's (MU-064 lesson ids).
-jest.mock('expo-crypto', () => ({
-  ...jest.requireActual<object>('expo-crypto'),
-  randomUUID: () => (jest.requireActual('crypto') as { randomUUID: () => string }).randomUUID(),
-}));
-
 // Notifications (MU-065): a controllable stand-in; see tests/notificationsMock.ts.
 jest.mock('expo-notifications', () => jest.requireActual('./notificationsMock').notificationsModule);
 
