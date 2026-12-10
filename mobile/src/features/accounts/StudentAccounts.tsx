@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { isApiError } from '@/api';
 import { AppText, Button, ErrorState, ListRow, LoadingState, StatusChip } from '@/components/ui';
 import type { Student } from '@/features/students/types';
+import { WhatsAppButton } from '@/features/whatsapp/WhatsAppButton';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
 
@@ -36,6 +37,7 @@ export function StudentParents({ student }: { student: Student }) {
             subtitle={`${t(`relationship.${parent.relationship}`)} · ${parent.login_id}`}
             onPress={() => router.push(`/muallim/parents/${parent.id}`)}
           />
+          <WhatsAppButton phone={parent.phone} name={parent.full_name} variant="ghost" />
           <Button
             title={t('student.unlink')}
             variant="ghost"

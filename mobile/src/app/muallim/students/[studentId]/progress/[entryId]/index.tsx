@@ -29,6 +29,9 @@ import type { AuditEntry } from '@/features/progress/types';
 import { t, tOr } from '@/i18n';
 import { spacing } from '@/theme';
 import { formatDate } from '@/utils/dates';
+import { useStudent } from '@/features/students/api';
+import { lessonMessage } from '@/features/whatsapp/messages';
+import { ParentsWhatsApp } from '@/features/whatsapp/WhatsAppButton';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -57,6 +60,7 @@ export default function LessonEntry() {
   const router = useRouter();
   const entry = useProgressEntry(studentId, entryId);
   const history = useEntryHistory(entryId);
+  const student = useStudent(studentId);
   const { data: surahs } = useSurahs();
   const voidEntry = useVoidProgress(studentId, entryId);
   const [voiding, setVoiding] = useState(false);
@@ -148,6 +152,18 @@ export default function LessonEntry() {
         <AppText color="danger" role="alert">
           {error}
         </AppText>
+      ) : null}
+      {!data.voided_at && !voiding && student.data ? (
+        <ParentsWhatsApp
+          studentId={studentId}
+          title={(name) => t('whatsapp.sendLesson', { name })}
+          message={lessonMessage(student.data.full_name, {
+            portion: formatPortion(data, surahs),
+            date: formatDate(data.entry_date),
+            outcome: t(`lesson.outcome.${data.outcome}`),
+            rating: data.quality_rating ? stars(data.quality_rating) : undefined,
+          })}
+        />
       ) : null}
       {!data.voided_at && !voiding ? (
         <>

@@ -14,6 +14,8 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   fullWidth?: boolean;
   /** A leading icon (MU-071); the title still says what the button does. */
   icon?: IconName;
+  /** Drawn before the title instead of an icon, e.g. a service's logo (MU-075). */
+  leading?: React.ReactNode;
 };
 
 const variantStyles = (
@@ -35,6 +37,7 @@ export function Button({
   disabled = false,
   fullWidth = false,
   icon,
+  leading,
   onPress,
   ...rest
 }: ButtonProps) {
@@ -60,6 +63,8 @@ export function Button({
       <View style={styles.content}>
         {loading ? (
           <ActivityIndicator testID="button-spinner" color={colors[look.text]} />
+        ) : leading ? (
+          leading
         ) : icon ? (
           <Icon name={icon} size={20} color={look.text} />
         ) : null}

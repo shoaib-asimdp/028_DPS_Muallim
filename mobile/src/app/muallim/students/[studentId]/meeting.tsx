@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { isApiError } from '@/api';
 import {
   AppText,
+  BrandLogo,
   Button,
   Card,
   ChoiceChips,
@@ -14,7 +15,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { useMeetingRoom, useRemoveMeetingRoom, useSaveMeetingRoom } from '@/features/meetings/api';
-import { providerName } from '@/features/meetings/format';
+import { PROVIDER_BRAND, providerName } from '@/features/meetings/format';
 import { PROVIDERS, type MeetingProvider, type MeetingRoom } from '@/features/meetings/types';
 import { useStudent } from '@/features/students/api';
 import { t } from '@/i18n';
@@ -73,7 +74,11 @@ function LinkForm({
     <Card>
       <ChoiceChips
         label={t('meeting.provider')}
-        choices={PROVIDERS.map((value) => ({ value, label: providerName(value) }))}
+        choices={PROVIDERS.map((value) => ({
+          value,
+          label: providerName(value),
+          leading: <BrandLogo brand={PROVIDER_BRAND[value]} height={value === 'zoom' ? 14 : 20} />,
+        }))}
         value={provider}
         onChange={setProvider}
         disabled={busy}

@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { isApiError } from '@/api';
 import {
   AppText,
+  BrandLogo,
   Button,
   Card,
   ChoiceChips,
@@ -13,8 +14,10 @@ import {
   StatusChip,
 } from '@/components/ui';
 import type { Student } from '@/features/students/types';
+import { classOpenMessage } from '@/features/whatsapp/messages';
+import { ParentsWhatsApp } from '@/features/whatsapp/WhatsAppButton';
 import { t } from '@/i18n';
-import { spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 import {
   openMeeting,
@@ -23,7 +26,7 @@ import {
   useOpenInvitation,
   useSendInvitation,
 } from './api';
-import { providerName, timeOf } from './format';
+import { PROVIDER_BRAND, providerName, timeOf } from './format';
 
 const LENGTHS = ['30', '60', '90', '120'] as const;
 type Length = (typeof LENGTHS)[number];
@@ -31,6 +34,7 @@ type Length = (typeof LENGTHS)[number];
 /** The student screen's online class section (MU-069, Muallim). */
 export function StudentMeeting({ student }: { student: Student }) {
   const router = useRouter();
+  const colors = useColors();
   const room = useMeetingRoom(student.id);
   const open = useOpenInvitation(student.id);
   const send = useSendInvitation(student.id);
@@ -66,9 +70,12 @@ export function StudentMeeting({ student }: { student: Student }) {
       ) : null}
       {room.data ? (
         <>
-          <AppText color="textMuted">
-            {t('meeting.linkOf', { provider: providerName(room.data.provider) })}
-          </AppText>
+          <View style={styles.provider}>
+            <BrandLogo brand={PROVIDER_BRAND[room.data.provider]} height={22} />
+            <AppText color="textMuted">
+              {t('meeting.linkOf', { provider: providerName(room.data.provider) })}
+            </AppText>
+          </View>
           {invitation ? (
             <Card>
               <View style={styles.row}>
@@ -90,9 +97,24 @@ export function StudentMeeting({ student }: { student: Student }) {
               </AppText>
               <Button
                 title={t('meeting.start', { provider: providerName(invitation.provider) })}
-                icon="video"
+                leading={
+                  <BrandLogo
+                    brand={PROVIDER_BRAND[invitation.provider]}
+                    height={18}
+                    color={colors.onPrimary}
+                  />
+                }
                 fullWidth
                 onPress={() => void openMeeting(invitation.join_url).catch(failed)}
+              />
+              <ParentsWhatsApp
+                studentId={student.id}
+                title={(name) => t('whatsapp.tellParent', { name })}
+                message={classOpenMessage(
+                  student.full_name,
+                  providerName(invitation.provider),
+                  timeOf(invitation.expires_at),
+                )}
               />
               <Button
                 title={t('meeting.end')}
@@ -154,4 +176,5 @@ export function StudentMeeting({ student }: { student: Student }) {
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  provider: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

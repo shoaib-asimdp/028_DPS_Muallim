@@ -422,6 +422,13 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
 - **Limit:** the app controls who is *shown* the link, not who can enter the meeting. Anyone the link is forwarded to can ask to join, so the link screen tells the Muallim to keep Zoom's waiting room on, or to admit only the student in Meet.
 - **Later, if wanted:** creating meetings automatically through the Zoom or Google Calendar APIs needs the owner's Zoom or Google Workspace account and OAuth credentials.
 
+### 7.8a WhatsApp (MU-075)
+
+- **What:** the Muallim opens a WhatsApp chat with a parent from the app: from the parent screen, from a student's parent list, while a class invitation is open (*Tell <name> on WhatsApp*), and from a recorded lesson (*Send to <name> on WhatsApp*). Parents' numbers come from the existing `phone` field (Muallim only, BR8).
+- **How:** `features/whatsapp`. `whatsappNumber()` turns the stored number into digits with a country code: `+…` and `00…` keep theirs, a local `0…` gets `LOCAL_CALLING_CODE` (92). It returns `null` for fewer than 8 or more than 15 digits, and then there is no button. The app opens `https://wa.me/<number>?text=<message>` with `Linking`, which starts the WhatsApp app (or WhatsApp Web), so no extra permission or `LSApplicationQueriesSchemes` entry is needed. Nothing is sent by the app: the Muallim checks and sends in WhatsApp. No backend change.
+- **Privacy:** the class message tells families to open the Muallim app; the class link is never put in a message (it stays visible only in the app, only while invited, §7.8). Lesson messages carry what a parent already sees in the app.
+- **Logos:** WhatsApp, Zoom and Google Meet logos are Simple Icons SVGs (CC0, licence in `assets/icons/brands`), built into `brandLogos.ts` by `scripts/build_ui_icons.py` and drawn by `BrandLogo` in each brand's colour (white on filled buttons). Zoom's logo is its wordmark, cropped to the letters. The names and logos are trademarks of their owners, used only to label their services.
+
 ### 7.9 Books (MU-070)
 
 - **Adding:** the Muallim adds a book as a PDF from the phone (`expo-document-picker`, multipart upload) or as an `https://` link to a PDF, which the server downloads once. At most 30 MB and 2000 pages; the PDF must open in pdfium (not damaged or password protected).

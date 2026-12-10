@@ -17,6 +17,7 @@ import { ManageAccess } from '@/features/accounts/ManageAccess';
 import { useParent } from '@/features/accounts/api';
 import { accountStatus } from '@/features/accounts/status';
 import { statusLabel } from '@/features/students/status';
+import { WhatsAppButton } from '@/features/whatsapp/WhatsAppButton';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
 
@@ -68,6 +69,7 @@ export default function ParentScreen() {
             <AppText selectable>{data.phone}</AppText>
           </View>
         ) : null}
+        <WhatsAppButton phone={data.phone} name={data.full_name} />
       </Card>
       <Button
         title={t('common.edit')}
