@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card } from '@/components/ui';
 import { t } from '@/i18n';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 type Props = {
   name: string;
@@ -16,6 +16,7 @@ type Props = {
  * cached, stored or put in a URL, and the server never returns it again.
  */
 export function TemporaryPasswordPanel({ name, loginId, password, onDone }: Props) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Card>
       <View testID="temporary-password-panel" style={styles.panel}>
@@ -44,14 +45,15 @@ export function TemporaryPasswordPanel({ name, loginId, password, onDone }: Prop
   );
 }
 
-const styles = StyleSheet.create({
-  panel: { gap: spacing.sm },
-  box: {
-    gap: spacing.xs,
-    padding: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    panel: { gap: spacing.sm },
+    box: {
+      gap: spacing.xs,
+      padding: spacing.md,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+    },
+  });

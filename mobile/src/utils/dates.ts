@@ -1,6 +1,9 @@
+import { t } from '@/i18n';
+
 /** Calendar dates as the API sends them: `YYYY-MM-DD`, no time zone. */
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// Month names come from the strings of the current language (MU-067).
+const MONTH_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 /** Today on this device, as YYYY-MM-DD. */
 export function todayIso(now: Date = new Date()): string {
@@ -22,34 +25,23 @@ export function isIsoDate(value: string): boolean {
   );
 }
 
-/** `2026-03-01` → `1 Mar 2026` (same on every device, whatever its locale). */
+/** `2026-03-01` → `1 Mar 2026` (in the app's language, whatever the phone's locale). */
 export function formatDate(iso: string): string {
   if (!isIsoDate(iso)) {
     return iso;
   }
   const [year, month, day] = iso.split('-').map(Number);
-  return `${day} ${MONTHS[month - 1]} ${year}`;
+  return MONTH_NUMBERS.includes(month as never)
+    ? `${day} ${t(`date.month.${month as (typeof MONTH_NUMBERS)[number]}`)} ${year}`
+    : iso;
 }
-
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 /** `2026-03-14` → `March 2026`. */
 export function formatMonth(iso: string): string {
   const [year, month] = iso.split('-').map(Number);
-  return MONTH_NAMES[month - 1] ? `${MONTH_NAMES[month - 1]} ${year}` : iso;
+  return MONTH_NUMBERS.includes(month as never)
+    ? `${t(`date.monthLong.${month as (typeof MONTH_NUMBERS)[number]}`)} ${year}`
+    : iso;
 }
 
 function utc(iso: string): Date {

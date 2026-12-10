@@ -10,11 +10,12 @@ import { FormProblem, HomeworkForm } from '@/features/homework/HomeworkForm';
 import { flattenPages, useStudentList } from '@/features/students/api';
 import { t } from '@/i18n';
 import { useLeave } from '@/navigation/useLeave';
-import { colors, layout, radius, spacing } from '@/theme';
+import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 import { todayIso } from '@/utils/dates';
 
 /** The same homework for several students at once (MU-028). */
 export default function AssignToMany() {
+  const styles = useThemedStyles(makeStyles);
   const leave = useLeave('/muallim/homework');
   const students = useStudentList('current', '');
   const assign = useAssignToMany();
@@ -111,14 +112,15 @@ export default function AssignToMany() {
   );
 }
 
-const styles = StyleSheet.create({
-  option: {
-    borderColor: colors.border,
-    borderRadius: radius.input,
-    borderWidth: 1,
-    minHeight: layout.minTouchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-  },
-  selected: { backgroundColor: colors.primaryMuted, borderColor: colors.primary },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    option: {
+      borderColor: colors.border,
+      borderRadius: radius.input,
+      borderWidth: 1,
+      minHeight: layout.minTouchTarget,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+    },
+    selected: { backgroundColor: colors.primaryMuted, borderColor: colors.primary },
+  });

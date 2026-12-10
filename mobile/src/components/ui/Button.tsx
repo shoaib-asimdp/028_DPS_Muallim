@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
-import { colors, layout, radius, spacing, type ColorToken } from '@/theme';
+import { layout, radius, spacing, useColors, type ColorToken, type Palette } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -13,15 +13,14 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   fullWidth?: boolean;
 };
 
-const variantStyles: Record<
-  ButtonVariant,
-  { background: string; border: string; text: ColorToken }
-> = {
+const variantStyles = (
+  colors: Palette,
+): Record<ButtonVariant, { background: string; border: string; text: ColorToken }> => ({
   primary: { background: colors.primary, border: colors.primary, text: 'onPrimary' },
   secondary: { background: colors.surface, border: colors.borderStrong, text: 'primary' },
   ghost: { background: 'transparent', border: 'transparent', text: 'primary' },
   danger: { background: colors.danger, border: colors.danger, text: 'onPrimary' },
-};
+});
 
 /** Button with primary/secondary/ghost/danger variants. Ignores presses while loading or disabled. */
 export function Button({
@@ -34,7 +33,8 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const inactive = Boolean(disabled) || loading;
-  const look = variantStyles[variant];
+  const colors = useColors();
+  const look = variantStyles(colors)[variant];
   return (
     <Pressable
       accessibilityRole="button"

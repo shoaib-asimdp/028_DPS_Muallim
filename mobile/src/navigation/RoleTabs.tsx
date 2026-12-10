@@ -7,7 +7,7 @@ import { useUnreadCount } from '@/features/notifications/api';
 import { badgeText } from '@/features/notifications/target';
 import { t, type StringKey } from '@/i18n';
 import type { Role } from '@/session';
-import { colors } from '@/theme';
+import { useColors, useThemedStyles, type Palette } from '@/theme';
 
 export type TabSpec = { name: string; title: StringKey };
 
@@ -52,6 +52,7 @@ const LABEL = { fontSize: 14, fontWeight: '600' } as const;
 /** A tab label with the unread count beside it. The built-in badge sits on the icon, and
  * these tabs have no icons, so it would never show. */
 function BadgeLabel({ title, badge, color }: { title: string; badge?: string; color: ColorValue }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.label}>
       <Text style={[LABEL, { color }]}>{title}</Text>
@@ -85,6 +86,7 @@ function StudentHeader({ unread }: { unread: number | undefined }) {
  * has the More tab.
  */
 export function RoleTabs({ role }: { role: Role }) {
+  const colors = useColors();
   const unread = useUnreadCount(role !== 'muallim').data;
   let headerRight: (() => React.JSX.Element) | undefined;
   if (role === 'student') {
@@ -131,14 +133,15 @@ export function RoleTabs({ role }: { role: Role }) {
   );
 }
 
-const styles = StyleSheet.create({
-  label: { alignItems: 'center', flexDirection: 'row', gap: 4 },
-  badge: {
-    alignItems: 'center',
-    backgroundColor: colors.danger,
-    borderRadius: 10,
-    minWidth: 20,
-    paddingHorizontal: 5,
-  },
-  badgeText: { color: colors.onPrimary, fontSize: 12, fontWeight: '700' },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    label: { alignItems: 'center', flexDirection: 'row', gap: 4 },
+    badge: {
+      alignItems: 'center',
+      backgroundColor: colors.danger,
+      borderRadius: 10,
+      minWidth: 20,
+      paddingHorizontal: 5,
+    },
+    badgeText: { color: colors.onPrimary, fontSize: 12, fontWeight: '700' },
+  });

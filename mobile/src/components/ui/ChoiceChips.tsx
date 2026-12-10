@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, layout, radius, spacing } from '@/theme';
+import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -22,6 +22,7 @@ export function ChoiceChips<T extends string>({
   onChange,
   disabled = false,
 }: Props<T>) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.row}>
       {choices.map((choice) => {
@@ -46,16 +47,17 @@ export function ChoiceChips<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: {
-    minHeight: layout.minTouchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    chip: {
+      minHeight: layout.minTouchTarget,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+    },
+    selected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  });

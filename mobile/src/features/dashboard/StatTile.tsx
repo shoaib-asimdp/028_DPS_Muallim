@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui';
-import { colors, layout, radius, spacing } from '@/theme';
+import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 type Props = {
   label: string;
@@ -16,6 +16,7 @@ type Props = {
 
 /** A number with its label; tapping opens the screen behind it. */
 export function StatTile({ label, value, detail, attention = false, onPress, testID }: Props) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       testID={testID}
@@ -40,21 +41,23 @@ export function StatTile({ label, value, detail, attention = false, onPress, tes
 
 /** Tiles two to a row on phones. */
 export function TileGrid({ children }: { children: React.ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
   return <View style={styles.grid}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  tile: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: layout.borderWidth,
-    borderRadius: radius.card,
-    flexBasis: '45%',
-    flexGrow: 1,
-    gap: spacing.xs,
-    minHeight: 44,
-    padding: spacing.md,
-  },
-  pressed: { opacity: 0.7 },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    tile: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: layout.borderWidth,
+      borderRadius: radius.card,
+      flexBasis: '45%',
+      flexGrow: 1,
+      gap: spacing.xs,
+      minHeight: 44,
+      padding: spacing.md,
+    },
+    pressed: { opacity: 0.7 },
+  });

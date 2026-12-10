@@ -1,4 +1,4 @@
-import { t } from '@/i18n';
+import { getLanguage, isRtlLanguage, t } from '@/i18n';
 import { formatDate, todayIso } from '@/utils/dates';
 
 import { attentionReasons, percentText, periodText } from './period';
@@ -32,7 +32,9 @@ function page(title: string, lines: string[], body: string, today: string): stri
   const meta = [...lines, t('report.pdf.made', { date: formatDate(today) })]
     .map((line) => `<p class="meta">${escapeHtml(line)}</p>`)
     .join('');
-  return `<!DOCTYPE html><html dir="auto"><head><meta charset="utf-8">
+  const lang = getLanguage();
+  const dir = isRtlLanguage(lang) ? 'rtl' : 'ltr';
+  return `<!DOCTYPE html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title><style>${STYLE}</style></head>
 <body><h1 dir="auto">${escapeHtml(title)}</h1>${meta}${body}</body></html>`;

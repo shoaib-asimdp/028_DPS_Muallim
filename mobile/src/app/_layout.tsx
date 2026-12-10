@@ -14,6 +14,7 @@ import { RootNavigator } from '@/navigation/RootNavigator';
 import { AuthProvider } from '@/auth';
 import { OutboxProvider } from '@/features/offline/OutboxProvider';
 import { PushProvider } from '@/features/push/PushProvider';
+import { PreferencesProvider, usePreferences } from '@/settings/PreferencesProvider';
 import { useSession } from '@/session';
 
 // Keep the splash screen up until the stored session has been checked and the Arabic font
@@ -46,19 +47,29 @@ function SplashGate() {
   return <RootNavigator />;
 }
 
+/** Navigation colours and the status bar follow the theme; a new language redraws the screens. */
+function ThemedApp() {
+  const { scheme, language } = usePreferences();
+  return (
+    <ThemeProvider value={navigationTheme(scheme)}>
+      <AuthProvider>
+        <OutboxProvider>
+          <PushProvider>
+            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+            <SplashGate key={language} />
+          </PushProvider>
+        </OutboxProvider>
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={navigationTheme}>
-        <AuthProvider>
-          <OutboxProvider>
-            <PushProvider>
-              <StatusBar style="dark" />
-              <SplashGate />
-            </PushProvider>
-          </OutboxProvider>
-        </AuthProvider>
-      </ThemeProvider>
+      <PreferencesProvider>
+        <ThemedApp />
+      </PreferencesProvider>
     </SafeAreaProvider>
   );
 }
