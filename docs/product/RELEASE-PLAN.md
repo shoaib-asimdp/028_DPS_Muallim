@@ -9,7 +9,7 @@ Each phase is a release increment. A phase ends with a regression run, migration
 | 2 | People | Students, parents, links, student logins, subjects | MU-010 – MU-019 | `v0.2.0` | Done (not yet released to `main`) |
 | 3 | Daily record | Lesson progress, Today screen, attendance, parent/student views | MU-020 – MU-027 | `v0.3.0` | Done (not yet released to `main`) |
 | 4 | Practice | Homework, mistakes + correction history, revision | MU-028 – MU-038 | `v0.4.0` | Done (not yet released to `main`) |
-| 5 | Insight | Notifications, three dashboards, reports | MU-039 – MU-045 | `v0.5.0` | In Progress |
+| 5 | Insight | Notifications, three dashboards, reports | MU-039 – MU-045 | `v0.5.0` | Done (release PR to `main` open) |
 | 6 | Launch | Deployment, backups, EAS builds, security review, data requests | MU-046 – MU-050 | `v1.0.0` | Backlog |
 
 ## Suggested order within Phase 1
@@ -35,3 +35,19 @@ Phases 1–3 together give a usable pilot: the Muallim records daily lessons and
 - [ ] Docs updated (backlog statuses, API/DB docs)
 - [ ] Release PR `develop` → `main` opened and approved by the owner
 - [ ] Tag created after merge
+
+## Release record
+
+### `develop` → `main` after Phase 5 (2026-12-10)
+
+Phases 1–4 were finished on `develop` without a release to `main`, so this first release brings Phases 1–5 to `main` together.
+
+- **Stories:**
+  - All MU-002 – MU-045 are Done, through the combined stories MU-051 – MU-060.
+  - Phase 6 (MU-046 – MU-050) is not started.
+- **Regression on `develop` (2026-12-10):**
+  - Backend: ruff, format and mypy clean; `pytest -W error`: 555 passed.
+  - Mobile: `tsc`, eslint `--max-warnings=0`; jest: 294 passed with no console warnings.
+- **Migrations:** on a new empty database, `upgrade head`, `downgrade base`, then `upgrade head` again: 11 steps each way, ending at `0011 (head)`.
+- **Not done:** a full manual device pass of every screen. Screens were tried on the phone story by story during development, not all together.
+- **Tags:** to be created after the release PR is merged, with the owner's approval.
