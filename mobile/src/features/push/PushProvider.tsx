@@ -1,6 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import * as Notifications from 'expo-notifications';
-import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import {
   createContext,
@@ -17,6 +15,7 @@ import { Platform } from 'react-native';
 import { useAuth } from '@/auth';
 
 import { alertsPath, pushProjectId } from './config';
+import { notificationsModule, type Notifications } from './notifications';
 
 /** unavailable: not offered (no Expo project, the web, or the Muallim). */
 export type PushStatus = 'unavailable' | 'checking' | 'off' | 'on' | 'blocked' | 'failed';
@@ -30,19 +29,13 @@ const PushContext = createContext<PushValue>({
 
 const CHANNEL = 'default';
 
-// Shown while the app is open too, without sound; the list refreshes (see below).
-Notifications.setNotificationHandler({
-  handleNotification: () =>
-    Promise.resolve({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-    }),
-});
+type Permission = Awaited<ReturnType<Notifications['getPermissionsAsync']>>;
 
-function isGranted(permission: Notifications.NotificationPermissionsStatus): boolean {
-  return permission.granted || permission.ios?.status === IosAuthorizationStatus.PROVISIONAL;
+function isGranted(Notifications: Notifications, permission: Permission): boolean {
+  return (
+    permission.granted ||
+    permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
+  );
 }
 
 /**
@@ -52,6 +45,22 @@ function isGranted(permission: Notifications.NotificationPermissionsStatus): boo
  * notification opens the account's alerts.
  */
 export function PushProvider({ children }: { children: ReactNode }) {
+  const module = notificationsModule();
+  if (!module) {
+    return <PushContext.Provider value={UNAVAILABLE}>{children}</PushContext.Provider>;
+  }
+  return <ActivePushProvider Notifications={module}>{children}</ActivePushProvider>;
+}
+
+const UNAVAILABLE: PushValue = { status: 'unavailable', turnOn: () => Promise.resolve() };
+
+function ActivePushProvider({
+  children,
+  Notifications,
+}: {
+  children: ReactNode;
+  Notifications: Notifications;
+}) {
   const { user, request, onSignOut } = useAuth();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -68,14 +77,14 @@ export function PushProvider({ children }: { children: ReactNode }) {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL, {
         name: 'Muallim',
-        importance: AndroidImportance.HIGH,
+        importance: Notifications.AndroidImportance.HIGH,
       });
     }
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     await request('PUT', '/devices', { body: { token, platform: Platform.OS } });
     tokenRef.current = token;
     return true;
-  }, [projectId, request]);
+  }, [Notifications, projectId, request]);
 
   // On sign-in (and a new account object after a password change): register again when
   // already allowed; never ask here.
@@ -92,7 +101,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const permission = await Notifications.getPermissionsAsync();
-        if (!isGranted(permission)) {
+        if (!isGranted(Notifications, permission)) {
           settle(permission.canAskAgain ? 'off' : 'blocked');
           return;
         }
@@ -104,7 +113,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [offered, register, user]);
+  }, [Notifications, offered, register, user]);
 
   // Sign-out: this phone stops getting this account's notifications.
   useEffect(
@@ -127,7 +136,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: ['meetings'] });
     });
     return () => received.remove();
-  }, [queryClient]);
+  }, [Notifications, queryClient]);
 
   // Tapped (also the one that opened the app): show the alerts.
   const last = Notifications.useLastNotificationResponse();
@@ -138,13 +147,13 @@ export function PushProvider({ children }: { children: ReactNode }) {
     }
     Notifications.clearLastNotificationResponse();
     router.push(path);
-  }, [last, role, router]);
+  }, [Notifications, last, role, router]);
 
   const turnOn = useCallback(async () => {
     setChecked({ user, status: 'checking' });
     try {
       const permission = await Notifications.requestPermissionsAsync();
-      if (!isGranted(permission)) {
+      if (!isGranted(Notifications, permission)) {
         setChecked({ user, status: permission.canAskAgain ? 'off' : 'blocked' });
         return;
       }
@@ -152,7 +161,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
     } catch {
       setChecked({ user, status: 'failed' });
     }
-  }, [register, user]);
+  }, [Notifications, register, user]);
 
   const status: PushStatus = !offered
     ? 'unavailable'
