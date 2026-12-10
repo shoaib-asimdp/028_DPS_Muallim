@@ -112,6 +112,18 @@ def get_room(db: Session, student: Student) -> MeetingRoom | None:
     return db.get(MeetingRoom, student.id)
 
 
+def providers_of(db: Session, student_ids: list[uuid.UUID]) -> dict[uuid.UUID, MeetingProvider]:
+    """Which meeting app each of these students has a link for (MU-076): one query."""
+    if not student_ids:
+        return {}
+    rows = db.execute(
+        select(MeetingRoom.student_id, MeetingRoom.provider).where(
+            MeetingRoom.student_id.in_(student_ids)
+        )
+    ).all()
+    return {row.student_id: row.provider for row in rows}
+
+
 def set_room(
     db: Session, actor: User, student: Student, provider: MeetingProvider, join_url: str
 ) -> MeetingRoom:

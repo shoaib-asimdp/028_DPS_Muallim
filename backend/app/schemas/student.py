@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import BeforeValidator, Field, StringConstraints
 
 from app.models import StudentStatus
+from app.models.meeting import MeetingProvider
 from app.schemas.base import APIModel
 from app.schemas.user import FullName
 
@@ -63,6 +64,10 @@ class StudentMuallim(StudentPublic):
     has_login: bool
     login: LoginSummary | None = Field(
         default=None, description="Only on single-student responses, not in lists"
+    )
+    meeting_provider: MeetingProvider | None = Field(
+        default=None,
+        description="The meeting app of the student's own link, if any (MU-076); never the link",
     )
     created_at: datetime
     updated_at: datetime

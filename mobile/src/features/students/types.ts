@@ -1,3 +1,5 @@
+import type { MeetingProvider } from '@/features/meetings/types';
+
 export type StudentStatus = 'active' | 'paused' | 'left';
 /** `current` = active + paused (the Muallim's default list). */
 export type StudentFilter = 'current' | 'paused' | 'left' | 'all';
@@ -13,6 +15,8 @@ export type Student = {
   has_login?: boolean;
   /** The student's own login (Muallim, single-student responses only). */
   login?: LoginSummary | null;
+  /** Which app the student's own meeting link is for (Muallim only, MU-076). Never the link. */
+  meeting_provider?: MeetingProvider | null;
 };
 
 export type LoginSummary = {

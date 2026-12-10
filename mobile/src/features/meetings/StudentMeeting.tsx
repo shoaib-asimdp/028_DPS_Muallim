@@ -20,13 +20,14 @@ import { t } from '@/i18n';
 import { spacing, useColors } from '@/theme';
 
 import {
-  openMeeting,
   useEndInvitation,
   useMeetingRoom,
   useOpenInvitation,
   useSendInvitation,
+  useStartClass,
 } from './api';
-import { PROVIDER_BRAND, providerName, timeOf } from './format';
+import { meetingId, PROVIDER_BRAND, providerName, timeOf } from './format';
+import { notInvitedText, startFailedText } from './StartClass';
 
 const LENGTHS = ['30', '60', '90', '120'] as const;
 type Length = (typeof LENGTHS)[number];
@@ -39,12 +40,13 @@ export function StudentMeeting({ student }: { student: Student }) {
   const open = useOpenInvitation(student.id);
   const send = useSendInvitation(student.id);
   const end = useEndInvitation(student.id);
+  const start = useStartClass(student.id);
   const [length, setLength] = useState<Length>('60');
   const [error, setError] = useState<string | null>(null);
   const archived = student.status === 'left';
   const linkScreen = `/muallim/students/${student.id}/meeting` as const;
   const invitation = open.data ?? null;
-  const busy = send.isPending || end.isPending;
+  const busy = send.isPending || end.isPending || start.isPending;
 
   const failed = (problem: unknown) =>
     setError(isApiError(problem) ? problem.message : t('error.unexpected'));
@@ -72,10 +74,58 @@ export function StudentMeeting({ student }: { student: Student }) {
         <>
           <View style={styles.provider}>
             <BrandLogo brand={PROVIDER_BRAND[room.data.provider]} height={22} />
-            <AppText color="textMuted">
-              {t('meeting.linkOf', { provider: providerName(room.data.provider) })}
-            </AppText>
+            <View style={styles.providerText}>
+              <AppText color="textMuted">
+                {t('meeting.linkOf', { provider: providerName(room.data.provider) })}
+              </AppText>
+              {meetingId(room.data.join_url) ? (
+                <AppText variant="label" selectable testID="meeting-id">
+                  {meetingId(room.data.join_url)}
+                </AppText>
+              ) : null}
+            </View>
           </View>
+          {!archived && !invitation ? (
+            <ChoiceChips
+              label={t('meeting.length')}
+              choices={LENGTHS.map((value) => ({
+                value,
+                label: t('meeting.minutes', { minutes: value }),
+              }))}
+              value={length}
+              onChange={setLength}
+              disabled={busy}
+            />
+          ) : null}
+          {!archived ? (
+            <>
+              <Button
+                title={t('meeting.start', { provider: providerName(room.data.provider) })}
+                leading={
+                  <BrandLogo
+                    brand={PROVIDER_BRAND[room.data.provider]}
+                    height={18}
+                    color={colors.onPrimary}
+                  />
+                }
+                fullWidth
+                loading={start.isPending}
+                disabled={busy && !start.isPending}
+                onPress={() => {
+                  setError(null);
+                  start.mutate(Number(length), {
+                    onSuccess: (result) => setError(notInvitedText(result, student.full_name)),
+                    onError: (problem) => setError(startFailedText(problem)),
+                  });
+                }}
+              />
+              {!invitation ? (
+                <AppText variant="caption" color="textMuted">
+                  {t('meeting.startHint', { name: student.full_name, minutes: length })}
+                </AppText>
+              ) : null}
+            </>
+          ) : null}
           {invitation ? (
             <Card>
               <View style={styles.row}>
@@ -95,18 +145,6 @@ export function StudentMeeting({ student }: { student: Student }) {
                   time: timeOf(invitation.expires_at),
                 })}
               </AppText>
-              <Button
-                title={t('meeting.start', { provider: providerName(invitation.provider) })}
-                leading={
-                  <BrandLogo
-                    brand={PROVIDER_BRAND[invitation.provider]}
-                    height={18}
-                    color={colors.onPrimary}
-                  />
-                }
-                fullWidth
-                onPress={() => void openMeeting(invitation.join_url).catch(failed)}
-              />
               <ParentsWhatsApp
                 studentId={student.id}
                 title={(name) => t('whatsapp.tellParent', { name })}
@@ -131,19 +169,10 @@ export function StudentMeeting({ student }: { student: Student }) {
           ) : null}
           {!archived && !invitation ? (
             <>
-              <ChoiceChips
-                label={t('meeting.length')}
-                choices={LENGTHS.map((value) => ({
-                  value,
-                  label: t('meeting.minutes', { minutes: value }),
-                }))}
-                value={length}
-                onChange={setLength}
-                disabled={busy}
-              />
               <Button
                 title={t('meeting.invite')}
                 accessibilityLabel={t('meeting.inviteLabel', { name: student.full_name })}
+                variant="secondary"
                 fullWidth
                 loading={send.isPending}
                 disabled={busy || open.isPending}
@@ -176,5 +205,6 @@ export function StudentMeeting({ student }: { student: Student }) {
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  provider: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  provider: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  providerText: { flex: 1, gap: 2 },
 });

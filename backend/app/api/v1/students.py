@@ -12,6 +12,7 @@ from app.api.deps import ActiveUserDep, AppSettings, DbSession, MuallimDep
 from app.api.v1.parents import login_id_taken, no_store
 from app.core.errors import AppError
 from app.models import Student, User, UserRole
+from app.models.meeting import MeetingProvider
 from app.schemas.account import (
     LinkCreate,
     LinkedParent,
@@ -30,7 +31,7 @@ from app.schemas.student import (
     StudentPublic,
     StudentUpdate,
 )
-from app.services import accounts, links
+from app.services import accounts, links, meetings
 from app.services import students as service
 from app.services.users import LoginIdTakenError
 
@@ -45,7 +46,9 @@ def _not_found() -> AppError:
     return AppError(404, "NOT_FOUND", "Student not found.")
 
 
-def _muallim_view(student: Student, login: User | None = None) -> StudentMuallim:
+def _muallim_view(
+    student: Student, login: User | None = None, meeting: MeetingProvider | None = None
+) -> StudentMuallim:
     return StudentMuallim(
         id=student.id,
         full_name=student.full_name,
@@ -59,6 +62,7 @@ def _muallim_view(student: Student, login: User | None = None) -> StudentMuallim
         )
         if login
         else None,
+        meeting_provider=meeting,
         created_at=student.created_at,
         updated_at=student.updated_at,
     )
@@ -69,7 +73,10 @@ _LOGIN_FIELDS = ("login_id", "is_active", "must_change_password", "last_login_at
 
 def _detail(db: DbSession, student: Student) -> StudentMuallim:
     """The Muallim's single-student view, with the student's login if there is one."""
-    return _muallim_view(student, accounts.get_student_login(db, student))
+    room = meetings.get_room(db, student)
+    return _muallim_view(
+        student, accounts.get_student_login(db, student), room.provider if room else None
+    )
 
 
 def _rule_error(message: str, field: str, issue: str) -> AppError:
@@ -83,10 +90,12 @@ def _muallim_student(db: DbSession, user: User, student_id: uuid.UUID) -> Studen
         raise _not_found() from None
 
 
-def _out(student: Student, viewer: User) -> StudentMuallim | StudentPublic:
+def _out(
+    student: Student, viewer: User, meeting: MeetingProvider | None = None
+) -> StudentMuallim | StudentPublic:
     """The Muallim's view includes private notes; everyone else gets the public view."""
     if viewer.role is UserRole.MUALLIM:
-        return _muallim_view(student)
+        return _muallim_view(student, meeting=meeting)
     return StudentPublic(
         id=student.id,
         full_name=student.full_name,
@@ -114,7 +123,12 @@ def list_students(
 ) -> StudentPage:
     """Students you may see: all (Muallim), linked children (parent) or yourself (student)."""
     page = service.list_students(db, user, q=q, status=status_, limit=limit, offset=offset)
-    items = [_out(student, user) for student in page.items]
+    rooms = (
+        meetings.providers_of(db, [student.id for student in page.items])
+        if user.role is UserRole.MUALLIM
+        else {}
+    )
+    items = [_out(student, user, rooms.get(student.id)) for student in page.items]
     return StudentPage.model_construct(items=items, total=page.total, limit=limit, offset=offset)
 
 
