@@ -28,6 +28,8 @@ import {
   type ProgressFormErrors,
 } from '@/features/progress/form';
 import { SurahPicker } from '@/features/progress/SurahPicker';
+import { ayahFields, pageFields, typedAyah } from '@/features/quran/fields';
+import { QuranPickerButton } from '@/features/quran/QuranPickerButton';
 import { LESSON_TYPES, type LessonType, type Surah } from '@/features/progress/types';
 import { useSubjects } from '@/features/subjects/api';
 import { t } from '@/i18n';
@@ -54,6 +56,9 @@ function useBulkProgress() {
 
 type RowProps = {
   name: string;
+  /** For the Quran reader: the student and the subject chosen above (MU-068). */
+  studentId: string;
+  subjectId: string;
   row: LessonRow;
   mode: PortionMode;
   surahs: Surah[];
@@ -61,9 +66,25 @@ type RowProps = {
   onChange: (row: LessonRow) => void;
 };
 
-function StudentLessonRow({ name, row, mode, surahs, errors, onChange }: RowProps) {
+function StudentLessonRow({
+  name,
+  studentId,
+  subjectId,
+  row,
+  mode,
+  surahs,
+  errors,
+  onChange,
+}: RowProps) {
+  // Typing the ayahs again drops a "to surah" that came from the Quran reader.
   const set = <K extends keyof LessonRow>(field: K, value: LessonRow[K]) =>
-    onChange({ ...row, [field]: value });
+    onChange({
+      ...row,
+      ...(field === 'surahFrom' || field === 'ayahFrom' || field === 'ayahTo'
+        ? { surahTo: null }
+        : {}),
+      [field]: value,
+    });
   const number = (
     label: string,
     field: 'ayahFrom' | 'ayahTo' | 'pageFrom' | 'pageTo' | 'bookLesson',
@@ -84,6 +105,16 @@ function StudentLessonRow({ name, row, mode, surahs, errors, onChange }: RowProp
   return (
     <View style={styles.row}>
       <AppText variant="subtitle">{name}</AppText>
+      {mode === 'ayahs' || mode === 'pages' ? (
+        <QuranPickerButton
+          current={typedAyah(row)}
+          lastOf={{ studentId, subjectId }}
+          accessibilityName={name}
+          onPick={(range) =>
+            onChange({ ...row, ...(mode === 'pages' ? pageFields(range) : ayahFields(range)) })
+          }
+        />
+      ) : null}
       {mode === 'ayahs' ? (
         <>
           <SurahPicker
@@ -98,6 +129,16 @@ function StudentLessonRow({ name, row, mode, surahs, errors, onChange }: RowProp
             {number(t('portion.ayahFrom'), 'ayahFrom', errors.ayah_from)}
             {number(t('portion.ayahTo'), 'ayahTo', errors.ayah_to)}
           </View>
+          {row.surahTo ? (
+            <AppText color="textMuted">
+              {t('quran.untilSurah', {
+                surah:
+                  surahs.find((surah) => surah.id === row.surahTo)?.name_en ??
+                  t('quran.surahNumber', { number: row.surahTo }),
+                ayah: row.ayahTo,
+              })}
+            </AppText>
+          ) : null}
         </>
       ) : null}
       {mode === 'pages' ? (
@@ -270,6 +311,8 @@ export function TodayLessons({ date }: { date: string }) {
           <View testID={`lesson-${student.student_id}`}>
             <StudentLessonRow
               name={student.full_name}
+              studentId={student.student_id}
+              subjectId={subjectId}
               row={rows[student.student_id] ?? emptyRow()}
               mode={mode}
               surahs={surahs.data ?? []}

@@ -13,6 +13,7 @@ export type LessonRow = Pick<
   ProgressFormValues,
   | 'surahFrom'
   | 'ayahFrom'
+  | 'surahTo'
   | 'ayahTo'
   | 'pageFrom'
   | 'pageTo'
@@ -34,6 +35,7 @@ export type BulkEntry = ProgressInput & { student_id: string; id?: string };
 export const emptyRow = (): LessonRow => ({
   surahFrom: null,
   ayahFrom: '',
+  surahTo: null,
   ayahTo: '',
   pageFrom: '',
   pageTo: '',

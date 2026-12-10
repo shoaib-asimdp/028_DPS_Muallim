@@ -163,6 +163,7 @@ export function MistakeForm({ initial, submitLabel, onSubmit, onCancel }: Props)
         errors={errors}
         surahs={surahs.data}
         disabled={saving}
+        quran={{ single: true }}
       />
       {formError ? (
         <AppText color="danger" role="alert">

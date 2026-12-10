@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { LoadingState, Screen } from '@/components/ui';
+import { t } from '@/i18n';
 import { useSession } from '@/session';
 
 /**
@@ -33,6 +34,7 @@ export function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="change-password" />
+        <Stack.Screen name="quran" options={{ headerShown: true, title: t('quran.title') }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'muallim'}>
         <Stack.Screen name="muallim" />

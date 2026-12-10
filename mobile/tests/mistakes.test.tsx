@@ -268,6 +268,38 @@ describe('Muallim records mistakes (MU-030)', () => {
   });
 });
 
+describe("the mistake's place in the Quran (MU-068)", () => {
+  it('picks one ayah, starting from the lesson it was noticed in', async () => {
+    const fake = fakeMistakes([]);
+    const calls = await openSignedIn(
+      'muallim',
+      `/muallim/students/${AISHA}/progress/e1`,
+      fake.routes,
+    );
+    const person = userEvent.setup();
+    await person.press(
+      await screen.findByRole('button', { name: 'Record a mistake from this lesson' }),
+    );
+    await person.press(await screen.findByRole('button', { name: 'Choose the ayah in the Quran' }));
+    // Opens at the lesson's first ayah (Al-Baqarah 1).
+    await person.press(await screen.findByRole('button', { name: 'Al-Baqarah, ayah 2' }));
+    await person.press(screen.getByRole('button', { name: 'Al-Baqarah, ayah 3' }));
+    expect(screen.getByTestId('quran-selection')).toHaveTextContent(/^Al-Baqarah 3 · page 2$/);
+    await person.press(screen.getByRole('button', { name: 'Use this portion' }));
+    await person.press(screen.getByRole('radio', { name: 'Makharij' }));
+    await person.type(screen.getByLabelText('What went wrong'), 'ق too light');
+    await person.press(screen.getByRole('button', { name: 'Record mistake' }));
+
+    await screen.findByTestId('lesson-entry');
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      surah_from: 2,
+      ayah_from: 3,
+      surah_to: 2,
+      ayah_to: null,
+    });
+  });
+});
+
 describe('correction checks (MU-031)', () => {
   it('adds a check that corrects the mistake and shows the history', async () => {
     const fake = fakeMistakes([mistake('m1')]);

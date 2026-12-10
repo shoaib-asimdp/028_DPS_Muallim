@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ChoiceChips, TextField, type Choice } from '@/components/ui';
+import { ayahFields, pageFields, typedAyah } from '@/features/quran/fields';
+import { QuranPickerButton } from '@/features/quran/QuranPickerButton';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
 
@@ -18,6 +20,8 @@ type Props<M extends string> = {
   errors: PortionErrors;
   surahs: Surah[];
   disabled?: boolean;
+  /** Offer "Choose in the Quran" (MU-068); `single` picks one ayah (a mistake's place). */
+  quran?: { single?: boolean };
 };
 
 /** How the portion is measured, then its fields: ayahs, pages, a lesson number or text. */
@@ -28,6 +32,7 @@ export function PortionFields<M extends string>({
   errors,
   surahs,
   disabled,
+  quran,
 }: Props<M>) {
   const mode = values.mode as M | PortionMode;
   const set = <K extends keyof Values<M>>(field: K, value: Values<M>[K]) =>
@@ -58,6 +63,20 @@ export function PortionFields<M extends string>({
         onChange={(value) => set('mode', value)}
         disabled={disabled}
       />
+      {quran && (mode === 'ayahs' || mode === 'pages') ? (
+        <QuranPickerButton
+          current={typedAyah(values)}
+          single={quran.single && mode === 'ayahs'}
+          disabled={disabled}
+          onPick={(range) =>
+            onChange(
+              (mode === 'pages' ? pageFields(range) : ayahFields(range, quran.single)) as Partial<
+                Values<M>
+              >,
+            )
+          }
+        />
+      ) : null}
       {mode === 'ayahs' ? (
         <View style={styles.group}>
           <SurahPicker
