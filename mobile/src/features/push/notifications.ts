@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import type * as NotificationsModule from 'expo-notifications';
 
 export type Notifications = typeof NotificationsModule;
@@ -11,6 +12,11 @@ let loaded: Notifications | null | undefined;
  */
 export function notificationsModule(): Notifications | null {
   if (loaded === undefined) {
+    // Checked first: loading it and catching the error still shows the error in development.
+    if (!requireOptionalNativeModule('ExpoApplication')) {
+      loaded = null;
+      return loaded;
+    }
     try {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const module = require('expo-notifications') as Notifications;
