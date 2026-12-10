@@ -180,6 +180,59 @@ describe('Today: lessons for several students (MU-021)', () => {
     expect(screen.getByLabelText('To ayah, Aisha Khan')).toHaveDisplayValue('');
   });
 
+  it('fills a row from the Quran, across two surahs, from where the student stopped (MU-068)', async () => {
+    const fake = fakeClass();
+    const { calls, person } = await openLessons(fake, {
+      [`GET /students/${AISHA}/progress/summary`]: {
+        status: 200,
+        body: [
+          {
+            subject: { id: hifz.id, name: 'Hifz', kind: 'hifz' },
+            latest: { surah_from: 78, ayah_from: 31, surah_to: 78, ayah_to: 38 },
+            entries_last_30_days: 1,
+            average_rating_last_30_days: null,
+          },
+        ],
+      },
+    });
+    await person.press(screen.getByRole('button', { name: 'Choose in the Quran, Aisha Khan' }));
+    await person.press(await screen.findByRole('button', { name: 'An-Naba, ayah 39' }));
+    await person.press(screen.getByRole('button', { name: 'Next surah' }));
+    await person.press(screen.getByRole('button', { name: 'Surah 79, ayah 3' }));
+    await person.press(screen.getByRole('button', { name: 'Use this portion' }));
+
+    const aisha = screen.getByTestId(`lesson-${AISHA}`);
+    expect(await within(aisha).findByText('Until Surah 79, ayah 3')).toBeOnTheScreen();
+    expect(within(aisha).getByLabelText('From ayah, Aisha Khan')).toHaveDisplayValue('39');
+    await person.press(screen.getByRole('button', { name: 'Save lessons' }));
+    expect(await screen.findByText('1 lessons saved.')).toBeOnTheScreen();
+    expect(calls.find((c) => c.path.endsWith('/progress/bulk'))?.body).toEqual({
+      entries: [
+        expect.objectContaining({
+          student_id: AISHA,
+          surah_from: 78,
+          ayah_from: 39,
+          surah_to: 79,
+          ayah_to: 3,
+        }),
+      ],
+    });
+  });
+
+  it('drops the second surah when the ayahs are typed again (MU-068)', async () => {
+    const fake = fakeClass();
+    const { person } = await openLessons(fake);
+    await person.press(screen.getByRole('button', { name: 'Choose in the Quran, Aisha Khan' }));
+    await person.press(await screen.findByRole('button', { name: 'Al-Fatiha, ayah 7' }));
+    await person.press(screen.getByRole('button', { name: 'Next surah' }));
+    await person.press(screen.getByRole('button', { name: 'Surah 2, ayah 2' }));
+    await person.press(screen.getByRole('button', { name: 'Use this portion' }));
+    expect(await screen.findByText('Until Surah 2, ayah 2')).toBeOnTheScreen();
+    await person.clear(screen.getByLabelText('To ayah, Aisha Khan'));
+    await person.type(screen.getByLabelText('To ayah, Aisha Khan'), '7');
+    expect(screen.queryByText(/^Until /)).toBeNull();
+  });
+
   it('checks each row before sending and names the student', async () => {
     const fake = fakeClass();
     const { calls, person } = await openLessons(fake);

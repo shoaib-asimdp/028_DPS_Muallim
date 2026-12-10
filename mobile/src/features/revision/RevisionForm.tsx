@@ -116,6 +116,7 @@ export function RevisionForm({ initial, submitLabel, onSubmit, onCancel }: Props
         errors={errors}
         surahs={surahs.data}
         disabled={saving}
+        quran={{}}
       />
       {problem ? (
         <AppText variant="caption" color="danger" role="alert">

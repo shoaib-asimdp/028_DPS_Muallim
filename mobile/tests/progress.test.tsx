@@ -291,6 +291,111 @@ describe('Muallim records lessons (MU-020)', () => {
   });
 });
 
+describe('choosing the portion in the Quran (MU-068)', () => {
+  const summary = (latest: Entry) => ({
+    [`GET /students/${STUDENT}/progress/summary`]: {
+      status: 200,
+      body: [
+        {
+          subject: { id: hifz.id, name: 'Hifz', kind: 'hifz' },
+          latest,
+          entries_last_30_days: 1,
+          average_rating_last_30_days: 4,
+        },
+      ],
+    },
+  });
+
+  async function openLessonForm(routes: Record<string, Route>) {
+    const calls = await openSignedIn('muallim', `/muallim/students/${STUDENT}`, routes);
+    const person = userEvent.setup();
+    await person.press(await screen.findByRole('button', { name: 'Record lesson' }));
+    await screen.findByTestId('record-lesson');
+    await person.press(await screen.findByRole('radio', { name: 'Hifz' }));
+    return { calls, person };
+  }
+
+  it('opens after where the student stopped, and saves the tapped ayahs', async () => {
+    const lessons = fakeLessons([]);
+    const { calls, person } = await openLessonForm({
+      ...lessons.routes,
+      ...summary(entry('e0', { ayah_from: 1, ayah_to: 5 })),
+    });
+
+    await person.press(screen.getByRole('button', { name: 'Choose in the Quran' }));
+    // The last lesson ended at Al-Baqarah 5: the reader opens at 6, with two ayahs before it.
+    expect(await screen.findByRole('heading', { name: 'Al-Baqarah' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Al-Baqarah, ayah 4')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Al-Baqarah, ayah 3')).toBeNull();
+    await person.press(screen.getByRole('button', { name: 'Al-Baqarah, ayah 6' }));
+    await person.press(screen.getByRole('button', { name: 'Al-Baqarah, ayah 12' }));
+    await person.press(screen.getByRole('button', { name: 'Use this portion' }));
+
+    expect(await screen.findByDisplayValue('6')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('12')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Surah: 2 Al-Baqarah' })).toBeOnTheScreen();
+    await person.press(screen.getByRole('button', { name: 'Save lesson' }));
+    await screen.findByTestId('student-detail');
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      surah_from: 2,
+      ayah_from: 6,
+      surah_to: 2,
+      ayah_to: 12,
+    });
+  });
+
+  it('opens at the ayahs already typed, and fills pages when measured in pages', async () => {
+    const lessons = fakeLessons([]);
+    const { calls, person } = await openLessonForm(lessons.routes);
+    await person.press(screen.getByRole('radio', { name: 'Pages' }));
+    await person.press(screen.getByRole('button', { name: 'Choose in the Quran' }));
+    // Nothing typed and no earlier lesson: Al-Fatiha.
+    expect(await screen.findByRole('heading', { name: 'Al-Fatiha' })).toBeOnTheScreen();
+    await person.press(screen.getByRole('button', { name: 'Next surah' }));
+    await person.press(screen.getByRole('button', { name: 'Al-Baqarah, ayah 1' }));
+    await person.press(screen.getByRole('button', { name: 'Al-Baqarah, ayah 6' }));
+    await person.press(screen.getByRole('button', { name: 'Use this portion' }));
+    expect(await screen.findByDisplayValue('2')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('3')).toBeOnTheScreen();
+    expect(calls.some((c) => c.path.endsWith('/progress/summary'))).toBe(true);
+  });
+
+  it('changes nothing when cancelled', async () => {
+    const lessons = fakeLessons([]);
+    const { person } = await openLessonForm(lessons.routes);
+    await person.press(screen.getByRole('button', { name: 'Choose in the Quran' }));
+    await person.press(await screen.findByRole('button', { name: 'Al-Fatiha, ayah 2' }));
+    await person.press(
+      within(screen.getByTestId('quran-pick-bar')).getByRole('button', { name: 'Cancel' }),
+    );
+    await waitFor(() => expect(screen.queryByTestId('quran-reader')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Surah: none chosen' })).toBeOnTheScreen();
+  });
+
+  it('lets a parent open a lesson in the Quran, highlighted', async () => {
+    await openSignedIn('parent', '/parent/progress', {
+      ...reference,
+      'GET /auth/me': {
+        status: 200,
+        body: { ...user('parent'), children: [{ id: STUDENT, full_name: 'Aisha Khan' }] },
+      },
+      [`GET /students/${STUDENT}/progress`]: page([
+        entry('e1', { surah_from: 78, ayah_from: 1, surah_to: 78, ayah_to: 16 }),
+        entry('e2', { ...portion, book_lesson: 4 }),
+      ]),
+    });
+    const card = await screen.findByTestId('progress-e1');
+    expect(within(screen.getByTestId('progress-e2')).queryByText('Open in the Quran')).toBeNull();
+    await userEvent.setup().press(within(card).getByRole('button', { name: 'Open in the Quran' }));
+
+    expect(await screen.findByTestId('quran-screen')).toBeOnTheScreen();
+    expect(screen.getByRole('heading', { name: 'An-Naba' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('An-Naba, ayah 1')).toBeSelected();
+    expect(screen.getByLabelText('An-Naba, ayah 12')).toBeSelected();
+    expect(screen.queryByRole('button', { name: 'Use this portion' })).toBeNull();
+  });
+});
+
 describe('correcting a lesson (MU-022)', () => {
   it('shows the entry with Arabic surah name, rating and history', async () => {
     const lessons = fakeLessons([entry('e1')]);
