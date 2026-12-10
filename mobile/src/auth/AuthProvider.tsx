@@ -48,7 +48,16 @@ type AuthContextValue = {
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   /** Request as the signed-in user, refreshing an expired access token once. */
   request: <T>(method: HttpMethod, path: string, options?: AuthedRequestOptions) => Promise<T>;
+  /**
+   * Run `task` with the ending session on every sign-out, next to the server sign-out (for
+   * example removing this phone's push token, MU-065). Returns a function that removes it.
+   */
+  onSignOut: (task: SignOutTask) => () => void;
 };
+
+export type SignOutTask = (
+  request: <T>(method: HttpMethod, path: string, options?: AuthedRequestOptions) => Promise<T>,
+) => Promise<void>;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -71,6 +80,13 @@ export function AuthProvider({
   const [state, setState] = useState<AuthState>({ status: 'loading' });
   const [queryClient] = useState(createQueryClient);
   const [uncheckedSession, setUncheckedSession] = useState<AuthSession | null>(null);
+  const signOutTasks = useRef(new Set<SignOutTask>());
+  const onSignOut = useCallback((task: SignOutTask) => {
+    signOutTasks.current.add(task);
+    return () => {
+      signOutTasks.current.delete(task);
+    };
+  }, []);
   const sessionRef = useRef<AuthSession | null>(null);
   const clientRef = useRef<ApiClient | null>(clientOverride ?? null);
   const getClient = useCallback(() => (clientRef.current ??= getApiClient()), []);
@@ -199,6 +215,12 @@ export function AuthProvider({
       void clearOffline().catch(() => undefined);
       if (session && !session.isEnded) {
         const path = everywhere ? '/auth/logout?all=true' : '/auth/logout';
+        const send = <T,>(method: HttpMethod, taskPath: string, options?: AuthedRequestOptions) =>
+          session.request<T>(method, taskPath, { timeoutMs: LOGOUT_TIMEOUT_MS, ...options });
+        // Tasks first (they need the session), then the server sign-out; never blocking.
+        await Promise.all(
+          [...signOutTasks.current].map((task) => task(send).catch(() => undefined)),
+        );
         await session
           .request('POST', path, {
             body: { refresh_token: session.refreshToken },
@@ -260,8 +282,9 @@ export function AuthProvider({
       signOut,
       changePassword,
       request,
+      onSignOut,
     }),
-    [state, signIn, signOut, changePassword, request],
+    [state, signIn, signOut, changePassword, request, onSignOut],
   );
 
   return (

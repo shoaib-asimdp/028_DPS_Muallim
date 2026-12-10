@@ -18,6 +18,7 @@ from app.core.rate_limit import RateLimiter
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.db.session import build_engine, build_session_factory
+from app.services import push
 
 API_PREFIX = "/api/v1"
 
@@ -52,6 +53,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = build_session_factory(engine)
+    token = settings.expo_push_access_token
+    push.configure(
+        push.ExpoPushSender(
+            app.state.session_factory,
+            access_token=token.get_secret_value() if token else None,
+        )
+        if settings.push_enabled
+        else None
+    )
     app.state.login_limiter = RateLimiter(
         settings.login_attempts_per_address, settings.login_window_minutes * 60
     )

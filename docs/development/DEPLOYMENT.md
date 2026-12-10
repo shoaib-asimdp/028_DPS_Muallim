@@ -87,6 +87,10 @@ The privacy policy (`deploy/site/privacy.html`) is a draft: read it before launc
 
 Then sign in from the app. The mobile build points at `https://api.example.org/api/v1` through `EXPO_PUBLIC_API_URL` (MU-048).
 
+### 3.1 Push notifications (optional, MU-065)
+
+Phone notifications are off until you turn them on. Do this only once the app builds are linked to an Expo project and have push credentials (`MOBILE-BUILDS.md` §4.1). Set `PUSH_ENABLED=true` in `.env.prod`, and `EXPO_PUSH_ACCESS_TOKEN` if *Enhanced push security* is on in the Expo account. Then run `docker compose -f docker-compose.prod.yml up -d api`. Each push sends a short title (for example "Homework for Aisha Khan") through Expo and Apple or Google; the privacy policy says so.
+
 ## 4. Updates
 
 ```bash

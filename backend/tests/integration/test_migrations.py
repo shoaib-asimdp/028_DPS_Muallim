@@ -10,7 +10,7 @@ from app.db.base import NAMING_CONVENTION
 from app.models import Base
 from tests.conftest import alembic_config
 
-HEAD = "0011"  # notifications (MU-058)
+HEAD = "0012"  # homework seen, push devices (MU-065)
 
 
 def current_revision(url: str) -> str | None:
@@ -56,6 +56,7 @@ def test_only_approved_tables_exist(engine: Engine) -> None:
         "mistake_corrections",
         "revision_items",
         "notifications",
+        "push_devices",
     }
 
 

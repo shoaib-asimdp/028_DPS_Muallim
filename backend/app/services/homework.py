@@ -306,3 +306,13 @@ def void(db: Session, actor: User, item: Homework, *, reason: str) -> Homework:
     db.flush()
     db.refresh(item)
     return item
+
+
+def mark_seen(db: Session, parent: User, item: Homework) -> Homework:
+    """Record that a linked parent saw the homework (MU-065); only the first time counts."""
+    if item.seen_at is None:
+        item.seen_at = datetime.now(UTC)
+        item.seen_by = parent.id
+        db.flush()
+        _audit(db, parent, item, "mark_seen", {"after": {"seen_at": item.seen_at.isoformat()}})
+    return item

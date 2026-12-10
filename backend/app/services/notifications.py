@@ -36,6 +36,7 @@ from app.models import (
     UserRole,
 )
 from app.models.notification import BODY_MAX, TITLE_MAX
+from app.services import push
 
 
 class NotificationNotFoundError(Exception):
@@ -190,6 +191,13 @@ def notify(
     ]
     db.add_all(created)
     db.flush()
+    # The same news as a push to the recipients' phones, after the save commits (MU-065).
+    push.queue(
+        db,
+        [item.recipient_user_id for item in created],
+        clip(title, TITLE_MAX),
+        {"type": kind.value, "student_id": str(student.id)},
+    )
     return created
 
 

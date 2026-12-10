@@ -1,4 +1,4 @@
-export { AuthProvider, useAuth } from './AuthProvider';
+export { AuthProvider, useAuth, type SignOutTask } from './AuthProvider';
 export { AuthSession, type AuthSessionHandlers } from './authSession';
 export {
   validateChangePassword,

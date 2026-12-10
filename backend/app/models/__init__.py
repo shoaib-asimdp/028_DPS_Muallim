@@ -17,6 +17,7 @@ from app.models.mistake import (
 )
 from app.models.notification import Notification, NotificationType
 from app.models.progress import LessonOutcome, LessonType, ProgressEntry
+from app.models.push_device import PushDevice
 from app.models.refresh_token import RefreshToken
 from app.models.revision import RevisionItem, RevisionStatus
 from app.models.student import GuardianRelation, ParentStudentLink, Student, StudentStatus
@@ -43,6 +44,7 @@ __all__ = [
     "NotificationType",
     "ParentStudentLink",
     "ProgressEntry",
+    "PushDevice",
     "QuranSurah",
     "RefreshToken",
     "RevisionItem",

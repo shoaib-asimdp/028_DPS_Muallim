@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -15,7 +15,7 @@ from app.core.passwords import (
     verify_password,
 )
 from app.core.tokens import create_access_token, hash_refresh_token, new_refresh_token
-from app.models import RefreshToken, User
+from app.models import PushDevice, RefreshToken, User
 from app.services.audit import record_audit
 
 # Lockout (MU-008): this many consecutive wrong passwords lock the account for LOCKOUT.
@@ -173,7 +173,9 @@ def login(
 
 
 def revoke_all_sessions(db: Session, user: User, *, now: datetime) -> None:
-    """Revoke every refresh token of the user and invalidate their access tokens."""
+    """Revoke every refresh token of the user and invalidate their access tokens. Their
+    phones stop getting push notifications too (MU-065) until signed in again."""
+    db.execute(delete(PushDevice).where(PushDevice.user_id == user.id))
     db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))

@@ -10,6 +10,7 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from sqlalchemy.orm import object_session
 
 from app.api.deps import ActiveUserDep, DbSession, MuallimDep
 from app.core.errors import AppError
@@ -78,8 +79,11 @@ def view(
         SubjectRef(id=subject.id, name=subject.name, kind=subject.kind) if subject else None
     )
     if viewer.role is UserRole.MUALLIM:
+        session = object_session(item)
+        seen_by = session.get(User, item.seen_by) if session and item.seen_by else None
         return HomeworkMuallim(
             **values,
+            seen_by_name=seen_by.full_name if seen_by else None,
             recorded_by=item.recorded_by,
             voided_at=item.voided_at,
             void_reason=item.void_reason,
@@ -189,6 +193,23 @@ def void_homework(
         raise AppError(409, "CONFLICT", "This homework is already voided.") from None
     db.commit()
     return _muallim_view(db, item, user)
+
+
+@router.post("/{homework_id}/seen", response_model=HomeworkPublic, responses=_ERRORS)
+def mark_homework_seen(
+    student_id: uuid.UUID, homework_id: uuid.UUID, user: ActiveUserDep, db: DbSession
+) -> HomeworkPublic:
+    """A linked parent marks homework as seen (MU-065). The first time is kept; marking it
+    again changes nothing. This is the only record a parent writes; students cannot."""
+    if user.role is not UserRole.PARENT:
+        raise AppError(403, "FORBIDDEN", "Only a parent can mark homework as seen.")
+    student = _student(db, user, student_id)
+    item = _item(db, user, student, homework_id)
+    item = service.mark_seen(db, user, item)
+    db.commit()
+    result = view(item, _subjects(db, [item]), user)
+    assert isinstance(result, HomeworkPublic)  # noqa: S101 - parents get the public view
+    return result
 
 
 @class_router.post(

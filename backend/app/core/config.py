@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     # Sign-in attempts allowed per client address in the window (0 = no limit), MU-062.
     login_attempts_per_address: int = Field(default=20, ge=0, le=1000)
     login_window_minutes: int = Field(default=15, ge=1, le=1440)
+    # Push notifications through Expo (MU-065). Off unless turned on; the access token is
+    # only needed when "enhanced push security" is on in the Expo account.
+    push_enabled: bool = False
+    expo_push_access_token: SecretStr | None = None
 
     _jwt_secret_is_ephemeral: bool = PrivateAttr(default=False)
 
@@ -55,7 +59,9 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
 
-    @field_validator("enable_docs", "jwt_secret", "test_database_url", mode="before")
+    @field_validator(
+        "enable_docs", "jwt_secret", "test_database_url", "expo_push_access_token", mode="before"
+    )
     @classmethod
     def _empty_as_none(cls, value: object) -> object:
         return None if value == "" else value

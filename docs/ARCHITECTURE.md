@@ -342,6 +342,19 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
   - Lessons carry an id made on the phone, so a resend after a lost reply is recognised by the server, not recorded twice. Attendance is a per-day overwrite, so resending it is harmless.
 - **What's kept on the phone:** AsyncStorage keys are `muallim.offline.<user id>.<name>`. They never hold tokens. Sign-out, the end of a session and signing in as another account remove them.
 
+### 7.5 Push notifications (MU-065)
+
+- **Server:** `notifications.notify` also calls `push.queue`. That looks up the recipients' phones (`push_devices`) and adds a message to the session's `info`.
+  - A SQLAlchemy `after_commit` hook hands the queue to the sender. `after_rollback` drops it, so a failed save pushes nothing.
+  - `ExpoPushSender` posts to Expo in a single background thread, 100 messages at a time, and deletes tokens Expo reports as `DeviceNotRegistered`.
+  - Nothing is queued unless `PUSH_ENABLED` is set. Tests install a fake sender.
+- **What a push carries:** the title "Muallim", the alert's short title as the body, and `{type, student_id}`. Never the details, remarks or notes.
+- **App:** `PushProvider`, inside the auth and outbox providers.
+  - It never asks on start-up: the Profile's *Turn on phone notifications* asks. When already allowed, it registers again quietly at each sign-in.
+  - It removes the phone on sign-out through `onSignOut` in `AuthProvider`, before the server sign-out.
+  - A tap opens the role's Alerts; a notification arriving while the app is open refreshes the notification queries.
+  - It is not offered without an Expo project id, on the web, or to the Muallim.
+
 ## 8. Privacy and security requirements
 
 | # | Requirement | Where designed |

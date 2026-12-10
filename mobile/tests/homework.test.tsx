@@ -1,4 +1,4 @@
-import { screen, userEvent, within } from '@testing-library/react-native';
+import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
 
 import { addDays, todayIso } from '@/utils/dates';
 
@@ -40,6 +40,8 @@ function homework(id: string, overrides: Record<string, unknown> = {}): Item {
     quality_rating: null,
     review_remarks: null,
     created_at: '2026-03-14T08:00:00Z',
+    seen_at: null,
+    seen_by_name: null,
     voided_at: null,
     void_reason: null,
     recorded_by: 'm',
@@ -133,6 +135,20 @@ function fakeHomework(initial: Item[]) {
   }
   return { routes };
 }
+
+describe('the Muallim sees who marked homework as seen (MU-065)', () => {
+  it.each([
+    [{ seen_at: null, seen_by_name: null }, 'Not yet'],
+    [{ seen_at: `${TODAY}T09:00:00Z`, seen_by_name: 'Fatima Khan' }, 'Fatima Khan, '],
+    [{ seen_at: `${TODAY}T09:00:00Z`, seen_by_name: null }, 'A former parent account, '],
+  ])('%j', async (seen, text) => {
+    const { routes } = fakeHomework([homework('h1', seen)]);
+    await openSignedIn('muallim', `/muallim/students/${AISHA}/homework/h1`, routes);
+    await waitFor(() => expect(screen.getByText('Seen by a parent')).toBeOnTheScreen());
+    const expected = seen.seen_at ? text + formatShort(todayIso(new Date(seen.seen_at))) : text;
+    expect(screen.getByText(expected)).toBeOnTheScreen();
+  });
+});
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -389,6 +405,61 @@ describe('parent and student Homework tabs (MU-034, MU-036)', () => {
     expect(within(reviewed).getByText('Needs more practice')).toBeOnTheScreen();
     expect(within(reviewed).getByLabelText('Rated 2 out of 5')).toBeOnTheScreen();
     expect(calls.some((c) => c.query.has('include_voided'))).toBe(false);
+  });
+
+  it('lets a parent mark homework as seen, once (MU-065)', async () => {
+    let shown = [homework('h1', { title: 'Later' }), homework('h3', { title: 'Now' })];
+    const seenAt = `${TODAY}T09:00:00Z`;
+    const calls = await openSignedIn('parent', '/parent/homework', {
+      'GET /auth/me': {
+        status: 200,
+        body: {
+          ...user('parent'),
+          children: [{ id: AISHA, full_name: 'Aisha Khan', status: 'active' }],
+        },
+      },
+      [`GET /students/${AISHA}/homework`]: (call: Call) => {
+        const statuses = call.query.getAll('status');
+        return page(shown.filter((item) => statuses.includes(item.status as string)));
+      },
+      [`POST /students/${AISHA}/homework/h3/seen`]: () => {
+        shown = shown.map((item) => (item.id === 'h3' ? { ...item, seen_at: seenAt } : item));
+        return { status: 200, body: shown[1] };
+      },
+    });
+
+    const card = await screen.findByTestId('homework-h3');
+    await userEvent.setup().press(within(card).getByRole('button', { name: 'Mark as seen' }));
+
+    expect(
+      await within(screen.getByTestId('homework-h3')).findByText(
+        `Seen by a parent ${formatShort(todayIso(new Date(seenAt)))}`,
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('homework-h3')).queryByRole('button', { name: 'Mark as seen' }),
+    ).toBeNull();
+    expect(
+      within(screen.getByTestId('homework-h1')).getByRole('button', { name: 'Mark as seen' }),
+    ).toBeOnTheScreen();
+    expect(calls.filter((c) => c.path.endsWith('/seen'))).toHaveLength(1);
+  });
+
+  it('shows a student when a parent saw it, without the button', async () => {
+    await openSignedIn('student', '/student/homework', {
+      'GET /auth/me': { status: 200, body: { ...user('student'), student_id: AISHA } },
+      [`GET /students/${AISHA}/homework`]: (call: Call) =>
+        page(
+          call.query.getAll('status').includes('assigned')
+            ? [homework('h1', { seen_at: `${TODAY}T09:00:00Z` }), homework('h2')]
+            : [],
+        ),
+    });
+    await screen.findByTestId('homework-h1');
+    expect(
+      within(screen.getByTestId('homework-h1')).getByText(/^Seen by a parent /),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Mark as seen' })).toBeNull();
   });
 
   it('tells a student when there is no homework', async () => {

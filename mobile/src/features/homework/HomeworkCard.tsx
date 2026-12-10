@@ -1,12 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Card, ListRow, StatusChip } from '@/components/ui';
+import { useAuth } from '@/auth';
+import { AppText, Button, Card, ListRow, StatusChip } from '@/components/ui';
 import { stars } from '@/features/progress/format';
 import { Remarks } from '@/features/progress/ProgressCard';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
 import { formatDate, todayIso } from '@/utils/dates';
 
+import { useMarkSeen } from './api';
 import { dueText, dueTone } from './due';
 import type { Homework } from './types';
 
@@ -14,6 +16,43 @@ function subtitle(item: Homework): string {
   return [t('homework.assignedOn', { date: formatDate(item.assigned_on) }), item.subject?.name]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** The day a parent marked homework as seen, on this phone's calendar. */
+export function seenDay(seenAt: string): string {
+  return formatDate(todayIso(new Date(seenAt)));
+}
+
+/** A parent's "Mark as seen" (MU-065), or when it was seen. */
+function Seen({ item }: { item: Homework }) {
+  const { user } = useAuth();
+  const markSeen = useMarkSeen(item.student_id);
+  if (item.seen_at) {
+    return (
+      <AppText variant="caption" color="textMuted">
+        {t('homework.seenOn', { date: seenDay(item.seen_at) })}
+      </AppText>
+    );
+  }
+  if (user?.role !== 'parent' || item.status !== 'assigned') {
+    return null;
+  }
+  return (
+    <View style={styles.review}>
+      <Button
+        title={t('homework.markSeen')}
+        variant="secondary"
+        loading={markSeen.isPending}
+        accessibilityHint={t('homework.markSeenHint')}
+        onPress={() => markSeen.mutate(item.id)}
+      />
+      {markSeen.isError ? (
+        <AppText color="danger" role="alert">
+          {markSeen.error.message}
+        </AppText>
+      ) : null}
+    </View>
+  );
 }
 
 /** One piece of homework with its review, everything visible (parents and students). */
@@ -28,6 +67,7 @@ export function HomeworkCard({ item }: { item: Homework }) {
         </AppText>
         <StatusChip label={dueText(item, today)} tone={dueTone(item, today)} />
         {item.instructions ? <Remarks text={item.instructions} /> : null}
+        <Seen item={item} />
         {item.status !== 'assigned' ? (
           <View style={styles.review}>
             <AppText variant="caption" color="textMuted">

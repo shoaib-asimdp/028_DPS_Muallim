@@ -37,3 +37,10 @@ jest.mock('expo-crypto', () => ({
   ...jest.requireActual<object>('expo-crypto'),
   randomUUID: () => (jest.requireActual('crypto') as { randomUUID: () => string }).randomUUID(),
 }));
+
+// Notifications (MU-065): a controllable stand-in; see tests/notificationsMock.ts.
+jest.mock('expo-notifications', () => jest.requireActual('./notificationsMock').notificationsModule);
+
+beforeEach(() => {
+  (jest.requireActual('./notificationsMock') as typeof import('./notificationsMock')).resetNotifications();
+});

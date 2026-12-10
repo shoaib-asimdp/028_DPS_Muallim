@@ -1,5 +1,8 @@
 """TESTING-STRATEGY §5: every write route refuses parents and students with 403.
 
+The one exception is a linked parent marking homework as seen (MU-065): students are still
+refused there, and the parent's side is tested in test_homework_seen.py.
+
 Routes are discovered from the app, so a new write route is checked automatically.
 """
 
@@ -25,7 +28,14 @@ SELF_SERVICE = {
     # Your own notifications (MU-058; S4 is tested in test_notifications.py).
     "/notifications/read-all",
     "/notifications/{notification_id}/read",
+    # Your own phones for push notifications (MU-065; tested in test_push.py).
+    "/devices",
+    "/devices/remove",
 }
+
+
+# Writes a parent may make (students may not); see test_homework_seen.py.
+PARENT_WRITES = {("POST", "/students/{student_id}/homework/{homework_id}/seen")}
 
 
 def write_routes(app: FastAPI) -> list[tuple[str, str]]:
@@ -54,6 +64,8 @@ def _discovered() -> list[tuple[str, str]]:
 def test_parents_and_students_cannot_write(
     client: TestClient, people: People, role: str, method: str, path: str
 ) -> None:
+    if role == "parent" and (method, path) in PARENT_WRITES:
+        pytest.skip("a parent may make this write (MU-065)")
     url = "/api/v1" + re.sub(r"\{[^}]+\}", str(uuid.uuid4()), path)
     response = client.request(method, url, json={}, headers=people.as_role(role))
     assert response.status_code == 403, (method, path, response.text)
@@ -62,6 +74,8 @@ def test_parents_and_students_cannot_write(
 
 def test_p1_muallim_is_not_forbidden_on_any_write(client: TestClient, people: People) -> None:
     for method, path in _discovered():
+        if (method, path) in PARENT_WRITES:
+            continue  # the parent's own confirmation; the Muallim is refused on purpose
         url = "/api/v1" + re.sub(r"\{[^}]+\}", str(uuid.uuid4()), path)
         response = client.request(method, url, json={}, headers=people.muallim)
         assert response.status_code != 403, (method, path)
