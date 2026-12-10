@@ -1853,3 +1853,20 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 7. **Student screen** opens with a blue card holding the student's initials, name, status and enrolment.
 
 **Out of scope:** a logo; custom fonts.
+
+### MU-075 — WhatsApp for families, and real Zoom, Google Meet and WhatsApp logos
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim (Parent, Student see the logos) · **Priority:** Could
+
+**Story:** As a Muallim, I want to reach a student's parents on WhatsApp from the app, with ready messages for an open class or a recorded lesson. I also want Zoom, Google Meet and WhatsApp shown with their real logos, so I can contact families fast and recognise each service at a glance.
+
+**Business value:** Families already use WhatsApp. One tap from the right screen, with the message already written, saves the Muallim time every day.
+
+**Acceptance criteria**
+1. **Contact:** the parent screen and a student's parent list offer *Message on WhatsApp* when the parent has a usable number. `+92…` and `0092…` keep their code; a local `0300…` gets 92; anything too short or too long gets no button.
+2. **Class open:** while an invitation is open, each parent with a number gets *Tell <name> on WhatsApp*, with a ready message to open the Muallim app to join. The class link is never in the message: families open it in the app (MU-069).
+3. **Lesson:** a recorded (not voided) lesson offers *Send to <name> on WhatsApp*, with the portion, date, outcome and rating.
+4. **Nothing sent by the app:** WhatsApp opens (`https://wa.me/…`) with the message for the Muallim to check and send. If it can't be opened, the app says so.
+5. **Real logos:** from Simple Icons (CC0; licence in `mobile/assets/icons/brands`), in each brand's colour, or white on a filled button. They appear on the Zoom and Google Meet choice, the saved link, *Start meeting*, the family's *Join class*, and every WhatsApp button. Logos are decorative; the words name the service.
+6. The phone help text asks for the country code.
+
+**Out of scope:** sending messages from the server (WhatsApp Business API); messages from parents to the Muallim.
