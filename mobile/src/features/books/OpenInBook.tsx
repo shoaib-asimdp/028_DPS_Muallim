@@ -17,6 +17,7 @@ export function OpenInBook({
   return (
     <Button
       title={t('books.open')}
+      icon="books"
       variant="secondary"
       accessibilityLabel={`${t('books.open')}, ${entry.book.title}`}
       onPress={() =>

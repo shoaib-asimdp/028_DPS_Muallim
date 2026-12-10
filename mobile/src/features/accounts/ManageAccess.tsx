@@ -49,6 +49,7 @@ export function ManageAccess({ userId, name, loginId, isActive }: Props) {
       ) : null}
       <Button
         title={t('account.reset')}
+        icon="password"
         variant="secondary"
         fullWidth
         loading={reset.isPending}

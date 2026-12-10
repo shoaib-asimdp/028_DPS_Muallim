@@ -33,6 +33,7 @@ export default function HomeworkDueScreen() {
       <Stack.Screen options={{ title: t('homework.dueTitle') }} />
       <Button
         title={t('homework.assignMany')}
+        icon="add"
         fullWidth
         onPress={() => router.push('/muallim/homework/new')}
       />

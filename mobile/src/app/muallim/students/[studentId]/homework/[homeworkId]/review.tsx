@@ -117,6 +117,7 @@ function ReviewForm({ item, studentId }: { item: Homework; studentId: string }) 
       ) : null}
       <Button
         title={t('homework.saveReview')}
+        icon="save"
         fullWidth
         loading={update.isPending}
         onPress={() => void submit()}

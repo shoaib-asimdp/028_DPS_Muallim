@@ -26,6 +26,7 @@ function ClassCard({ item }: { item: Invitation }) {
         </AppText>
         <Button
           title={t('meeting.join')}
+          icon="video"
           accessibilityLabel={t('meeting.joinLabel', { name: item.student_name })}
           fullWidth
           loading={join.isPending}

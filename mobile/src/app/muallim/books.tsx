@@ -134,6 +134,7 @@ function AddBook() {
         <>
           <Button
             title={file ? t('books.otherPdf') : t('books.choosePdf')}
+            icon="pdf"
             variant="secondary"
             disabled={busy}
             onPress={() => void pick()}
@@ -170,7 +171,13 @@ function AddBook() {
           {message.text}
         </AppText>
       ) : null}
-      <Button title={t('books.addButton')} fullWidth loading={busy} onPress={() => void add()} />
+      <Button
+        title={t('books.addButton')}
+        icon="add"
+        fullWidth
+        loading={busy}
+        onPress={() => void add()}
+      />
     </Card>
   );
 }
@@ -208,6 +215,7 @@ function BookRow({ book }: { book: Book }) {
           <View style={styles.actions}>
             <Button
               title={t('common.save')}
+              icon="save"
               disabled={update.isPending || !title.trim()}
               onPress={() => void change({ title: title.trim(), subject_id: subjectId || null })}
             />
@@ -228,6 +236,7 @@ function BookRow({ book }: { book: Book }) {
           <View style={styles.actions}>
             <Button
               title={t('books.read')}
+              icon="books"
               variant="secondary"
               accessibilityLabel={`${t('books.read')}, ${book.title}`}
               onPress={() =>
@@ -236,12 +245,14 @@ function BookRow({ book }: { book: Book }) {
             />
             <Button
               title={t('books.edit')}
+              icon="edit"
               variant="ghost"
               accessibilityLabel={`${t('books.edit')}, ${book.title}`}
               onPress={() => setEditing(true)}
             />
             <Button
               title={book.archived_at ? t('books.restore') : t('books.archive')}
+              icon={book.archived_at ? 'restore' : 'archive'}
               variant="ghost"
               accessibilityLabel={`${book.archived_at ? t('books.restore') : t('books.archive')}, ${book.title}`}
               disabled={update.isPending}

@@ -47,6 +47,7 @@ export function StudentRevision({ student }: { student: Student }) {
       {student.status !== 'left' ? (
         <Button
           title={t('revision.schedule')}
+          icon="add"
           fullWidth
           onPress={() => router.push(`${base}/new`)}
         />

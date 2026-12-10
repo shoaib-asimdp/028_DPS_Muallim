@@ -34,6 +34,7 @@ export function AccountActions() {
       ) : null}
       <Button
         title={t('auth.changePassword')}
+        icon="password"
         variant="secondary"
         fullWidth
         disabled={signingOut}
@@ -41,6 +42,7 @@ export function AccountActions() {
       />
       <Button
         title={t('auth.signOut')}
+        icon="signOut"
         variant="secondary"
         fullWidth
         loading={signingOut}
@@ -48,6 +50,7 @@ export function AccountActions() {
       />
       <Button
         title={t('auth.signOutEverywhere')}
+        icon="signOut"
         variant="ghost"
         fullWidth
         disabled={signingOut}

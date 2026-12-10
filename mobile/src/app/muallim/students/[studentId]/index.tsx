@@ -111,6 +111,7 @@ export default function StudentScreen() {
       ) : null}
       <Button
         title={t('common.edit')}
+        icon="edit"
         variant="secondary"
         fullWidth
         disabled={update.isPending}
@@ -118,6 +119,7 @@ export default function StudentScreen() {
       />
       <Button
         title={t('report.open')}
+        icon="reports"
         variant="secondary"
         fullWidth
         onPress={() => router.push(`/muallim/students/${data.id}/report`)}
@@ -125,6 +127,7 @@ export default function StudentScreen() {
       {archived ? (
         <Button
           title={t('student.restore')}
+          icon="restore"
           variant="secondary"
           fullWidth
           loading={update.isPending}
@@ -133,6 +136,7 @@ export default function StudentScreen() {
       ) : (
         <Button
           title={t('student.archive')}
+          icon="archive"
           variant="danger"
           fullWidth
           loading={update.isPending}

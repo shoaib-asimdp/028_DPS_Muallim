@@ -88,6 +88,7 @@ export function MistakeRow({ item, onPress }: { item: Mistake; onPress: () => vo
   const { data: surahs } = useSurahs();
   return (
     <ListRow
+      icon="mistakes"
       testID={`mistake-${item.id}`}
       title={mistakeHeading(item)}
       subtitle={[formatPortion(item, surahs), formatDate(item.noticed_on), item.description]

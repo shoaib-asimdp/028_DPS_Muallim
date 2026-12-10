@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } f
 import { layout, radius, spacing, useColors, type ColorToken, type Palette } from '@/theme';
 
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -11,6 +12,8 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   variant?: ButtonVariant;
   loading?: boolean;
   fullWidth?: boolean;
+  /** A leading icon (MU-071); the title still says what the button does. */
+  icon?: IconName;
 };
 
 const variantStyles = (
@@ -29,6 +32,7 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
+  icon,
   onPress,
   ...rest
 }: ButtonProps) {
@@ -54,6 +58,8 @@ export function Button({
       <View style={styles.content}>
         {loading ? (
           <ActivityIndicator testID="button-spinner" color={colors[look.text]} />
+        ) : icon ? (
+          <Icon name={icon} size={20} color={look.text} />
         ) : null}
         <AppText variant="label" color={look.text}>
           {title}

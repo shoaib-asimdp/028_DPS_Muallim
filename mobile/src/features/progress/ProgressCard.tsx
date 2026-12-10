@@ -57,6 +57,7 @@ export function ProgressRow({ entry, onPress }: { entry: ProgressEntry; onPress:
   const { data: surahs } = useSurahs();
   return (
     <ListRow
+      icon={entry.book ? 'books' : 'lessons'}
       testID={`progress-${entry.id}`}
       title={formatPortion(entry, surahs)}
       subtitle={[heading(entry), stars(entry.quality_rating)].filter(Boolean).join(' · ')}

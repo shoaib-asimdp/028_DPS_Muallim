@@ -44,6 +44,7 @@ export function SharePdfButton({ html, title }: { html: string; title: string })
     <View style={styles.body}>
       <Button
         title={t('report.pdf.share')}
+        icon="share"
         variant="secondary"
         loading={busy}
         accessibilityHint={t('report.pdf.shareHint')}

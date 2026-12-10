@@ -76,6 +76,7 @@ function SubjectRow({
           <View style={styles.actions}>
             <Button
               title={t('common.save')}
+              icon="save"
               disabled={busy || !name.trim()}
               onPress={() => {
                 onChange([{ id: subject.id, changes: { name: name.trim() } }]);
@@ -120,6 +121,7 @@ function SubjectRow({
             />
             <Button
               title={t('subjects.rename')}
+              icon="edit"
               variant="ghost"
               disabled={busy}
               onPress={() => setRenaming(true)}
@@ -198,6 +200,7 @@ export default function SubjectsScreen() {
         />
         <Button
           title={t('subjects.add')}
+          icon="add"
           fullWidth
           loading={create.isPending}
           onPress={() => void add()}

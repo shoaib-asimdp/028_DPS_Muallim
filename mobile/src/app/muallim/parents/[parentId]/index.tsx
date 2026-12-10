@@ -71,6 +71,7 @@ export default function ParentScreen() {
       </Card>
       <Button
         title={t('common.edit')}
+        icon="edit"
         variant="secondary"
         fullWidth
         onPress={() => router.push(`/muallim/parents/${data.id}/edit`)}
@@ -81,6 +82,7 @@ export default function ParentScreen() {
       ) : (
         data.children.map((child) => (
           <ListRow
+            icon="profile"
             key={child.id}
             title={child.full_name}
             subtitle={`${t(`relationship.${child.relationship}`)} · ${statusLabel(child.status)}`}

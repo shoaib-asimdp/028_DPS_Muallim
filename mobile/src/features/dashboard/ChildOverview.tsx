@@ -1,14 +1,14 @@
 import { useRouter, type Href } from 'expo-router';
 import { View } from 'react-native';
 
-import { AppText } from '@/components/ui';
+import { AppText, type IconName } from '@/components/ui';
 import { HomeworkRow } from '@/features/homework/HomeworkCard';
 import { ProgressRow } from '@/features/progress/ProgressCard';
 import { RevisionRow } from '@/features/revision/RevisionCard';
 import { t } from '@/i18n';
 import { formatDate } from '@/utils/dates';
 
-import { StatTile, TileGrid } from './StatTile';
+import { SectionTitle, StatTile, TileGrid } from './StatTile';
 import { overdueText } from './text';
 import type { ChildDashboard } from './types';
 
@@ -34,10 +34,18 @@ const ROUTES: Record<
   },
 };
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: IconName;
+  children: React.ReactNode;
+}) {
   return (
     <View>
-      <AppText variant="subtitle">{title}</AppText>
+      <SectionTitle title={title} icon={icon} />
       {children}
     </View>
   );
@@ -54,12 +62,14 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
       <TileGrid>
         <StatTile
           testID="tile-lessons"
+          icon="lessons"
           label={t('dash.lessons30')}
           value={data.lessons_last_30}
           onPress={() => router.push(go.lessons)}
         />
         <StatTile
           testID="tile-homework"
+          icon="homework"
           label={t('dash.homeworkToDo')}
           value={data.homework_pending}
           detail={overdueText(data.homework_overdue)}
@@ -68,6 +78,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
         />
         <StatTile
           testID="tile-mistakes"
+          icon="mistakes"
           label={t('dash.mistakesOpen')}
           value={data.mistakes.open}
           detail={
@@ -80,6 +91,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
         />
         <StatTile
           testID="tile-attendance"
+          icon="attendance"
           label={t('dash.attendanceMonth')}
           value={month.rate === null ? t('dash.noneYet') : `${month.rate}%`}
           detail={month.absent ? t('dash.absent', { count: month.absent }) : undefined}
@@ -88,6 +100,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
         />
         <StatTile
           testID="tile-revision"
+          icon="revision"
           label={t('dash.revisionOverdue')}
           value={data.revision_overdue}
           detail={
@@ -99,7 +112,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
           onPress={() => router.push(go.revision)}
         />
       </TileGrid>
-      <Section title={t('dash.latestLessons')}>
+      <Section title={t('dash.latestLessons')} icon="lessons">
         {data.latest_lessons.length === 0 ? (
           <AppText color="textMuted">{t('dash.noLessons')}</AppText>
         ) : null}
@@ -107,7 +120,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
           <ProgressRow key={entry.id} entry={entry} onPress={() => router.push(go.lessons)} />
         ))}
       </Section>
-      <Section title={t('dash.nextHomework')}>
+      <Section title={t('dash.nextHomework')} icon="homework">
         {data.next_homework.length === 0 ? (
           <AppText color="textMuted">{t('dash.noHomework')}</AppText>
         ) : null}
@@ -115,7 +128,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
           <HomeworkRow key={item.id} item={item} onPress={() => router.push(go.homework)} />
         ))}
       </Section>
-      <Section title={t('dash.nextRevision')}>
+      <Section title={t('dash.nextRevision')} icon="revision">
         {data.next_revision.length === 0 ? (
           <AppText color="textMuted">{t('dash.noRevision')}</AppText>
         ) : null}
