@@ -260,15 +260,19 @@ describe('student dashboard (MU-043)', () => {
 });
 
 describe('dashboard freshness', () => {
-  it('marks dashboards stale after any saved change', async () => {
+  it('marks dashboards and reports stale after any saved change', async () => {
     const client = createQueryClient();
     client.setQueryData(['dashboard', 'self', TODAY], { role: 'muallim' });
+    client.setQueryData(['report', 'class', '2026-12-01', '2026-12-31'], { students: [] });
     client.setQueryData(['students'], []);
     await client
       .getMutationCache()
       .build(client, { mutationFn: () => Promise.resolve('saved') })
       .execute(undefined);
     expect(client.getQueryState(['dashboard', 'self', TODAY])?.isInvalidated).toBe(true);
+    expect(
+      client.getQueryState(['report', 'class', '2026-12-01', '2026-12-31'])?.isInvalidated,
+    ).toBe(true);
     expect(client.getQueryState(['students'])?.isInvalidated).toBe(false);
     client.clear();
   });

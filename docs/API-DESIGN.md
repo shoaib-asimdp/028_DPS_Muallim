@@ -123,8 +123,8 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Reports
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/report` | S | `?from=&to=` — lessons by type/subject, average ratings, homework completion %, mistakes opened/corrected, attendance %, revision completion %. Parent/student get the same figures without private fields. |
-| GET | `/reports/class` | M | `?from=&to=` per-student summary table |
+| GET | `/students/{student_id}/report` | S | `?from=&to=` (inclusive; default this month; at most a year, else 422) — lessons (total, average rating, outcomes, by type and by subject), homework due in the period (completion % = completed ÷ completed + incomplete), mistakes (noticed, major, corrected in the period, still open), attendance (% = present + late ÷ marked), revision scheduled in the period (completion % = done ÷ done + missed; rescheduled items counted as `moved`). Percentages are `null` when nothing counts. Voided records left out. Parent/student get the same figures for their own scope; anyone else 404 (MU-060). |
+| GET | `/reports/class` | M | `?from=&to=` as above. One row per active or paused student, by name: lessons, average rating, homework %, mistakes still open, attendance %, revision %, with the counts behind each % (MU-060). |
 
 ### Notifications
 | Method | Path | Access | Notes |

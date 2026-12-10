@@ -11,6 +11,7 @@ from app.api.v1 import (
     notifications,
     parents,
     progress,
+    reports,
     revision,
     students,
     subjects,
@@ -35,3 +36,4 @@ api_router.include_router(revision.due_router)
 api_router.include_router(revision.router)
 api_router.include_router(notifications.router)
 api_router.include_router(dashboard.router)
+api_router.include_router(reports.router)

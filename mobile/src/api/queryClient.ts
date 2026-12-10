@@ -16,9 +16,12 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
 /** Server-data cache (ARCHITECTURE A9). One per signed-in session; cleared on sign-out. */
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
-    // Dashboards sum up everything, so any saved change makes them stale (MU-059).
+    // Dashboards and reports sum up everything, so any saved change makes them stale.
     mutationCache: new MutationCache({
-      onSuccess: () => void client.invalidateQueries({ queryKey: ['dashboard'] }),
+      onSuccess: () => {
+        void client.invalidateQueries({ queryKey: ['dashboard'] });
+        void client.invalidateQueries({ queryKey: ['report'] });
+      },
     }),
     defaultOptions: {
       queries: { retry: shouldRetry, staleTime: 30_000 },

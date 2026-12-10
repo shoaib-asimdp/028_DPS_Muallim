@@ -115,6 +115,12 @@ export default function StudentScreen() {
         disabled={update.isPending}
         onPress={() => router.push(`/muallim/students/${data.id}/edit`)}
       />
+      <Button
+        title={t('report.open')}
+        variant="secondary"
+        fullWidth
+        onPress={() => router.push(`/muallim/students/${data.id}/report`)}
+      />
       {archived ? (
         <Button
           title={t('student.restore')}

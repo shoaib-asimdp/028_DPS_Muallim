@@ -1422,3 +1422,35 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** counts against fixtures; PC5; student cannot pass another `student_id`; voided and archived left out; activity merging.
 **E2E tests:** each role's Home loads and leads to the detail screens (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-060 — Reports (combines MU-044, MU-045)
+**Epic:** E10 · **Phase:** 5 · **Role:** Muallim, Parent, Student · **Priority:** Should
+
+**Story:** As the Muallim, I want a student's progress over a period and a class table for the same period, so that I can discuss progress with parents and spot who is falling behind. Parents and students see the same report for their own scope.
+
+**Business value:** Evidence-based parent conversations; a whole-class overview.
+
+**Acceptance criteria**
+1. **Period:** `?from=&to=` (inclusive). The default is the current month. A range ending before it starts, or longer than a year, → 422. Only non-voided records count.
+2. **`GET /students/{id}/report` (MU-044):** the Muallim for any student, a parent for a linked child, a student for themself; anyone else → 404 (PC2, S2). Figures:
+   - **Lessons:** total, average rating, outcomes, and by type and by subject (count and average rating), by `entry_date`.
+   - **Homework** due in the period: completed, incomplete, excused, still assigned. Completion % = completed ÷ (completed + incomplete).
+   - **Mistakes:** noticed in the period (and how many major), corrected in the period, and noticed in the period but still open.
+   - **Attendance:** counts by status; % = present + late ÷ marked (as on the attendance screen).
+   - **Revision** scheduled in the period: done, missed, cancelled, pending, and moved (rescheduled). Completion % = done ÷ (done + missed), not counting moved items.
+   - Every % is `null` when nothing counts (no zero-denominator errors).
+3. **`GET /reports/class` (MU-045):** Muallim only (P3). One row per active or paused student, by name: lessons, average rating, homework %, mistakes still open, attendance %, revision %.
+4. **Mobile:**
+   - The Muallim's Reports tab shows the class report. Each row says "Needs attention" with the reason in words: low attendance, homework behind, revision behind, or no lessons. A row opens the student's report.
+   - The student report screen opens from the student page (Muallim), from the parent's Home (for the chosen child) and from the student's Home.
+   - Period choice: this month, last month, last 3 months.
+   - Loading, error (retry) and empty states.
+
+**Backend tasks:** report service (grouped aggregates for one or many students); the two routes.
+**Mobile tasks:** `features/reports`; `muallim/(tabs)/reports.tsx`; `muallim/students/[studentId]/report.tsx`; `parent/report.tsx`; `student/report.tsx`.
+**Database tasks:** None (existing indexes).
+**Security considerations:** PC2/S2 scoping, P3; no private fields (figures only).
+**Unit tests:** percentages, including zero denominators; period presets; attention reasons.
+**Integration tests:** figures match fixtures; voided left out; PC2/S2; P3; range validation.
+**E2E tests:** view a monthly report and the class report (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
