@@ -23,6 +23,7 @@ class NotificationType(enum.StrEnum):
     MISTAKE_CORRECTED = "mistake_corrected"
     ABSENCE_RECORDED = "absence_recorded"
     REVISION_DUE = "revision_due"
+    MEETING_INVITATION = "meeting_invitation"
     GENERAL = "general"
 
 

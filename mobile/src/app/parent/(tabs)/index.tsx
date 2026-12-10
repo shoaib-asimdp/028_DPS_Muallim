@@ -13,6 +13,7 @@ import {
 import { useSelectedChild } from '@/features/children/SelectedChild';
 import { useChildDashboard } from '@/features/dashboard/api';
 import { ChildOverview } from '@/features/dashboard/ChildOverview';
+import { JoinClass } from '@/features/meetings/JoinClass';
 import { STATUS_TONE, statusLabel } from '@/features/students/status';
 import { t } from '@/i18n';
 
@@ -33,6 +34,7 @@ export default function ParentHome() {
       }}
     >
       <AppText variant="title">{t('home.parent.title')}</AppText>
+      <JoinClass />
       {children.length === 0 && isLoading ? <LoadingState /> : null}
       {children.length === 0 && !isLoading ? (
         <EmptyState title={t('children.none.title')} message={t('children.none.message')} />

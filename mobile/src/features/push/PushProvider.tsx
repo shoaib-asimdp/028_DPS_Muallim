@@ -42,10 +42,7 @@ Notifications.setNotificationHandler({
 });
 
 function isGranted(permission: Notifications.NotificationPermissionsStatus): boolean {
-  return (
-    permission.granted ||
-    permission.ios?.status === IosAuthorizationStatus.PROVISIONAL
-  );
+  return permission.granted || permission.ios?.status === IosAuthorizationStatus.PROVISIONAL;
 }
 
 /**
@@ -126,6 +123,8 @@ export function PushProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const received = Notifications.addNotificationReceivedListener(() => {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      // An online class invitation shows its Join button straight away (MU-069).
+      void queryClient.invalidateQueries({ queryKey: ['meetings'] });
     });
     return () => received.remove();
   }, [queryClient]);

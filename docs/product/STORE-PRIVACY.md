@@ -16,10 +16,11 @@ Answers for the privacy sections of the App Store and Google Play listings (MU-0
 | Password | The person | Sign-in (stored hashed) | Yes, over HTTPS | No |
 | Learning record: lessons, attendance, homework, mistakes, revision, remarks, private notes | The Muallim | App functionality | Yes | No |
 | Notifications | The server | App functionality | Shown on the phone | — |
+| Online class link, invitations and when joined (MU-069) | The Muallim (link); the app (joined) | App functionality | Yes, to the server; tapping *Join class* opens Zoom or Google Meet | Yes |
 | Push token and platform (MU-065) | The phone, when a parent or student turns on phone notifications | App functionality (notifications) | Yes, to the server; push text goes through Expo and Apple or Google | Yes |
 | IP address and device type in server logs | Every request | Security, fixing faults | Kept on the server only; rotated by size | — |
 
-What the app does **not** have: advertising, analytics, crash reporting, tracking, location, contacts, photos, camera, microphone or payments. The only outside service is push delivery (Expo, Apple and Google), used only when a person turns phone notifications on and the server has push turned on. A push carries the alert's short title (a child's name and what happened) and ids, never details, remarks or notes.
+What the app does **not** have: advertising, analytics, crash reporting, tracking, location, contacts, photos, camera, microphone or payments. Tapping *Join class* opens Zoom or Google Meet, which then work under their own policies; the app sends them nothing itself. The only outside service the app uses is push delivery (Expo, Apple and Google), used only when a person turns phone notifications on and the server has push turned on. A push carries the alert's short title (a child's name and what happened) and ids, never details, remarks or notes.
 
 ## 2. App Store: App Privacy
 

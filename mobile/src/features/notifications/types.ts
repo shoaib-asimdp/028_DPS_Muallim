@@ -6,6 +6,7 @@ export type NotificationType =
   | 'mistake_corrected'
   | 'absence_recorded'
   | 'revision_due'
+  | 'meeting_invitation'
   | 'general';
 
 export type AppNotification = {

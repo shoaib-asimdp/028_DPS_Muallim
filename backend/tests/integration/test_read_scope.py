@@ -25,6 +25,7 @@ PUBLIC = {"/health"}
 OWN_SCOPE = {
     "/auth/me",
     "/dashboard",
+    "/meeting-invitations/open",
     "/notifications",
     "/notifications/unread-count",
     "/quran/surahs",
@@ -40,6 +41,8 @@ MUALLIM_ONLY = {
     "/reports/class",
     "/revisions/due",
     "/students/{student_id}/parents",
+    # The saved meeting link (MU-069); families see it only in an open invitation.
+    "/students/{student_id}/meeting-room",
 }
 STUDENT_PREFIX = "/students/{student_id}"
 

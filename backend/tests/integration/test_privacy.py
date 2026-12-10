@@ -18,6 +18,8 @@ from app.models import (
     AttendanceRecord,
     AuditLog,
     Homework,
+    MeetingInvitation,
+    MeetingRoom,
     Mistake,
     MistakeCorrection,
     Notification,
@@ -41,6 +43,8 @@ STUDENT_TABLES: list[Any] = [
     RevisionItem,
     Notification,
     ParentStudentLink,
+    MeetingInvitation,
+    MeetingRoom,
 ]
 
 
@@ -84,8 +88,14 @@ def user_id(session_factory: sessionmaker[Session], login_id: str) -> uuid.UUID 
 @pytest.fixture
 def filled(client: TestClient, people: People) -> People:
     """Aisha has a full history (with a voided lesson, a moved revision, checks and
-    notifications); Bilal has a lesson of his own."""
+    notifications, and an online class she joined); Bilal has a lesson of his own."""
     fill(client, people)
+    room = {"provider": "zoom", "join_url": "https://zoom.us/j/81234567890?pwd=x1"}
+    student = f"{API}/students/{people.child_a}"
+    client.put(f"{student}/meeting-room", json=room, headers=people.muallim)
+    invitation = client.post(f"{student}/meeting-invitations", json={}, headers=people.muallim)
+    joined = f"{student}/meeting-invitations/{invitation.json()['id']}/joined"
+    assert client.post(joined, headers=people.student).status_code == 200
     return people
 
 
@@ -121,6 +131,9 @@ def test_export_holds_only_that_students_records(
     assert {lesson["subject"] for lesson in data["lessons"]} == {"Hifz"}
     assert sum(len(m["checks"]) for m in data["mistakes"]) == 2
     assert data["notifications"]
+    assert data["meeting_link"]["join_url"] == "https://zoom.us/j/81234567890?pwd=x1"
+    assert data["meeting_link"]["provider"] == "zoom"
+    assert [c["joined_at"] is not None for c in data["online_classes"]] == [True]
     # Nothing secret, nothing about anyone else.
     for forbidden in (
         "password_hash",
