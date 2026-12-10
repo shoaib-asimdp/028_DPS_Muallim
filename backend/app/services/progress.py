@@ -156,7 +156,10 @@ def create_entry(db: Session, actor: User, student: Student, data: dict[str, Any
     _check_subject(db, data["subject_id"])
     _check_date(data["entry_date"])
     portion = check_portion(db, data)
+    # A client-made id (MU-064) when given; otherwise the database default.
+    chosen_id = {"id": data["id"]} if data.get("id") else {}
     entry = ProgressEntry(
+        **chosen_id,
         student_id=student.id,
         subject_id=data["subject_id"],
         entry_date=data["entry_date"],

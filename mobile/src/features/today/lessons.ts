@@ -28,7 +28,8 @@ export type SharedLesson = {
   mode: PortionMode;
 };
 
-export type BulkEntry = ProgressInput & { student_id: string };
+/** One row of a bulk save; `id` is made on the phone so a resend is recognised (MU-064). */
+export type BulkEntry = ProgressInput & { student_id: string; id?: string };
 
 export const emptyRow = (): LessonRow => ({
   surahFrom: null,

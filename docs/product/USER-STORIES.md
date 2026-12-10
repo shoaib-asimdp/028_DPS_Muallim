@@ -1556,3 +1556,33 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** the link opens the right URL on the sign-in screen and in the account section.
 **E2E tests:** the page on the local production stack.
 **Definition of Done:** Standard DoD; the owner reviews the policy text before launch.
+
+### MU-064 — Offline Today screen
+**Epic:** E4 · **Phase:** Later (optional) · **Role:** Muallim · **Priority:** Should
+
+**Story:** As the Muallim, I want to record attendance and lessons on the Today screen with no signal, so that a classroom without internet does not stop me recording the day.
+
+**Business value:** Removes the roadmap's "poor connectivity in classroom" risk.
+
+**Acceptance criteria**
+1. **Opening the app offline:** a signed-in Muallim stays signed in with the last known account, and the account is checked again once online. A rejected session still signs out.
+2. **Working offline:**
+   - Today works offline for any date: the class list, subjects and surahs come from the phone's copy, saved whenever they were last loaded.
+   - Saving attendance or lessons without a connection keeps the save on the phone (the outbox) and says so.
+   - Marks and lessons waiting to be sent stay visible.
+3. **Sending:**
+   - Waiting saves are sent in the order made, automatically when the connection returns, when the app opens, and with *Send now*.
+   - Resending lessons never creates duplicates: each lesson carries an ID made on the phone, and the server returns the existing lesson for a known ID.
+   - A save the server rejects (for example a student who has left) stays in the list with the reason, and can be discarded.
+4. **Signing out:**
+   - The account section warns when saves are waiting.
+   - Sign-out removes the outbox and the phone's copies.
+   - Another account never sees them.
+
+**Backend tasks:** optional `id` on bulk lesson rows; replay returns existing entries; an ID owned by another student or Muallim is refused.
+**Mobile tasks:** network status; cached user; roster, subjects and surahs storage; outbox and sender; Today banner; sign-out warning.
+**Database tasks:** none (client-supplied primary keys).
+**Security considerations:** phone storage is per account and removed on sign-out; no tokens in AsyncStorage; the server still checks every row.
+**Unit tests:** outbox order, failure handling, storage keyed per user.
+**Integration tests:** bulk replay idempotent; foreign ID refused; offline save, then reconnect sends once; rejected save shown; offline start signed in.
+**Definition of Done:** Standard DoD.

@@ -221,11 +221,27 @@ class BulkResult(BaseModel):
 )
 def create_progress_bulk(body: BulkProgress, user: MuallimDep, db: DbSession) -> BulkResult:
     """Lessons for several students (Today screen). One invalid row saves nothing, and every
-    problem names its row: ``entries.<n>.<field>``."""
+    problem names its row: ``entries.<n>.<field>``.
+
+    A row may carry its own ``id`` (MU-064: saves kept on the phone while offline). A row whose
+    id is already saved for the same student is not recorded again: the saved lesson is
+    returned, so sending the same save twice is harmless."""
     problems: list[dict[str, str]] = []
     created: list[ProgressEntry] = []
+    seen: set[uuid.UUID] = set()
     for index, row in enumerate(body.entries):
         data = row.model_dump(exclude={"student_id"})
+        if row.id is not None:
+            existing = db.get(ProgressEntry, row.id)
+            if row.id in seen or (existing is not None and existing.student_id != row.student_id):
+                problems.append(
+                    {"field": f"entries.{index}.id", "issue": "This id is already used."}
+                )
+                continue
+            seen.add(row.id)
+            if existing is not None:
+                created.append(existing)
+                continue
         try:
             student = student_service.get_accessible_student(db, user, row.student_id)
             created.append(service.create_entry(db, user, student, data))

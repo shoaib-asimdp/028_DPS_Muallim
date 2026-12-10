@@ -17,6 +17,9 @@ import {
   type AttendanceStatus,
   type ClassRow,
 } from '@/features/attendance/types';
+import { isConnectionProblem } from '@/features/offline/copy';
+import { pendingMarks } from '@/features/offline/outbox';
+import { useOutbox } from '@/features/offline/OutboxProvider';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
 
@@ -33,15 +36,21 @@ type Message = { text: string; error: boolean } | null;
 type ClassMarksProps = {
   date: string;
   students: ClassRow[];
+  offline: boolean;
   message: Message;
   setMessage: (message: Message) => void;
 };
 
-function ClassMarks({ date, students, message, setMessage }: ClassMarksProps) {
+function ClassMarks({ date, students, offline, message, setMessage }: ClassMarksProps) {
   const save = useMarkAttendance(date);
-  const [marks, setMarks] = useState<Marks>(() =>
-    Object.fromEntries(students.map((row) => [row.student_id, row.status ?? ''])),
-  );
+  const outbox = useOutbox();
+  // Marks waiting in the outbox are newer than what the server last said (MU-064).
+  const [marks, setMarks] = useState<Marks>(() => {
+    const waiting = new Map(pendingMarks(outbox.items, date).map((m) => [m.student_id, m.status]));
+    return Object.fromEntries(
+      students.map((row) => [row.student_id, waiting.get(row.student_id) ?? row.status ?? '']),
+    );
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const marked = students.filter((row) => marks[row.student_id]).length;
 
@@ -63,6 +72,11 @@ function ClassMarks({ date, students, message, setMessage }: ClassMarksProps) {
       await save.mutateAsync(records);
       setMessage({ text: t('today.attendance.saved', { count: records.length }), error: false });
     } catch (error) {
+      if (isConnectionProblem(error)) {
+        await outbox.enqueue({ kind: 'attendance', date, records });
+        setMessage({ text: t('offline.attendanceKept'), error: false });
+        return;
+      }
       if (isApiError(error)) {
         const byStudent = rowErrors(
           error.details,
@@ -83,6 +97,7 @@ function ClassMarks({ date, students, message, setMessage }: ClassMarksProps) {
 
   return (
     <View style={styles.list}>
+      {offline ? <AppText color="warning">{t('offline.classListCopy')}</AppText> : null}
       <View style={styles.bar}>
         <AppText color="textMuted">
           {t('today.attendance.marked', { marked, total: students.length })}
@@ -158,6 +173,7 @@ export function TodayAttendance({ date }: { date: string }) {
       key={day.dataUpdatedAt}
       date={date}
       students={day.data.students}
+      offline={Boolean(day.data.offline)}
       message={message}
       setMessage={setMessage}
     />

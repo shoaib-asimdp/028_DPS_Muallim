@@ -16,3 +16,24 @@ jest.mock('expo-secure-store', () => jest.requireActual('./secureStoreMock').sec
 beforeEach(() => {
   (jest.requireActual('./secureStoreMock') as typeof import('./secureStoreMock')).mockSecureStore.clear();
 });
+
+// Device storage for offline data (MU-064): the library's in-memory Jest mock, emptied
+// before every test.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('@react-native-community/netinfo', () => jest.requireActual('./netInfoMock').netInfoModule);
+
+beforeEach(async () => {
+  const storage = jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock') as {
+    clear: () => Promise<void>;
+  };
+  await storage.clear();
+  (jest.requireActual('./netInfoMock') as typeof import('./netInfoMock')).resetNetInfo();
+});
+
+// expo-crypto's native UUID is not available under Jest; use Node's (MU-064 lesson ids).
+jest.mock('expo-crypto', () => ({
+  ...jest.requireActual<object>('expo-crypto'),
+  randomUUID: () => (jest.requireActual('crypto') as { randomUUID: () => string }).randomUUID(),
+}));

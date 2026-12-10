@@ -66,6 +66,9 @@ class StudentAttendance(APIModel):
 
 class BulkProgressRow(ProgressCreate):
     student_id: uuid.UUID
+    # Made on the phone (MU-064), so a save sent again after a lost reply is recognised
+    # instead of recorded twice.
+    id: uuid.UUID | None = None
 
 
 class BulkProgress(APIModel):

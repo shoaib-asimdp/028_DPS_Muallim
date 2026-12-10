@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useAuth } from '@/auth';
+import { withOfflineCopy } from '@/features/offline/copy';
 
 import type {
   AuditEntry,
@@ -34,10 +35,14 @@ export const progressKeys = {
 
 /** The 114 surahs never change: fetched once per session. */
 export function useSurahs() {
-  const { request } = useAuth();
+  const { request, user } = useAuth();
   return useQuery({
     queryKey: ['quran', 'surahs'],
-    queryFn: ({ signal }) => request<Surah[]>('GET', '/quran/surahs', { signal }),
+    // Kept on the phone for lessons recorded without a connection (MU-064).
+    queryFn: ({ signal }) =>
+      withOfflineCopy(user?.id, 'surahs', () =>
+        request<Surah[]>('GET', '/quran/surahs', { signal }),
+      ),
     staleTime: Infinity,
     gcTime: Infinity,
   });

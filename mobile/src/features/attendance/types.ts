@@ -10,7 +10,12 @@ export type ClassRow = {
   remarks: string | null;
 };
 
-export type ClassAttendance = { date: string; students: ClassRow[] };
+export type ClassAttendance = {
+  date: string;
+  students: ClassRow[];
+  /** Set on the phone's saved class list, used without a connection (MU-064). */
+  offline?: boolean;
+};
 
 export type AttendanceMark = {
   student_id: string;

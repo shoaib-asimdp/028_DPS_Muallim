@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/auth';
+import { withOfflineCopy } from '@/features/offline/copy';
 
 export type SubjectKind = 'qaida' | 'nazra' | 'hifz' | 'tajweed' | 'dua' | 'arabic' | 'other';
 export const SUBJECT_KINDS: SubjectKind[] = [
@@ -29,13 +30,15 @@ const subjectKeys = {
 };
 
 export function useSubjects(includeInactive = false) {
-  const { request } = useAuth();
+  const { request, user } = useAuth();
+  const path = `/subjects${includeInactive ? '?include_inactive=true' : ''}`;
   return useQuery({
     queryKey: subjectKeys.list(includeInactive),
+    // A copy is kept on the phone for the Today screen without a connection (MU-064).
     queryFn: ({ signal }) =>
-      request<Subject[]>('GET', `/subjects${includeInactive ? '?include_inactive=true' : ''}`, {
-        signal,
-      }),
+      withOfflineCopy(user?.id, `subjects${includeInactive ? '-all' : ''}`, () =>
+        request<Subject[]>('GET', path, { signal }),
+      ),
   });
 }
 

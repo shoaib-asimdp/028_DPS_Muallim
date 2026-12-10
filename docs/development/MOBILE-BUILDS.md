@@ -78,6 +78,7 @@ Before the first store release, install the preview build on one Android phone a
    - Home, the child's lessons, homework, mistakes and report;
    - nothing of another child is visible.
 4. **Offline and errors:**
+   - On the Today screen, turn on aeroplane mode, mark attendance and record a lesson: both say *saved on this phone*, and *Waiting to send* lists them. Close the app and open it again: you're still signed in, and they're still waiting. Turn aeroplane mode off: they're sent once, so check the student's lessons for duplicates.
    - Turn on aeroplane mode: you see an error with *Try again*.
    - Turn it off: *Try again* works.
 5. Sign out on one phone, and check the app opens at the sign-in screen.

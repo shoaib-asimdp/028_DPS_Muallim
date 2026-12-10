@@ -47,3 +47,4 @@ Pre-launch review for MU-049, run on 2026-12-10 against `develop` after the v0.5
 | R4 | One JWT secret; changing it signs everyone out | Accepted; documented in `DEPLOYMENT.md` §4 |
 | R5 | A deleted student's data stays in backups until they expire | Accepted; the delete command says so, and backups are kept 30 days (MU-047) |
 | R6 | The Phase 5 screens have not had a manual check on a phone | Before launch, with the EAS preview build: the checklist is in `MOBILE-BUILDS.md` §5 |
+| R7 | Offline mode (MU-064) keeps the class list (student names), subjects and unsent Today saves in AsyncStorage, which isn't encrypted by the app | Accepted: the data stays in the app's private storage (iOS also protects files until first unlock). Only the Muallim's own class is kept, never tokens. It is per account and removed on sign-out, at the end of a session, and when another account signs in |

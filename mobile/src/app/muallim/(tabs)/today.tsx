@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Button, ChoiceChips, Screen } from '@/components/ui';
+import { OutboxPanel } from '@/features/offline/OutboxPanel';
 import { TodayAttendance } from '@/features/today/TodayAttendance';
 import { TodayLessons } from '@/features/today/TodayLessons';
 import { t } from '@/i18n';
@@ -17,6 +18,7 @@ export default function TodayTab() {
 
   return (
     <Screen testID="muallim-today">
+      <OutboxPanel />
       <View style={styles.dateBar}>
         <Button
           title={t('today.previousDay')}
