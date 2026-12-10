@@ -77,7 +77,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-067 | Dark theme, Urdu and right-to-left layout | E1 | Later | Muallim, Parent, Student | Could | Done | [#53](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/53) | [#54](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/54) |
 | MU-068 | Quran reader with tap-to-mark lessons | E4 | Later | Muallim, Parent, Student | Should | Done | [#55](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/55) | [#56](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/56) |
 | MU-069 | Online classes with a private meeting link per student | E12 | Later | Muallim, Parent, Student | Should | Done | [#57](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/57) | [#58](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/58) |
-| MU-070 | Books read in the app, with tap-to-mark pages | E4 | Later | Muallim, Parent, Student | Should | In Progress | [#59](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/59) | |
+| MU-070 | Books read in the app, with tap-to-mark pages | E4 | Later | Muallim, Parent, Student | Should | In Review | [#59](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/59) | [#60](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/60) |
 
 ## Blocked by open questions
 
