@@ -170,6 +170,7 @@ export function BookReader({ book, start, mode, highlight = null, onPick, onCanc
           <View style={styles.row}>
             <Button
               title={t('books.use')}
+              icon="done"
               disabled={!picked}
               onPress={() => picked && onPick?.(picked)}
             />

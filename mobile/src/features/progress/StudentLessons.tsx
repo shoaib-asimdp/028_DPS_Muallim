@@ -36,7 +36,12 @@ export function StudentLessons({ student }: { student: Student }) {
         />
       ))}
       {student.status !== 'left' ? (
-        <Button title={t('lessons.record')} fullWidth onPress={() => router.push(`${base}/new`)} />
+        <Button
+          title={t('lessons.record')}
+          icon="add"
+          fullWidth
+          onPress={() => router.push(`${base}/new`)}
+        />
       ) : null}
       {total > items.length ? (
         <Button

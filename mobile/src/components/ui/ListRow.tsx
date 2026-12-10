@@ -4,18 +4,22 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
+import { IconBadge } from './IconBadge';
 
 type Props = {
   title: string;
   subtitle?: string;
   /** Shown on the right, e.g. a StatusChip. */
   accessory?: ReactNode;
+  /** Shown in a soft badge at the start (MU-071). */
+  icon?: IconName;
   onPress?: () => void;
   testID?: string;
 };
 
 /** One tappable row in a list (a student, a subject). */
-export function ListRow({ title, subtitle, accessory, onPress, testID }: Props) {
+export function ListRow({ title, subtitle, accessory, icon, onPress, testID }: Props) {
   const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
@@ -26,6 +30,7 @@ export function ListRow({ title, subtitle, accessory, onPress, testID }: Props) 
       disabled={!onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
+      {icon ? <IconBadge name={icon} /> : null}
       <View style={styles.text}>
         <AppText variant="subtitle">{title}</AppText>
         {subtitle ? (
@@ -35,6 +40,7 @@ export function ListRow({ title, subtitle, accessory, onPress, testID }: Props) 
         ) : null}
       </View>
       {accessory}
+      {onPress ? <Icon name="chevron" size={22} directional /> : null}
     </Pressable>
   );
 }

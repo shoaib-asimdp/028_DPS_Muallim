@@ -105,6 +105,7 @@ function AddCheck({ item, onDone }: { item: Mistake; onDone: () => void }) {
       ) : null}
       <Button
         title={t('mistake.saveCheck')}
+        icon="save"
         fullWidth
         loading={add.isPending}
         onPress={() => void submit()}
@@ -199,9 +200,15 @@ export default function MistakeDetail() {
       ) : null}
       {!data.voided_at && !voiding && !checking ? (
         <>
-          <Button title={t('mistake.addCheck')} fullWidth onPress={() => setChecking(true)} />
+          <Button
+            title={t('mistake.addCheck')}
+            icon="add"
+            fullWidth
+            onPress={() => setChecking(true)}
+          />
           <Button
             title={t('common.edit')}
+            icon="edit"
             variant="secondary"
             fullWidth
             onPress={() => router.push(`/muallim/students/${studentId}/mistakes/${mistakeId}/edit`)}

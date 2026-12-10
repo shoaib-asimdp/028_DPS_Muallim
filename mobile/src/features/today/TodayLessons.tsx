@@ -360,6 +360,7 @@ export function TodayLessons({ date }: { date: string }) {
       ) : null}
       <Button
         title={t('today.lessons.save')}
+        icon="save"
         fullWidth
         loading={save.isPending}
         onPress={() => void submit()}

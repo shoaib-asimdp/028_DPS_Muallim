@@ -44,6 +44,7 @@ export default function StudentsTab() {
     <View style={styles.header}>
       <Button
         title={t('students.new')}
+        icon="addPerson"
         fullWidth
         onPress={() => router.push('/muallim/students/new')}
       />
@@ -98,6 +99,7 @@ export default function StudentsTab() {
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
           <ListRow
+            icon="profile"
             title={item.full_name}
             subtitle={t('student.enrolled', { date: formatDate(item.enrolled_on) })}
             accessory={

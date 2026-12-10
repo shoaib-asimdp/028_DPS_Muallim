@@ -148,6 +148,7 @@ export default function ChangePasswordScreen() {
       {forced ? (
         <Button
           title={t('auth.signOut')}
+          icon="signOut"
           variant="ghost"
           disabled={submitting}
           onPress={() => void signOut()}

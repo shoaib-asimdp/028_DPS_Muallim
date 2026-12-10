@@ -14,7 +14,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 | Epic | Name | Stories |
 |---|---|---|
 | E0 | Project process & documentation | MU-001 |
-| E1 | Platform foundation | MU-002, MU-003, MU-067 |
+| E1 | Platform foundation | MU-002, MU-003, MU-067, MU-071 |
 | E2 | Authentication & access | MU-004 – MU-009 |
 | E3 | Student & account management | MU-010 – MU-019 |
 | E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027, MU-064, MU-068, MU-070 |
@@ -1788,3 +1788,17 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** upload, link import, refusals; pages and tokens; lesson with book (validation, response); permission matrix; app flows (add a book, mark pages in the form and in Today, open from a lesson card).
 **Definition of Done:** Standard DoD; a real Qaida PDF checked on a phone.
 
+### MU-071 — Professional icons and a more polished look
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Could
+
+**Story:** As a Muallim, parent or student, I want clear, professional icons across the app, so I find things at a glance and the app feels polished.
+
+**Business value:** A familiar, tidy look builds trust with families and makes the app quicker to use, especially for people who read English or Urdu slowly.
+
+**Acceptance criteria**
+1. **Tabs:** every role's bottom tabs show an icon above the label; the active tab is highlighted.
+2. **Actions:** main actions (record a lesson, choose in the Quran or a book, join a class, add a book, save, sign out…) carry a leading icon.
+3. **Menus and lists:** the Muallim's *More* tab is a menu of rows with icons and a chevron; list rows and empty screens show an icon; home cards have an icon beside their title.
+4. **Theme and access:** icons follow light and dark themes and are hidden from screen readers (the labels stay). They work in Expo Go: Material Symbols on Android, SF Symbols on iOS (`expo-symbols`).
+
+**Out of scope:** a new colour scheme or app logo.

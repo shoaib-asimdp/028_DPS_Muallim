@@ -128,7 +128,13 @@ export function RevisionForm({ initial, submitLabel, onSubmit, onCancel }: Props
           {formError}
         </AppText>
       ) : null}
-      <Button title={submitLabel} fullWidth loading={saving} onPress={() => void submit()} />
+      <Button
+        title={submitLabel}
+        icon="save"
+        fullWidth
+        loading={saving}
+        onPress={() => void submit()}
+      />
       <Button
         title={t('common.cancel')}
         variant="ghost"

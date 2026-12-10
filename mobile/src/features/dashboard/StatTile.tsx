@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/ui';
+import { AppText, Icon, type IconName } from '@/components/ui';
 import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 type Props = {
@@ -12,10 +12,20 @@ type Props = {
   attention?: boolean;
   onPress?: () => void;
   testID?: string;
+  /** Beside the label (MU-071). */
+  icon?: IconName;
 };
 
 /** A number with its label; tapping opens the screen behind it. */
-export function StatTile({ label, value, detail, attention = false, onPress, testID }: Props) {
+export function StatTile({
+  label,
+  value,
+  detail,
+  attention = false,
+  onPress,
+  testID,
+  icon,
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
@@ -26,9 +36,12 @@ export function StatTile({ label, value, detail, attention = false, onPress, tes
       disabled={!onPress}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
-      <AppText variant="label" color="textMuted">
-        {label}
-      </AppText>
+      <View style={styles.head}>
+        {icon ? <Icon name={icon} size={20} color={attention ? 'danger' : 'primary'} /> : null}
+        <AppText variant="label" color="textMuted" style={styles.label}>
+          {label}
+        </AppText>
+      </View>
       <AppText variant="display">{String(value)}</AppText>
       {detail ? (
         <AppText variant="bodySmall" color={attention ? 'danger' : 'textMuted'}>
@@ -36,6 +49,19 @@ export function StatTile({ label, value, detail, attention = false, onPress, tes
         </AppText>
       ) : null}
     </Pressable>
+  );
+}
+
+/** A section heading with its icon (MU-071). */
+export function SectionTitle({ title, icon }: { title: string; icon: IconName }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.section}>
+      <Icon name={icon} size={22} color="primary" />
+      <AppText variant="subtitle" role="heading">
+        {title}
+      </AppText>
+    </View>
   );
 }
 
@@ -60,4 +86,13 @@ const makeStyles = (colors: Palette) =>
       padding: spacing.md,
     },
     pressed: { opacity: 0.7 },
+    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    section: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+      marginBottom: spacing.xs,
+    },
+    label: { flexShrink: 1 },
   });

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { StyleSheet, Text, View, type ColorValue } from 'react-native';
 
-import { Button } from '@/components/ui';
+import { Button, Icon, type IconName } from '@/components/ui';
 import { useUnreadCount } from '@/features/notifications/api';
 import { badgeText } from '@/features/notifications/target';
 import { t, type StringKey } from '@/i18n';
@@ -10,6 +10,22 @@ import type { Role } from '@/session';
 import { useColors, useThemedStyles, type Palette } from '@/theme';
 
 export type TabSpec = { name: string; title: StringKey };
+
+/** Each tab's icon (MU-071). */
+const TAB_ICONS: Record<string, IconName> = {
+  index: 'home',
+  students: 'students',
+  today: 'today',
+  reports: 'reports',
+  more: 'more',
+  progress: 'progress',
+  homework: 'homework',
+  attendance: 'attendance',
+  notifications: 'alerts',
+  lessons: 'lessons',
+  mistakes: 'mistakes',
+  revision: 'revision',
+};
 
 /** Each role's tabs, labels per ARCHITECTURE §5 (MU-009). */
 export const ROLE_TABS: Record<Role, TabSpec[]> = {
@@ -42,15 +58,23 @@ function ProfileButton({ role }: { role: Exclude<Role, 'muallim'> }) {
     <Button
       title={t('profile.title')}
       variant="ghost"
+      icon="profile"
       onPress={() => router.push(role === 'parent' ? '/parent/profile' : '/student/profile')}
     />
   );
 }
 
-const LABEL = { fontSize: 14, fontWeight: '600' } as const;
+const LABEL = { fontSize: 12, fontWeight: '600' } as const;
 
-/** A tab label with the unread count beside it. The built-in badge sits on the icon, and
- * these tabs have no icons, so it would never show. */
+function tabIcon(name: string) {
+  const icon = TAB_ICONS[name] ?? 'home';
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Icon name={icon} size={size} tint={color} />;
+  }
+  return TabIcon;
+}
+
+/** A tab label with the unread count beside it, where it is read with the label. */
 function BadgeLabel({ title, badge, color }: { title: string; badge?: string; color: ColorValue }) {
   const styles = useThemedStyles(makeStyles);
   return (
@@ -73,6 +97,7 @@ function StudentHeader({ unread }: { unread: number | undefined }) {
       <Button
         title={unread ? t('alerts.withCount', { count: unread }) : t('tabs.alerts')}
         variant="ghost"
+        icon="alerts"
         onPress={() => router.push('/student/notifications')}
       />
       <ProfileButton role="student" />
@@ -81,7 +106,7 @@ function StudentHeader({ unread }: { unread: number | undefined }) {
 }
 
 /**
- * Bottom tabs for one role. Labels only for now (no icon set is installed yet). Parents
+ * Bottom tabs for one role, each with an icon above its label (MU-071). Parents
  * and students reach their Profile (password, sign out) from the header; the Muallim
  * has the More tab.
  */
@@ -99,8 +124,7 @@ export function RoleTabs({ role }: { role: Role }) {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarIconStyle: { display: 'none' },
-        tabBarLabelStyle: { fontSize: 14, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         tabBarLabelPosition: 'below-icon',
         headerRight,
       }}
@@ -113,6 +137,7 @@ export function RoleTabs({ role }: { role: Role }) {
             tab.name === 'notifications'
               ? {
                   title: t(tab.title),
+                  tabBarIcon: tabIcon(tab.name),
                   tabBarLabel: ({ color }) => (
                     <BadgeLabel title={t(tab.title)} badge={badgeText(unread)} color={color} />
                   ),
@@ -125,7 +150,7 @@ export function RoleTabs({ role }: { role: Role }) {
                     .filter(Boolean)
                     .join(', '),
                 }
-              : { title: t(tab.title) }
+              : { title: t(tab.title), tabBarIcon: tabIcon(tab.name) }
           }
         />
       ))}

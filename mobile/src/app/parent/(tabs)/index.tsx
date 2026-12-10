@@ -65,6 +65,7 @@ export default function ParentHome() {
       {selected ? (
         <Button
           title={t('report.open')}
+          icon="reports"
           variant="secondary"
           fullWidth
           onPress={() => router.push('/parent/report')}

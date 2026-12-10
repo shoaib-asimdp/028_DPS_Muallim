@@ -15,7 +15,7 @@ export default function NotFoundScreen() {
         <AppText color="textMuted" align="center">
           {t('notFound.message')}
         </AppText>
-        <Button title={t('common.goHome')} onPress={() => router.replace('/')} />
+        <Button title={t('common.goHome')} icon="home" onPress={() => router.replace('/')} />
       </Screen>
     </>
   );

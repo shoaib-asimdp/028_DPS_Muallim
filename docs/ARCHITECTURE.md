@@ -301,6 +301,12 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
   - Rows and margins mirror automatically. `ArabicText` keeps the content's own direction.
 - **Not translated:** server messages, and anything people typed.
 
+### 6.5 Icons (MU-071)
+
+- **One set, by meaning:** `Icon` (`src/components/ui/Icon.tsx`) maps names such as `lessons`, `homework`, `books` or `video` to an SF Symbol on iOS and a Material Symbol on Android and the web (`expo-symbols`). On Android the symbols are a font loaded with `expo-font`, so nothing beyond Expo Go is needed. A test checks every Android name exists. `@expo/vector-icons` isn't used (Expo is deprecating it).
+- **Where:** every tab has an icon above its label; main actions carry a leading icon (`Button icon=`); `ListRow icon=` shows it in a soft round badge (`IconBadge`) and adds a chevron when the row opens something; empty and error states show a large icon; home tiles and section headings have one; the Muallim's *More* tab is a menu of rows.
+- **Rules:** icons are decorative and hidden from screen readers; the text beside them says the same, so button and row names don't change. They take theme colours (`useColors`). Arrows and chevrons are `directional` and mirror in right-to-left (Urdu) layout. While a button is busy its icon gives way to the spinner.
+
 ## 7. Validation and error-handling standards
 
 ### 7.1 Validation

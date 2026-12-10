@@ -32,6 +32,7 @@ export function StudentAttendance({ student }: { student: Student }) {
       ) : null}
       <Button
         title={t('attendance.viewMonth')}
+        icon="attendance"
         variant="secondary"
         fullWidth
         onPress={() => router.push(`/muallim/students/${student.id}/attendance`)}
