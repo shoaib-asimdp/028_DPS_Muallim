@@ -75,7 +75,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-065 | Homework acknowledgement and push notifications | E9 | Later | Muallim, Parent, Student | Should | Done | [#49](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/49) | [#50](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/50) |
 | MU-066 | Share reports as PDF | E10 | Later | Muallim, Parent, Student | Could | Done | [#51](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/51) | [#52](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/52) |
 | MU-067 | Dark theme, Urdu and right-to-left layout | E1 | Later | Muallim, Parent, Student | Could | Done | [#53](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/53) | [#54](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/54) |
-| MU-068 | Quran reader with tap-to-mark lessons | E4 | Later | Muallim, Parent, Student | Should | In Progress | [#55](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/55) | |
+| MU-068 | Quran reader with tap-to-mark lessons | E4 | Later | Muallim, Parent, Student | Should | In Review | [#55](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/55) | [#56](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/56) |
 
 ## Blocked by open questions
 
