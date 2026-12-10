@@ -1454,3 +1454,44 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** figures match fixtures; voided left out; PC2/S2; P3; range validation.
 **E2E tests:** view a monthly report and the class report (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-061 — Security review and privacy requests (combines MU-049, MU-050)
+**Epic:** E11 · **Phase:** 6 · **Role:** Muallim, Parent · **Priority:** Must
+
+**Story:** As the Muallim, I want the app reviewed for security issues before launch, and a safe way to export or delete a child's data when a family asks, so that families can trust it with their children's data.
+
+**Business value:** Trust, privacy and launch readiness.
+
+**Acceptance criteria**
+1. **Dependency audit (MU-049):** `pip-audit` (backend) and `npm audit` (mobile) are run. High and critical issues are fixed, or documented with the reason they don't apply.
+2. **Review (MU-049):**
+   - authentication and sessions;
+   - permission coverage for writes and for reads of student data;
+   - logging (no tokens, passwords or personal data);
+   - CORS, security headers, API docs exposure in production;
+   - secrets in the mobile bundle.
+   - Findings, fixes and accepted risks go in `docs/development/SECURITY-REVIEW.md`.
+3. **Export (MU-050):** `python -m app.cli export-student STUDENT_ID --out FILE`.
+   - The JSON has the student, their login ID, linked parents, lessons, attendance, homework, mistakes with checks, revision and notifications. Voided records are included and marked.
+   - It never contains password hashes, tokens or other students' data.
+   - The file is created owner-only and an existing file is never overwritten.
+4. **Deletion (MU-050):** `python -m app.cli delete-student STUDENT_ID`.
+   - It first lists what will be removed, then asks the operator to type the student's full name. Anything else cancels.
+   - In one transaction it removes:
+     - the student's learning records and notifications;
+     - parent links;
+     - the student's login account;
+     - parent accounts left with no other linked child;
+     - audit rows about all of these.
+   - It writes one audit entry (`delete_student_data`) with counts only and no names or IDs.
+   - Other students and their families are untouched.
+   - CLI only: there is no HTTP route.
+
+**Backend tasks:** fixes found by the review; `export-student` and `delete-student` commands.
+**Mobile tasks:** fixes found by the review.
+**Database tasks:** ordered deletion respecting foreign keys (revision chains, mistakes linked to lessons).
+**Security considerations:** this story. The deletion is permanent apart from backups, which the procedure must mention.
+**Unit tests:** export serialiser; confirmation handling.
+**Integration tests:** export has only that student's data; deletion removes exactly the listed rows and leaves the others intact; wrong confirmation changes nothing; security headers and docs exposure.
+**E2E tests:** commands run against the dev database copy in Docker (manual, recorded).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
