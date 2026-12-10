@@ -6,6 +6,7 @@ export { urduTextVariants };
 export { colors, darkColors, palettes, fontSize, fontWeight, layout, radius, spacing, textVariants };
 export type { ColorScheme, ColorToken, Palette } from './colors';
 export { ThemeProvider, useColors, useColorSchemeName, useThemedStyles } from './ThemeProvider';
+export { raised } from './shadow';
 export type { SpacingToken } from './spacing';
 export type { TextVariant } from './typography';
 

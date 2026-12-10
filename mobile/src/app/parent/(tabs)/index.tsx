@@ -11,6 +11,7 @@ import {
   StatusChip,
 } from '@/components/ui';
 import { useSelectedChild } from '@/features/children/SelectedChild';
+import { Greeting } from '@/features/dashboard/Greeting';
 import { useChildDashboard } from '@/features/dashboard/api';
 import { ChildOverview } from '@/features/dashboard/ChildOverview';
 import { JoinClass } from '@/features/meetings/JoinClass';
@@ -33,7 +34,7 @@ export default function ParentHome() {
         void dashboard.refetch();
       }}
     >
-      <AppText variant="title">{t('home.parent.title')}</AppText>
+      <Greeting title="home.parent.title" />
       <JoinClass />
       {children.length === 0 && isLoading ? <LoadingState /> : null}
       {children.length === 0 && !isLoading ? (

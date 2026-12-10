@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 
-import { AppText, Button, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { Button, ErrorState, LoadingState, Screen } from '@/components/ui';
+import { Greeting } from '@/features/dashboard/Greeting';
 import { useChildDashboard } from '@/features/dashboard/api';
 import { ChildOverview } from '@/features/dashboard/ChildOverview';
 import { JoinClass } from '@/features/meetings/JoinClass';
@@ -12,7 +13,7 @@ export default function StudentHome() {
   const router = useRouter();
   return (
     <Screen testID="student-home" refreshing={isRefetching} onRefresh={() => void refetch()}>
-      <AppText variant="title">{t('home.student.title')}</AppText>
+      <Greeting title="home.student.title" />
       <JoinClass />
       {isLoading ? <LoadingState /> : null}
       {isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/ui';
-import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
+import { AppText, IconSquare, type IconName } from '@/components/ui';
+import { layout, radius, raised, spacing, useThemedStyles, type Palette } from '@/theme';
 
 type Props = {
   label: string;
@@ -12,10 +12,20 @@ type Props = {
   attention?: boolean;
   onPress?: () => void;
   testID?: string;
+  /** Shown in a tinted square at the top (MU-074); red when the tile needs attention. */
+  icon?: IconName;
 };
 
 /** A number with its label; tapping opens the screen behind it. */
-export function StatTile({ label, value, detail, attention = false, onPress, testID }: Props) {
+export function StatTile({
+  label,
+  value,
+  detail,
+  attention = false,
+  onPress,
+  testID,
+  icon,
+}: Props) {
   const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
@@ -26,9 +36,12 @@ export function StatTile({ label, value, detail, attention = false, onPress, tes
       disabled={!onPress}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
-      <AppText variant="bodySmall" color="textMuted">
-        {label}
-      </AppText>
+      <View style={styles.head}>
+        {icon ? <IconSquare name={icon} size={32} attention={attention} /> : null}
+        <AppText variant="bodySmall" color="textMuted" style={styles.label}>
+          {label}
+        </AppText>
+      </View>
       <AppText variant="display" style={styles.value}>
         {String(value)}
       </AppText>
@@ -69,9 +82,12 @@ const makeStyles = (colors: Palette) =>
       flexGrow: 1,
       gap: 2,
       minHeight: 44,
-      padding: spacing.md,
+      padding: spacing.lg,
+      ...raised(colors),
     },
     pressed: { backgroundColor: colors.secondaryMuted },
-    value: { fontWeight: '600' },
+    value: { fontWeight: '700', marginTop: spacing.xs },
+    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    label: { flex: 1 },
     section: { marginTop: spacing.sm, paddingHorizontal: spacing.xs },
   });

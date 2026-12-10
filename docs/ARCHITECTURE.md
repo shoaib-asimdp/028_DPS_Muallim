@@ -253,22 +253,24 @@ Calm, readable, high-contrast; built for quick daily data entry by the Muallim a
 
 | Token | Value |
 |---|---|
-| `color.primary` | `#0B6E4F` (deep emerald, MU-072) — the one accent: main buttons, active tabs, links, back arrows |
-| `color.primaryMuted` | `#D5F0E3` |
-| `color.accent` | `#9A5B00` (warm gold) — rare highlights |
-| `color.bg` / `color.surface` | `#F4F6F1` (soft warm) / `#FFFFFF` |
-| `color.text` / `color.textMuted` | `#132019` / `#4A5A53` |
-| `color.border` | `#DCE4DE` |
-| `color.header` / `onHeader` | the page background / `text` — the header sits on the page, no coloured bar |
-| `color.success` | `#15803D` — present, completed, corrected, attendance |
+| `color.primary` | `#2155D6` (royal blue, MU-074) — main buttons, active tabs, links, icon squares |
+| `color.primaryMuted` | `#E4ECFD` — icon squares, soft fills |
+| `color.accent` | `#B45309` (amber) — rare highlights |
+| `color.bg` / `color.surface` | `#F3F6FB` (cool soft) / `#FFFFFF` |
+| `color.text` / `color.textMuted` | `#0F172A` / `#526079` |
+| `color.border` | `#E2E8F2` |
+| `color.header` / `onHeader` | the page background / `text` — the header sits on the page |
+| `color.hero` → `heroEnd` / `onHero`, `onHeroMuted` | `#1E3A8A` → `#2155D6` / `#FFFFFF`, `#DCE6FF` — the blue welcome card |
+| `color.shadow` | `#1E3A8A` — the soft lift under cards (`raised(colors)`, 7% opacity, wide blur) |
+| `color.success` | `#15803D` — present, completed, corrected |
 | `color.warning` | `#B45309` — late, partial, improving |
-| `color.danger` | `#B91C1C` — absent, overdue, open/major mistake, mistakes |
-| `color.info` | `#1D4ED8` — pending, scheduled, homework |
+| `color.danger` | `#B91C1C` — absent, overdue, open/major mistake |
+| `color.info` | `#1D4ED8` — pending, scheduled |
 
-**Design rules (MU-072):** one accent colour; everything else is calm neutrals. Status colours (success, warning, danger, info) appear only where they mean something: chips, and a red line for what needs attention ("2 overdue"); colour is never the only signal. Surfaces are flat with a 1-point border, no shadows. Lists are grouped: rows share one rounded panel with hairline dividers (`ListGroup`, or `ListGroupItem` in a `FlatList`) under a small muted heading. People show as initials (`Avatar`). A rare destructive action (archive) sits at the end of the screen as red words (`dangerGhost`). The dark palette has the same tokens (`#34D399` emerald on `#0B1411`). Every text/background pair used together meets WCAG AA in both themes (`tests/theme.test.ts`).
+**Design rules (MU-072, MU-074):** one brand colour, royal blue, on cool soft neutrals. Each home screen opens with a blue **welcome card** (`HomeHero`: who it's for, "Assalamu alaikum, <first name>", today's date); the student screen opens with the same card around the student's initials, name, status and enrolment. The Muallim's home has **quick actions** (Today's class, Students, Homework, Reports). Home tiles and recent work carry an icon in a **tinted square** (`IconSquare`, one blue tint; red when something is overdue, and the words say so too). Cards, tiles and grouped lists sit on a soft shadow with 16-point corners. Lists are grouped in one panel with hairline dividers (`ListGroup`, `ListGroupItem`). People show as initials in one of eight soft hues picked from their name (`Avatar`; each pair passes AA). A rare destructive action (archive) sits at the end as red words (`dangerGhost`). The dark palette has the same tokens (`#6EA8FE` blue on `#0B1220`). Every text/background pair used together meets WCAG AA in both themes (`tests/theme.test.ts`).
 
 | `space` | 4-point scale: 4, 8, 12, 16, 24, 32, 48 |
-| `radius` | 6 (inputs), 12 (cards), 999 (chips) |
+| `radius` | 10 (inputs, buttons), 16 (cards), 999 (chips) |
 | `font.size` | 12 caption · 14 body-sm · 16 body · 18 subtitle · 22 title · 28 display |
 | `font.weight` | 400 regular · 600 semibold · 700 bold |
 
