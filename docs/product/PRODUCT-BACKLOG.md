@@ -75,7 +75,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-065 | Homework acknowledgement and push notifications | E9 | Later | Muallim, Parent, Student | Should | Done | [#49](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/49) | [#50](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/50) |
 | MU-066 | Share reports as PDF | E10 | Later | Muallim, Parent, Student | Could | Done | [#51](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/51) | [#52](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/52) |
 | MU-067 | Dark theme, Urdu and right-to-left layout | E1 | Later | Muallim, Parent, Student | Could | In Review | [#53](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/53) | [#54](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/54) |
-| MU-069 | Online classes with a private meeting link per student | E12 | Later | Muallim, Parent, Student | Should | In Progress | [#57](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/57) | |
+| MU-069 | Online classes with a private meeting link per student | E12 | Later | Muallim, Parent, Student | Should | In Review | [#57](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/57) | [#58](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/58) |
 
 ## Blocked by open questions
 
