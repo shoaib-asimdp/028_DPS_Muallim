@@ -238,6 +238,16 @@ MU-061 status:
     - accepting any confirmation, writing the export over an existing file or world-readable;
     - dropping `Cache-Control`, keeping query strings in the access log, and skipping the access check on homework reads.
 
+MU-062 status:
+- **Backend:**
+  - `tests/unit/test_rate_limit.py`: the limit and the wait time, the sliding window (blocked attempts do not extend it), addresses counted separately, 0 = no limit, bounded memory.
+  - `tests/integration/test_login_rate_limit.py`: 429 `RATE_LIMITED` with `Retry-After` across different login IDs from one address; another address is not affected.
+  - Mutation-checked: no check in the sign-in route, one key for every address, counting blocked attempts, a wrong window.
+- **Deployment:**
+  - Shellcheck is clean on the backup and restore scripts.
+  - The production stack and a backup → restore round trip were run locally; the record is in `DEPLOYMENT.md` §8.
+  - The check on a real server is still to do.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

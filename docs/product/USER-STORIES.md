@@ -1495,3 +1495,39 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** export has only that student's data; deletion removes exactly the listed rows and leaves the others intact; wrong confirmation changes nothing; security headers and docs exposure.
 **E2E tests:** commands run against the dev database copy in Docker (manual, recorded).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-062 — Production server and backups (combines MU-046, MU-047)
+**Epic:** E11 · **Phase:** 6 · **Role:** Muallim · **Priority:** Must
+
+**Story:** As the Muallim, I want the app's server running securely online with nightly backups that can be restored, so that families can use it from anywhere and years of student history are never lost.
+
+**Business value:** The app becomes usable in real life, and its data is safe.
+
+**Acceptance criteria**
+1. **`docker-compose.prod.yml`:**
+   - `db` (PostgreSQL 16, no published port, named volume);
+   - `migrate` (one-off `alembic upgrade head`); `api` starts only after it succeeds;
+   - `api` (the existing non-root image, `ENV=prod`, docs off, not published);
+   - `caddy` (80/443, automatic HTTPS, request-size limit, access log without query strings).
+   - All secrets come from a server-side env file that is never committed; the stack refuses to start without them.
+2. **Sign-in rate limit per client address**, in the API: too many attempts from one address within the window → 429 `RATE_LIMITED` with `Retry-After`. The client address comes from the proxy's `X-Forwarded-For`, trusted only from inside the Docker network.
+3. **Backups (MU-047):**
+   - A nightly `pg_dump`, encrypted with GPG to the owner's public key (the server holds no private key).
+   - Copied off the server with rclone. 30 days are kept off-site and 7 on the server.
+   - The script exits non-zero and logs on any failure.
+4. **Restore:** a script that decrypts (on the machine holding the private key), restores into a fresh database and runs smoke checks (migration version, row counts). The restore is tested once.
+5. **Deployment guide** in `docs/`:
+   - server preparation, firewall (SSH, 80, 443 only), DNS;
+   - secrets, first run and `create-muallim`;
+   - updates, backups and restore;
+   - the privacy-request commands.
+6. **Verification:** the production stack runs locally with Caddy's internal certificate. The smoke check is health, login, headers, the database not reachable from outside, and docs off. A backup → restore round trip runs locally. The smoke test on a real server is done once the owner provides it.
+
+**Backend tasks:** rate limiter; compose, Caddy, scripts.
+**Mobile tasks:** None.
+**Database tasks:** production volume; backup and restore.
+**Security considerations:** firewall; secrets only in the server env file; Swagger off; DB not published; encrypted backups; least privilege for the backup key.
+**Unit tests:** rate limiter window.
+**Integration tests:** 429 after the limit; addresses counted separately; the limit resets.
+**E2E tests:** local production stack smoke test and backup/restore round trip (recorded); staging host smoke test after the owner provides one.
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.

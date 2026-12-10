@@ -1,0 +1,26 @@
+# Muallim reverse proxy (MU-062). HTTPS certificates are automatic: Let's Encrypt for a real
+# domain, Caddy's own local authority for "localhost" (used for the local check).
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Requests are small JSON bodies; refuse anything bigger.
+	request_body {
+		max_size 1MB
+	}
+
+	# Do not announce the server software.
+	header -Server
+
+	reverse_proxy api:8000 {
+		header_down -Server
+	}
+
+	# Access log on stdout (docker logs). Query strings can carry personal data (a name
+	# typed into search), so they are removed. Caddy already redacts Authorization.
+	log {
+		output stdout
+		format filter {
+			request>uri regexp "\?.*$" ""
+		}
+	}
+}

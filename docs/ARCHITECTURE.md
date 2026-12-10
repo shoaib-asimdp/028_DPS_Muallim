@@ -174,9 +174,9 @@ The local virtual environment is `backend/.venv` (Python 3.12). The older `backe
 
 ### 4.5 Deployment
 
-- `docker-compose.prod.yml`: `api` (python:3.12-slim, non-root user, uvicorn 2 workers), `db` (postgres:16, volume, **not** published to the internet), `caddy` (automatic HTTPS).
-- Migrations run as an explicit one-off `alembic upgrade head` (`docker compose run --rm api alembic upgrade head`) before the new API version starts. The API image's default command starts Uvicorn only; it never applies migrations on startup, in any environment (dev included), so a schema change is always a deliberate step and several workers or replicas never race to migrate.
-- Nightly `pg_dump` to a file kept off the VPS (cron + rsync/object storage). Restore tested once per phase.
+- `docker-compose.prod.yml` (MU-062): `api` (python:3.12-slim, non-root user, one Uvicorn process, because the sign-in limit per address is kept in memory), `db` (postgres:16, volume, **not** published, on an internal network without internet access), `migrate` (one-off `alembic upgrade head`; the API starts only after it succeeds), `caddy` (automatic HTTPS, 1 MB request limit, access log without query strings). The guide is `docs/development/DEPLOYMENT.md`.
+- Migrations run as an explicit one-off `alembic upgrade head` (the `migrate` service in production; `docker compose run --rm api alembic upgrade head` in development) before the new API version starts. The API image's default command starts Uvicorn only; it never applies migrations on startup, in any environment (dev included), so a schema change is always a deliberate step and several workers or replicas never race to migrate.
+- Nightly `pg_dump` (systemd timer, `deploy/backup/backup.sh`), encrypted with GPG to the owner's public key and copied off the server with rclone. 7 days are kept on the server and 30 off-site. `deploy/backup/restore-check.sh` proves a restore into a throwaway database; run it once per phase.
 - Mobile builds via **EAS Build** (`development`, `preview`, `production` profiles); API URL per profile through `EXPO_PUBLIC_API_URL`.
 
 ## 5. Mobile navigation

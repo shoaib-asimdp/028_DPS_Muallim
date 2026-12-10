@@ -14,6 +14,7 @@ from app.api.v1 import api_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.rate_limit import RateLimiter
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.core.security_headers import SecurityHeadersMiddleware
 from app.db.session import build_engine, build_session_factory
@@ -51,6 +52,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = build_session_factory(engine)
+    app.state.login_limiter = RateLimiter(
+        settings.login_attempts_per_address, settings.login_window_minutes * 60
+    )
 
     if settings.cors_origins:
         app.add_middleware(

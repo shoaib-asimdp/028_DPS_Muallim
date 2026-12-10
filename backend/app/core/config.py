@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     bcrypt_rounds: int = Field(default=DEFAULT_BCRYPT_ROUNDS, ge=4, le=16)
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=30, ge=1, le=90)
+    # Sign-in attempts allowed per client address in the window (0 = no limit), MU-062.
+    login_attempts_per_address: int = Field(default=20, ge=0, le=1000)
+    login_window_minutes: int = Field(default=15, ge=1, le=1440)
 
     _jwt_secret_is_ephemeral: bool = PrivateAttr(default=False)
 

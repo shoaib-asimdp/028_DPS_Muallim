@@ -34,3 +34,7 @@ pgdata/
 *.egg-info/
 build/
 dist/
+
+# Server-only backup settings (MU-062): rclone credentials and the backup key
+deploy/backup/rclone/
+deploy/backup/*.asc

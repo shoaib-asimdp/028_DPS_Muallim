@@ -1,7 +1,8 @@
+import math
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -27,6 +28,7 @@ _ERROR_RESPONSES: dict[int | str, dict[str, str]] = {
     401: {"description": "Standard error envelope"},
     422: {"description": "Standard error envelope"},
     423: {"description": "Standard error envelope (ACCOUNT_LOCKED)"},
+    429: {"description": "Standard error envelope (RATE_LIMITED)"},
 }
 
 
@@ -42,14 +44,26 @@ def _account_locked(error: auth_service.AccountLockedError) -> AppError:
 
 
 @router.post("/login", response_model=TokenResponse, responses=_ERROR_RESPONSES)
-def login_route(body: LoginRequest, db: DbSession, settings: AppSettings) -> TokenResponse:
+def login_route(
+    request: Request, body: LoginRequest, db: DbSession, settings: AppSettings
+) -> TokenResponse:
     """Sign in with login ID and password.
 
     Unknown login ID, wrong password and deactivated account all return the same
     401 INVALID_CREDENTIALS, so the response never reveals which accounts exist.
     After 5 wrong passwords in a row the account is locked for 15 minutes:
     423 ACCOUNT_LOCKED with Retry-After, even for the correct password.
+    Too many attempts from one address: 429 RATE_LIMITED with Retry-After (MU-062).
     """
+    address = request.client.host if request.client else "unknown"
+    wait = request.app.state.login_limiter.hit(address)
+    if wait is not None:
+        raise AppError(
+            429,
+            "RATE_LIMITED",
+            "Too many sign-in attempts from this network. Try again later.",
+            headers={"Retry-After": str(max(1, math.ceil(wait)))},
+        )
     try:
         issued = auth_service.login(db, body.login_id, body.password, settings=settings)
     except auth_service.AccountLockedError as error:
