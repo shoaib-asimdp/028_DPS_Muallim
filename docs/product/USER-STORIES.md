@@ -1835,3 +1835,21 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 5. `expo-symbols` is removed.
 
 **Out of scope:** new places for icons (MU-072 keeps them sparing).
+
+### MU-074 — Blue brand and a richer, designed layout
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Could
+
+**Story:** As a Muallim, parent or student, I want the app in a blue brand with a richer, well-designed layout, so it feels like a polished, professional product rather than a plain form.
+
+**Business value:** After MU-072 the app read as too plain; a warm welcome, quick actions and clear visual structure make daily use faster and the app more inviting for families.
+
+**Acceptance criteria**
+1. **Brand:** royal blue (`#2155D6`) on cool soft neutrals, in light and dark; every text/background pair passes WCAG AA.
+2. **Welcome card:** each home screen opens with a blue card: who it's for, "Assalamu alaikum, <first name>" and today's date.
+3. **Quick actions** on the Muallim's home: Today's class, Students, Homework, Reports.
+4. **Icon squares:** home tiles and recent work show an icon in a blue tinted square; red when something is overdue (the words say so too).
+5. **Depth:** soft shadows and rounder corners (16) on cards, tiles and lists.
+6. **Avatars:** initials in one of eight soft hues from the name, each readable (AA).
+7. **Student screen** opens with a blue card holding the student's initials, name, status and enrolment.
+
+**Out of scope:** a logo; custom fonts.
