@@ -70,7 +70,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-060 | Reports (combines MU-044, MU-045) | E10 | 5 | Muallim, Parent, Student | Should | Done | [#35](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/35) | [#36](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/36) |
 | MU-061 | Security review and privacy requests (combines MU-049, MU-050) | E11 | 6 | Muallim, Parent | Must | Done | [#39](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/39) | [#40](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/40) |
 | MU-062 | Production server and backups (combines MU-046, MU-047) | E11 | 6 | Muallim | Must | Done | [#41](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/41) | [#42](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/42) |
-| MU-063 | Privacy policy and store privacy details | E11 | 6 | Muallim, Parent, Student | Must | In Progress | [#45](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/45) | — |
+| MU-063 | Privacy policy and store privacy details | E11 | 6 | Muallim, Parent, Student | Must | In Review | [#45](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/45) | [#46](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/46) |
 
 ## Blocked by open questions
 
