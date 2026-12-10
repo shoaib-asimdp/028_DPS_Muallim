@@ -25,7 +25,7 @@ import {
   type SubjectKind,
 } from '@/features/subjects/api';
 import { t } from '@/i18n';
-import { colors, radius, spacing } from '@/theme';
+import { radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 const KIND_CHOICES: Choice<SubjectKind>[] = SUBJECT_KINDS.map((kind) => ({
   value: kind,
@@ -49,6 +49,7 @@ function SubjectRow({
   busy: boolean;
   onChange: (changes: { id: string; changes: SubjectChanges }[]) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(subject.name);
 
@@ -225,16 +226,17 @@ export default function SubjectsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  title: { gap: spacing.xs },
-  rename: { gap: spacing.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    row: {
+      gap: spacing.sm,
+      padding: spacing.md,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    title: { gap: spacing.xs },
+    rename: { gap: spacing.sm },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  });

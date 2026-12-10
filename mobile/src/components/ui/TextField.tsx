@@ -7,7 +7,15 @@ import {
   type TextInputProps,
 } from 'react-native';
 
-import { colors, layout, radius, spacing, textVariants } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  textVariants,
+  useColors,
+  useThemedStyles,
+  type Palette,
+} from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -30,6 +38,8 @@ export function TextField({
   accessibilityLabel,
   ...rest
 }: TextFieldProps) {
+  const styles = useThemedStyles(makeStyles);
+  const colors = useColors();
   const labelId = useId();
   const message = error ?? helperText;
   return (
@@ -65,19 +75,20 @@ export function TextField({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { gap: spacing.xs, alignSelf: 'stretch' },
-  input: {
-    ...textVariants.body,
-    color: colors.text,
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.input,
-    borderWidth: layout.borderWidth,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  inputError: { borderColor: colors.danger, borderWidth: 2 },
-  inputDisabled: { backgroundColor: colors.secondaryMuted, color: colors.textMuted },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: { gap: spacing.xs, alignSelf: 'stretch' },
+    input: {
+      ...textVariants.body,
+      color: colors.text,
+      minHeight: layout.minTouchTarget,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radius.input,
+      borderWidth: layout.borderWidth,
+      borderColor: colors.borderStrong,
+      backgroundColor: colors.surface,
+    },
+    inputError: { borderColor: colors.danger, borderWidth: 2 },
+    inputDisabled: { backgroundColor: colors.secondaryMuted, color: colors.textMuted },
+  });

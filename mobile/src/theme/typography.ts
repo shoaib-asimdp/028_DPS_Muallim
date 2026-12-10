@@ -28,3 +28,22 @@ export const textVariants: Record<TextVariant, TextStyle> = {
   caption: { fontSize: fontSize.caption, lineHeight: 16, fontWeight: fontWeight.regular },
   label: { fontSize: fontSize.bodySmall, lineHeight: 20, fontWeight: fontWeight.semibold },
 };
+
+/**
+ * Urdu text (MU-067): the bundled Noto Naskh Arabic, with taller lines so marks above and
+ * below the letters are not clipped. The weight is in the font's name, not `fontWeight`.
+ */
+export const urduTextVariants: Record<TextVariant, TextStyle> = Object.fromEntries(
+  Object.entries(textVariants).map(([variant, style]) => [
+    variant,
+    {
+      fontFamily:
+        Number(style.fontWeight ?? 400) >= 600
+          ? 'NotoNaskhArabic_700Bold'
+          : 'NotoNaskhArabic_400Regular',
+      fontWeight: 'normal',
+      lineHeight: Math.round((style.lineHeight ?? 20) * 1.3),
+    },
+  ]),
+) as Record<TextVariant, TextStyle>;
+

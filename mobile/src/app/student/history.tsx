@@ -7,12 +7,13 @@ import { flattenProgress, useProgressList } from '@/features/progress/api';
 import { groupByMonth } from '@/features/progress/format';
 import { ProgressCard } from '@/features/progress/ProgressCard';
 import { t } from '@/i18n';
-import { colors, spacing } from '@/theme';
+import { spacing, useThemedStyles, type Palette } from '@/theme';
 
 const NO_FILTER = { subjectId: null, includeVoided: false };
 
 /** Student History (MU-027): everything learned, by month, loading more on scroll. */
 export default function History() {
+  const styles = useThemedStyles(makeStyles);
   const { user } = useAuth();
   const lessons = useProgressList(user?.student_id ?? undefined, NO_FILTER);
   const { items } = flattenProgress(lessons.data);
@@ -55,7 +56,8 @@ export default function History() {
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: spacing.sm, paddingBottom: spacing.xl },
-  month: { backgroundColor: colors.background, paddingVertical: spacing.xs },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    list: { gap: spacing.sm, paddingBottom: spacing.xl },
+    month: { backgroundColor: colors.background, paddingVertical: spacing.xs },
+  });

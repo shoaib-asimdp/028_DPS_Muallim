@@ -72,8 +72,9 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-062 | Production server and backups (combines MU-046, MU-047) | E11 | 6 | Muallim | Must | Done | [#41](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/41) | [#42](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/42) |
 | MU-063 | Privacy policy and store privacy details | E11 | 6 | Muallim, Parent, Student | Must | Done | [#45](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/45) | [#46](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/46) |
 | MU-064 | Offline Today screen | E4 | Later | Muallim | Should | Done | [#47](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/47) | [#48](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/48) |
-| MU-065 | Homework acknowledgement and push notifications | E7 | Later | Muallim, Parent, Student | Should | Done | [#49](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/49) | [#50](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/50) |
-| MU-066 | Share reports as PDF | E10 | Later | Muallim, Parent, Student | Could | In Review | [#51](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/51) | [#52](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/52) |
+| MU-065 | Homework acknowledgement and push notifications | E9 | Later | Muallim, Parent, Student | Should | Done | [#49](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/49) | [#50](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/50) |
+| MU-066 | Share reports as PDF | E10 | Later | Muallim, Parent, Student | Could | Done | [#51](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/51) | [#52](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/52) |
+| MU-067 | Dark theme, Urdu and right-to-left layout | E1 | Later | Muallim, Parent, Student | Could | In Review | [#53](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/53) | [#54](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/54) |
 
 ## Blocked by open questions
 

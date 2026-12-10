@@ -1,6 +1,6 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { colors, fontSize, type ColorToken } from '@/theme';
+import { fontSize, useColors, type ColorToken } from '@/theme';
 
 /** Bundled Arabic-script font with full harakat (loaded in the root layout). */
 export const ARABIC_FONT = 'NotoNaskhArabic_400Regular';
@@ -31,6 +31,7 @@ type Props = TextProps & {
  * don't clip. Mixed English and Arabic is left to the platform's bidi algorithm.
  */
 export function ArabicText({ children, size = 'body', color = 'text', style, ...rest }: Props) {
+  const colors = useColors();
   const rtl = startsRtl(children);
   const base = fontSize[size] + 2; // Naskh reads small next to the Latin system font
   return (

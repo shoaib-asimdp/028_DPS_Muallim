@@ -3,7 +3,7 @@ import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, ArabicText, Button, Screen, TextField } from '@/components/ui';
 import { t } from '@/i18n';
-import { colors, layout, radius, spacing } from '@/theme';
+import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 import type { Surah } from './types';
 
@@ -42,6 +42,7 @@ export function SurahPicker({
   optional = false,
   accessibilityName = label,
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const selected = surahs.find((surah) => surah.id === value);
@@ -123,27 +124,28 @@ export function SurahPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  field: { gap: spacing.xs },
-  box: {
-    minHeight: layout.minTouchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.input,
-    backgroundColor: colors.surface,
-  },
-  boxError: { borderColor: colors.danger },
-  choice: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: layout.minTouchTarget,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  number: { width: 32 },
-  grow: { flex: 1 },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    field: { gap: spacing.xs },
+    box: {
+      minHeight: layout.minTouchTarget,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.input,
+      backgroundColor: colors.surface,
+    },
+    boxError: { borderColor: colors.danger },
+    choice: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: layout.minTouchTarget,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    number: { width: 32 },
+    grow: { flex: 1 },
+  });

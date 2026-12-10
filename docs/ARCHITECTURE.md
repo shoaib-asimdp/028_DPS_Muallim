@@ -268,7 +268,7 @@ Calm, readable, high-contrast; built for quick daily data entry by the Muallim a
 | `font.size` | 12 caption · 14 body-sm · 16 body · 18 subtitle · 22 title · 28 display |
 | `font.weight` | 400 regular · 600 semibold · 700 bold |
 
-All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown with **text/icon + color**, never color alone. v1 ships light theme; tokens are structured so a dark theme can be added later.
+All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown with **text/icon + color**, never color alone. There are two palettes, light (`colors`) and dark (`darkColors`), with the same tokens (MU-067); `tests/theme.test.ts` checks the pairs in both.
 
 ### 6.2 Core components (`src/components/ui/`)
 
@@ -278,11 +278,28 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
 
 - Minimum touch target 44×44 pt; support system font scaling up to 200% without clipping.
 - Every list screen has loading, empty, error and content states.
-- Dates displayed in the device locale; stored and sent as ISO-8601 (`YYYY-MM-DD` for dates).
+- Dates displayed as `1 Mar 2026` in the app's language (month names from the strings); stored and sent as ISO-8601 (`YYYY-MM-DD` for dates).
 - Every destructive or "void" action requires confirmation and a reason.
-- All user-facing strings go through one `t()` helper (English only in v1) so Urdu/RTL can be added later.
-- **Arabic content:** the UI is English/LTR, but Arabic content (surah names, Arabic remarks, Arabic vocabulary) is rendered with an `ArabicText` component: right-to-left writing direction, right alignment, a bundled Arabic-script font with full diacritic (harakat) support, and larger line height (≥ 1.6×) so marks don't clip. Mixed English/Arabic remarks rely on the platform bidi algorithm. Implemented in MU-053: `ArabicText` (`src/components/ui`) with Noto Naskh Arabic (`@expo-google-fonts/noto-naskh-arabic`, OFL), loaded in the root layout before the splash screen hides; the paragraph direction follows the first letter.
+- All user-facing strings go through one `t()` helper, in English (`en.ts`, the reference) or Urdu (`ur.ts`, MU-067). A test checks that both have the same keys and placeholders.
+- **Arabic content:** whatever the UI language, but Arabic content (surah names, Arabic remarks, Arabic vocabulary) is rendered with an `ArabicText` component: right-to-left writing direction, right alignment, a bundled Arabic-script font with full diacritic (harakat) support, and larger line height (≥ 1.6×) so marks don't clip. Mixed English/Arabic remarks rely on the platform bidi algorithm. Implemented in MU-053: `ArabicText` (`src/components/ui`) with Noto Naskh Arabic (`@expo-google-fonts/noto-naskh-arabic`, OFL), loaded in the root layout before the splash screen hides; the paragraph direction follows the first letter.
 - Accessibility labels on all icon-only buttons.
+
+### 6.4 Themes and languages (MU-067)
+
+- **Preferences:** `PreferencesProvider` (`src/settings/`) reads `{language, theme}` from AsyncStorage (`muallim.preferences`). The key isn't per account and holds no personal data. Nothing renders until it's read, so the splash screen covers the load. *Display and language* is in every account section.
+- **Theme:**
+  - `ThemeProvider` gives the scheme. Components use `useColors()` and `useThemedStyles(makeStyles)`, where `makeStyles = (colors) => StyleSheet.create(...)` is built once per scheme. They never import a palette directly.
+  - The navigation theme, the status bar and the splash screen (`dark.backgroundColor`) follow the scheme. `userInterfaceStyle` is `automatic`.
+- **Language:**
+  - "Phone setting" means Urdu on a phone set to Urdu (`expo-localization`), and English otherwise.
+  - Changing the language redraws the screens: the navigator is keyed by the language, so the app returns to its first screen.
+  - Urdu text uses Noto Naskh Arabic with lines about 1.3× taller (`urduTextVariants`). Bold uses the bold face, not `fontWeight`.
+- **Direction:**
+  - Urdu is right to left; English is left to right, including on a phone set to Arabic.
+  - The `expo-localization` plugin has `supportsRTL: true`. The provider calls `I18nManager.allowRTL`/`forceRTL` when the direction differs.
+  - React Native applies the new direction at the next start, and the settings card says so. `expo-updates` isn't used just to reload.
+  - Rows and margins mirror automatically. `ArabicText` keeps the content's own direction.
+- **Not translated:** server messages, and anything people typed.
 
 ## 7. Validation and error-handling standards
 

@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "muallim",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
@@ -36,7 +36,10 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#F8FAF9"
+          "backgroundColor": "#F8FAF9",
+          "dark": {
+            "backgroundColor": "#0B1220"
+          }
         }
       ],
       "expo-secure-store",
@@ -45,6 +48,17 @@
         {
           "color": "#0F766E",
           "defaultChannel": "default"
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "forcesRTL": false,
+          "supportedLocales": [
+            "en",
+            "ur"
+          ]
         }
       ]
     ],

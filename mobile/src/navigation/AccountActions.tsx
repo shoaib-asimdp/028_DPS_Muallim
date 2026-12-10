@@ -5,6 +5,7 @@ import { useAuth } from '@/auth';
 import { AppText, Button } from '@/components/ui';
 import { useOutbox } from '@/features/offline/OutboxProvider';
 import { PushSetting } from '@/features/push/PushSetting';
+import { DisplaySettings } from '@/settings/DisplaySettings';
 import { t } from '@/i18n';
 
 import { PrivacyPolicyLink } from './PrivacyPolicyLink';
@@ -24,6 +25,7 @@ export function AccountActions() {
 
   return (
     <>
+      <DisplaySettings />
       <PushSetting />
       {items.length ? (
         <AppText color="warning" role="alert">

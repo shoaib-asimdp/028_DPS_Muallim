@@ -1,7 +1,8 @@
 /**
- * Colour tokens (docs/ARCHITECTURE.md §6.1). Light theme only in v1; screens use these
- * names, never raw hex values, so a dark theme can be added later in one place.
- * Every text/background pair used together must meet WCAG AA (4.5:1): see tests/theme.test.ts.
+ * Colour tokens (docs/ARCHITECTURE.md §6.1). Screens use these names, never raw hex values;
+ * `useColors()` gives the palette of the current theme (light or dark, MU-067).
+ * Every text/background pair used together must meet WCAG AA (4.5:1) in both palettes:
+ * see tests/theme.test.ts.
  */
 export const colors = {
   primary: '#0F766E',
@@ -27,3 +28,32 @@ export const colors = {
 } as const;
 
 export type ColorToken = keyof typeof colors;
+export type Palette = Record<ColorToken, string>;
+
+/** The dark palette (MU-067): the same tokens, lighter accents on dark surfaces. */
+export const darkColors: Palette = {
+  primary: '#2DD4BF',
+  primaryMuted: '#134E4A',
+  onPrimary: '#042F2E',
+  secondary: '#CBD5E1',
+  secondaryMuted: '#334155',
+  accent: '#FBBF24',
+  background: '#0B1220',
+  surface: '#172033',
+  text: '#F1F5F9',
+  textMuted: '#A7B4C6',
+  border: '#2A3548',
+  borderStrong: '#64748B',
+  success: '#4ADE80',
+  successMuted: '#123B24',
+  warning: '#FBBF24',
+  warningMuted: '#3D2606',
+  danger: '#F87171',
+  dangerMuted: '#4A1414',
+  info: '#93C5FD',
+  infoMuted: '#1E3260',
+};
+
+export type ColorScheme = 'light' | 'dark';
+
+export const palettes: Record<ColorScheme, Palette> = { light: colors, dark: darkColors };

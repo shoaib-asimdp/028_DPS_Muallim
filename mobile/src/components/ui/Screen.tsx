@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, layout, spacing } from '@/theme';
+import { layout, spacing, useColors, useThemedStyles, type Palette } from '@/theme';
 
 export type ScreenProps = {
   children: ReactNode;
@@ -28,6 +28,8 @@ export function Screen({
   edges = ['bottom', 'left', 'right'],
   testID,
 }: ScreenProps) {
+  const styles = useThemedStyles(makeStyles);
+  const colors = useColors();
   const content = <View style={[styles.content, centered && styles.centered]}>{children}</View>;
   return (
     <SafeAreaView style={styles.root} edges={edges} testID={testID}>
@@ -55,17 +57,18 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
-  scrollContent: { flexGrow: 1 },
-  content: {
-    flexGrow: 1,
-    width: '100%',
-    maxWidth: layout.maxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: layout.screenPadding,
-    paddingVertical: spacing.lg,
-    gap: spacing.lg,
-  },
-  centered: { justifyContent: 'center', alignItems: 'center' },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.background },
+    scrollContent: { flexGrow: 1 },
+    content: {
+      flexGrow: 1,
+      width: '100%',
+      maxWidth: layout.maxContentWidth,
+      alignSelf: 'center',
+      paddingHorizontal: layout.screenPadding,
+      paddingVertical: spacing.lg,
+      gap: spacing.lg,
+    },
+    centered: { justifyContent: 'center', alignItems: 'center' },
+  });

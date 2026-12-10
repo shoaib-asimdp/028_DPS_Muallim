@@ -44,3 +44,13 @@ jest.mock('expo-notifications', () => jest.requireActual('./notificationsMock').
 beforeEach(() => {
   (jest.requireActual('./notificationsMock') as typeof import('./notificationsMock')).resetNotifications();
 });
+
+// The phone's language (MU-067): English unless a test says otherwise. Each test starts in
+// English, whatever the previous test chose.
+jest.mock('expo-localization', () => ({
+  getLocales: jest.fn(() => [{ languageCode: 'en', languageTag: 'en-GB', textDirection: 'ltr' }]),
+}));
+
+beforeEach(() => {
+  (jest.requireActual('@/i18n') as typeof import('@/i18n')).setLanguage('en');
+});

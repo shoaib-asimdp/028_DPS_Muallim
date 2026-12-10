@@ -280,6 +280,10 @@ describe('attendance by month (MU-023, MU-025)', () => {
 
     const first = await screen.findByTestId(`day-${thisMonth}`);
     expect(within(first).getByText('P')).toBeOnTheScreen();
+    for (const weekday of ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
+      // MU-067: from the strings (the header is hidden from screen readers)
+      expect(screen.getByText(weekday, { includeHiddenElements: true })).toBeOnTheScreen();
+    }
     expect(screen.getByTestId(`day-${addDays(thisMonth, 1)}`)).toHaveProp(
       'accessibilityLabel',
       expect.stringMatching(/: Absent$/),

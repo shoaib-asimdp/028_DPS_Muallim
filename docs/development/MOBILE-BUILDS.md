@@ -100,7 +100,11 @@ Before the first store release, install the preview build on one Android phone a
    - The parent marks it as seen; the Muallim's homework view shows who and when.
    - Sign out as the parent, assign more homework, and check nothing arrives.
 6. **Reports as PDF (MU-066):** on a student report and the class report, tap *Share as PDF*. Save it to Files, open it, and check the figures match the screen and Arabic names read correctly. Print one page if a printer is available.
-7. Sign out on one phone, and check the app opens at the sign-in screen.
+7. **Urdu and dark (MU-067):**
+   - In the account section, choose Urdu. The text changes at once. Close and reopen the app: the layout is right to left (tabs, rows and back arrows mirrored), and nothing is clipped at the largest text size.
+   - Choose Dark, then switch the phone between light and dark with *Phone setting*: every screen, the tab bar and the status bar stay readable.
+   - Ask a native Urdu speaker to read the main screens before release.
+8. Sign out on one phone, and check the app opens at the sign-in screen.
 
 Record the result in `docs/development/TESTING-STRATEGY.md` (MU-048). This check also closes risk R6 in `SECURITY-REVIEW.md`.
 

@@ -1,4 +1,16 @@
-import { colors, fontSize, fontWeight, layout, radius, spacing, textVariants, theme } from '@/theme';
+import {
+  colors,
+  darkColors,
+  fontSize,
+  fontWeight,
+  layout,
+  palettes,
+  radius,
+  spacing,
+  textVariants,
+  theme,
+  urduTextVariants,
+} from '@/theme';
 
 /** WCAG 2.x relative luminance and contrast ratio. */
 function luminance(hex: string): number {
@@ -61,7 +73,31 @@ describe('theme tokens', () => {
     ['danger', 'dangerMuted'],
     ['info', 'infoMuted'],
     ['danger', 'surface'],
-  ] as const)('%s on %s meets WCAG AA contrast (4.5:1)', (fg, bg) => {
-    expect(contrast(colors[fg], colors[bg])).toBeGreaterThanOrEqual(4.5);
+    ['text', 'primaryMuted'],
+    ['text', 'secondaryMuted'],
+    ['textMuted', 'secondaryMuted'],
+  ] as const)('%s on %s meets WCAG AA contrast (4.5:1) in both themes', (fg, bg) => {
+    for (const palette of Object.values(palettes)) {
+      expect(contrast(palette[fg], palette[bg])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('has a dark palette with every token, as 6-digit hex colours (MU-067)', () => {
+    expect(Object.keys(darkColors).sort()).toEqual(Object.keys(colors).sort());
+    for (const value of Object.values(darkColors)) {
+      expect(value).toMatch(/^#[0-9A-F]{6}$/);
+    }
+    expect(palettes).toEqual({ light: colors, dark: darkColors });
+    expect(luminance(darkColors.background)).toBeLessThan(luminance(colors.background));
+  });
+
+  it('gives Urdu the bundled Naskh font with taller lines (MU-067)', () => {
+    for (const [variant, style] of Object.entries(urduTextVariants)) {
+      const base = textVariants[variant as keyof typeof textVariants];
+      expect(style.lineHeight).toBeGreaterThan(base.lineHeight ?? 0);
+      expect(style.fontFamily).toBe(
+        Number(base.fontWeight) >= 600 ? 'NotoNaskhArabic_700Bold' : 'NotoNaskhArabic_400Regular',
+      );
+    }
   });
 });
