@@ -189,6 +189,21 @@ MU-058 status:
   - Mutation-checked: the child switch, mark-read on open and the header count.
   - `helpers.test.ts`: the badge text and where each kind opens.
 
+MU-059 status:
+- **Backend** `test_dashboard.py`:
+  - Muallim counts against fixtures (students, register, homework and revision today/overdue, open and major mistakes); archived students drop out.
+  - Recent work: repeats merged, limited to 8, no account events.
+  - Parent: first child by default, newest lessons, homework by due date, no voided records or private fields; PC5 (unlinked child and a parent with no children → 404); an archived child still shows.
+  - Student: self only, another `student_id` → 404; 401 signed out.
+  - Mutation-checked: leaving archived students in, showing voided lessons, merging lines for different students, and skipping the access check each make tests fail.
+- **Mobile** `dashboard.test.tsx`:
+  - Muallim tiles with attention in words, recent work lines; tiles and lines open their screens; error with retry and the empty state.
+  - Parent: asks for the chosen child and again after switching; tiles and lists; a tile opens its tab; no request without children.
+  - Student: own dashboard without `student_id`; attendance is not a link.
+  - Any saved change marks dashboards stale (query client).
+  - `helpers.test.ts`: overdue text, times, activity lines.
+  - Mutation-checked: the stale-on-save hook, the parent's `student_id`, the attendance link and the overdue wording.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

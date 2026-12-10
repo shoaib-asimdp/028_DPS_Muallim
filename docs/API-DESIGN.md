@@ -35,7 +35,7 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Dashboard
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/dashboard` | A | Role-specific payload. **Muallim:** counts of active students, today's attendance status, homework due/overdue, open major mistakes, revisions due today, recent activity. **Parent:** `?student_id=` (must be linked; defaults to first child) — latest lessons, pending homework, open mistakes, attendance this month. **Student:** same shape for self. |
+| GET | `/dashboard` | A | Role-specific payload, told apart by `role`; `?on=` is the caller's today (MU-059). **Muallim:** active/paused students; today's register (expected, marked, by status); homework and revision due today and overdue; open and open-major mistakes (archived students left out); `recent`: up to 8 lines of teaching work from the audit log, repeats for one student and a marked class merged with `count`. **Parent:** `?student_id=` (must be linked, 404 otherwise, PC5; defaults to the first child by name): latest 3 lessons, lessons in the last 30 days, pending/overdue homework with the next 3, open/major mistakes, attendance this month, overdue revision with the next 3; public fields only, no voided records. **Student:** the same for self; another `student_id` → 404. |
 
 ### Students
 | Method | Path | Access | Notes |

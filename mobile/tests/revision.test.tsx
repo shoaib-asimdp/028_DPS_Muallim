@@ -344,7 +344,7 @@ describe('parent and student revision (MU-038)', () => {
       },
     });
     const person = userEvent.setup();
-    await person.press(await screen.findByRole('button', { name: 'Revision schedule' }));
+    await person.press(await screen.findByRole('button', { name: /^Revision overdue/ }));
 
     expect(await screen.findByRole('heading', { name: 'Upcoming (3)' })).toBeOnTheScreen();
     const overdue = screen.getByTestId(`revision-day-${addDays(TODAY, -1)}`);

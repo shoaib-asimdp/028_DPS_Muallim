@@ -168,6 +168,12 @@ All are Muallim only.
 - **All or nothing:** assigning to several students checks every student first; one problem assigns nothing.
 - **Voiding and audit:** as for lessons (`create`, `update`, `void` rows on `homework`).
 
+## Dashboard (MU-059)
+
+- `GET /api/v1/dashboard` gives each role its Home screen in one request (`services.dashboard`, read-only).
+- **Muallim:** class counts reuse the due lists and the day's register, so they agree with the Today, Homework and Revision screens. Recent work reads the audit log for teaching records only (no sign-ins or account changes).
+- **Parent / student:** one child through `get_accessible_student` (PC5, S-series); the parent default is the first child by name. Only the public schemas are returned.
+
 ## Notifications (MU-058)
 
 - **Created** by `services.notifications` from the progress, homework, mistakes, attendance and revision services, in the same transaction as the record (no commit of their own). See API-DESIGN §4 for the events.
