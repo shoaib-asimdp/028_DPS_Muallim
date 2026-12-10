@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api';
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, BrandLogo, Button, Card } from '@/components/ui';
 import { t } from '@/i18n';
-import { spacing } from '@/theme';
+import { spacing, useColors } from '@/theme';
 
 import { useJoinClass, useMyInvitations } from './api';
-import { providerName, timeOf } from './format';
+import { PROVIDER_BRAND, providerName, timeOf } from './format';
 import type { Invitation } from './types';
 
 function ClassCard({ item }: { item: Invitation }) {
   const join = useJoinClass();
+  const colors = useColors();
   const [error, setError] = useState<string | null>(null);
   return (
     <Card>
@@ -26,7 +27,9 @@ function ClassCard({ item }: { item: Invitation }) {
         </AppText>
         <Button
           title={t('meeting.join')}
-          icon="video"
+          leading={
+            <BrandLogo brand={PROVIDER_BRAND[item.provider]} height={18} color={colors.onPrimary} />
+          }
           accessibilityLabel={t('meeting.joinLabel', { name: item.student_name })}
           fullWidth
           loading={join.isPending}

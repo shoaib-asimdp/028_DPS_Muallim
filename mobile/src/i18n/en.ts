@@ -231,7 +231,8 @@ export const en = {
   'parents.noChildren': 'No children linked',
   'parent.fullName': 'Full name',
   'parent.phone': 'Phone',
-  'parent.phoneHelp': 'Only you see this, to contact the family.',
+  'parent.phoneHelp':
+    'Only you see this, to contact the family. Add the country code (+92 …) to message them on WhatsApp.',
   'parent.create': 'Add parent',
   'parent.edit': 'Edit parent',
   'parent.notFound': 'This parent could not be found.',
@@ -709,6 +710,14 @@ export const en = {
   'meeting.invited': '{name} is invited to a {provider} class until {time}.',
   'meeting.join': 'Join class',
   'meeting.joinLabel': 'Join class for {name}',
+  'whatsapp.message': 'Message on WhatsApp',
+  'whatsapp.messageLabel': 'Message {name} on WhatsApp',
+  'whatsapp.failed': "Couldn't open WhatsApp. Check the phone number.",
+  'whatsapp.tellParent': 'Tell {name} on WhatsApp',
+  'whatsapp.sendLesson': 'Send to {name} on WhatsApp',
+  'whatsapp.msg.classOpen':
+    "Assalamu alaikum. {name}'s {provider} class is open now, until {time}. Please open the Muallim app to join.",
+  'whatsapp.msg.lesson': "Assalamu alaikum. {name}'s lesson on {date}:",
   'meeting.openFailed': 'The meeting could not be opened. Is Zoom or Google Meet installed?',
   'books.title': 'Books',
   'books.intro':

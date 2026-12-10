@@ -1,10 +1,17 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { AppText } from './AppText';
 
-export type Choice<T extends string> = { value: T; label: string };
+export type Choice<T extends string> = {
+  value: T;
+  label: string;
+  /** Drawn before the label, e.g. a service's logo (MU-075). Such chips stay light when
+   * chosen (a blue outline), so the logo keeps its own colour. */
+  leading?: ReactNode;
+};
 
 type Props<T extends string> = {
   label: string;
@@ -27,6 +34,7 @@ export function ChoiceChips<T extends string>({
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.row}>
       {choices.map((choice) => {
         const selected = choice.value === value;
+        const light = Boolean(choice.leading);
         return (
           <Pressable
             key={choice.value}
@@ -35,9 +43,17 @@ export function ChoiceChips<T extends string>({
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
             onPress={() => onChange(choice.value)}
-            style={[styles.chip, selected && styles.selected]}
+            style={[
+              styles.chip,
+              light && styles.withLeading,
+              selected && (light ? styles.selectedLight : styles.selected),
+            ]}
           >
-            <AppText variant="label" color={selected ? 'onPrimary' : 'secondary'}>
+            {choice.leading}
+            <AppText
+              variant="label"
+              color={selected ? (light ? 'primary' : 'onPrimary') : 'secondary'}
+            >
               {choice.label}
             </AppText>
           </Pressable>
@@ -60,4 +76,10 @@ const makeStyles = (colors: Palette) =>
       backgroundColor: colors.surface,
     },
     selected: { backgroundColor: colors.primary, borderColor: colors.primary },
+    withLeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    selectedLight: {
+      backgroundColor: colors.primaryMuted,
+      borderColor: colors.primary,
+      borderWidth: 2,
+    },
   });

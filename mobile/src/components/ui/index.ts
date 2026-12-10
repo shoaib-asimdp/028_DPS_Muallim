@@ -1,6 +1,7 @@
 export { AppText, type AppTextProps } from './AppText';
 export { ARABIC_FONT, ArabicText, hasArabic, startsRtl } from './ArabicText';
 export { AVATAR_HUES, Avatar, hueIndex, initials } from './Avatar';
+export { BrandLogo, type Brand } from './BrandLogo';
 export { HeroFigure, HomeHero } from './HomeHero';
 export { IconSquare } from './IconSquare';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';

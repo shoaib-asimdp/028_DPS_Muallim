@@ -1,6 +1,13 @@
+import type { Brand } from '@/components/ui';
 import { t } from '@/i18n';
 
 import type { MeetingProvider } from './types';
+
+/** Each meeting app's logo (MU-075). */
+export const PROVIDER_BRAND: Record<MeetingProvider, Brand> = {
+  zoom: 'zoom',
+  google_meet: 'googlemeet',
+};
 
 export function providerName(provider: MeetingProvider): string {
   return t(`meeting.provider.${provider}`);

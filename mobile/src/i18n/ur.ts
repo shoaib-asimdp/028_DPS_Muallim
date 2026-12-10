@@ -233,7 +233,8 @@ export const ur: Record<StringKey, string> = {
   'parents.noChildren': 'کوئی بچہ منسلک نہیں',
   'parent.fullName': 'پورا نام',
   'parent.phone': 'فون',
-  'parent.phoneHelp': 'خاندان سے رابطے کے لیے، یہ صرف آپ دیکھ سکتے ہیں۔',
+  'parent.phoneHelp':
+    'یہ صرف آپ دیکھتے ہیں، خاندان سے رابطے کے لیے۔ واٹس ایپ کے لیے ملک کا کوڈ (+92 …) شامل کریں۔',
   'parent.create': 'والدین شامل کریں',
   'parent.edit': 'والدین میں ترمیم',
   'parent.notFound': 'یہ والدین نہیں مل سکے۔',
@@ -709,6 +710,14 @@ export const ur: Record<StringKey, string> = {
   'meeting.invited': '{name} کو {time} بجے تک {provider} کلاس کی دعوت ہے۔',
   'meeting.join': 'کلاس میں شامل ہوں',
   'meeting.joinLabel': '{name} کی کلاس میں شامل ہوں',
+  'whatsapp.message': 'واٹس ایپ پر پیغام',
+  'whatsapp.messageLabel': '{name} کو واٹس ایپ پر پیغام بھیجیں',
+  'whatsapp.failed': 'واٹس ایپ نہیں کھل سکا۔ فون نمبر دیکھیں۔',
+  'whatsapp.tellParent': '{name} کو واٹس ایپ پر بتائیں',
+  'whatsapp.sendLesson': '{name} کو واٹس ایپ پر بھیجیں',
+  'whatsapp.msg.classOpen':
+    'السلام علیکم۔ {name} کی {provider} کلاس ابھی کھلی ہے، {time} تک۔ شامل ہونے کے لیے معلم ایپ کھولیں۔',
+  'whatsapp.msg.lesson': 'السلام علیکم۔ {date} کو {name} کا سبق:',
   'meeting.openFailed': 'میٹنگ نہیں کھل سکی۔ کیا Zoom یا Google Meet انسٹال ہے؟',
   'books.title': 'کتابیں',
   'books.intro':
