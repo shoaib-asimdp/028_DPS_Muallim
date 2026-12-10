@@ -14,7 +14,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 | Epic | Name | Stories |
 |---|---|---|
 | E0 | Project process & documentation | MU-001 |
-| E1 | Platform foundation | MU-002, MU-003 |
+| E1 | Platform foundation | MU-002, MU-003, MU-067 |
 | E2 | Authentication & access | MU-004 – MU-009 |
 | E3 | Student & account management | MU-010 – MU-019 |
 | E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027 |
@@ -22,8 +22,8 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 | E6 | Homework | MU-028, MU-029, MU-034, MU-036 |
 | E7 | Mistakes & corrections | MU-030, MU-031, MU-035, MU-037 |
 | E8 | Revision | MU-032, MU-033, MU-038 |
-| E9 | Notifications | MU-039, MU-040 |
-| E10 | Dashboards & reports | MU-041 – MU-045 |
+| E9 | Notifications | MU-039, MU-040, MU-065 |
+| E10 | Dashboards & reports | MU-041 – MU-045, MU-066 |
 | E11 | Release & operations | MU-046 – MU-050 |
 
 ---
@@ -1588,7 +1588,7 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Definition of Done:** Standard DoD.
 
 ### MU-065 — Homework acknowledgement and push notifications
-**Epic:** E7 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Should
+**Epic:** E9 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Should
 
 **Story:** As a parent, I want to mark homework as seen and get phone notifications, so that the Muallim knows I saw it and I do not have to open the app to find out what is new.
 
@@ -1658,4 +1658,38 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Unit tests:** HTML builder (escaping, figures, period, class rows).
 **Integration tests:** share button per role; PDF made and shared; error shown; web prints.
 **Definition of Done:** Standard DoD.
+
+### MU-067 — Dark theme, Urdu and right-to-left layout
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Could
+
+**Story:** As a parent, I want the app in Urdu, and in dark colours at night, so that the whole family can read it comfortably.
+
+**Business value:** Fulfils the roadmap's "Urdu/RTL" and "dark mode": the app reaches families who read Urdu more easily than English.
+
+**Acceptance criteria**
+1. **Choosing:** every account section has *Display and language*:
+   - Language: phone setting, English or Urdu.
+   - Appearance: phone setting, light or dark.
+   - The choice is kept on the phone for every account, and the app opens with it.
+2. **Phone setting:**
+   - Urdu on a phone set to Urdu; English otherwise, including on phones set to Arabic.
+   - Dark when the phone is dark.
+3. **Urdu:**
+   - Every screen's text is in Urdu, with the same placeholders filled.
+   - Dates use Urdu month names and the calendar uses Urdu weekdays.
+   - Text uses the bundled Naskh font with taller lines.
+   - The layout is right to left. React Native applies a new direction from the next start, and the app says so.
+   - A PDF made in Urdu is marked as Urdu, right to left.
+4. **Dark theme:**
+   - Every screen, header, tab bar, status bar and the splash screen follow the chosen colours.
+   - Every text and background pair meets WCAG AA (4.5:1) in both palettes.
+5. **Not translated:** server messages (for example validation errors) stay in English, as do names and content people typed.
+
+**Backend tasks:** none.
+**Mobile tasks:** dark palette and themed styles; preferences store and provider; Urdu strings; month and weekday strings; Urdu font variants; expo-localization; app config (`userInterfaceStyle: automatic`, RTL plugin, dark splash).
+**Database tasks:** none.
+**Security considerations:** preferences hold no personal data and stay on the phone.
+**Unit tests:** Urdu keys and placeholders match English; dark palette contrast; language resolution; dates in Urdu.
+**Integration tests:** choose Urdu (text, saved, right to left); opens in saved language; follows phone language; Arabic phone stays English; dark follows the phone and can be changed; themed components.
+**Definition of Done:** Standard DoD; Urdu text reviewed by a native speaker before release.
 
