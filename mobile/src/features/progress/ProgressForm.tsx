@@ -12,6 +12,8 @@ import {
   TextField,
   type Choice,
 } from '@/components/ui';
+import { ayahFields, pageFields, typedAyah } from '@/features/quran/fields';
+import { QuranPickerButton } from '@/features/quran/QuranPickerButton';
 import { useSubjects } from '@/features/subjects/api';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
@@ -38,6 +40,8 @@ const RATING_CHOICES: Choice<ProgressFormValues['rating']>[] = [
 
 type Props = {
   initial: ProgressFormValues;
+  /** The student, so the Quran reader can open where they last stopped (MU-068). */
+  studentId?: string;
   submitLabel: string;
   /** Throw ApiError to show the server's messages on the fields. */
   onSubmit: (input: ProgressInput) => Promise<void>;
@@ -45,7 +49,7 @@ type Props = {
 };
 
 /** Record or correct a lesson (MU-020, MU-022). */
-export function ProgressForm({ initial, submitLabel, onSubmit, onCancel }: Props) {
+export function ProgressForm({ initial, studentId, submitLabel, onSubmit, onCancel }: Props) {
   const subjects = useSubjects(false);
   const surahs = useSurahs();
   const [values, setValues] = useState(initial);
@@ -152,6 +156,19 @@ export function ProgressForm({ initial, submitLabel, onSubmit, onCancel }: Props
         onChange={(value: PortionMode) => set('mode', value)}
         disabled={saving}
       />
+      {values.mode === 'ayahs' || values.mode === 'pages' ? (
+        <QuranPickerButton
+          current={typedAyah(values)}
+          lastOf={studentId ? { studentId, subjectId: values.subjectId } : undefined}
+          disabled={saving}
+          onPick={(range) =>
+            setValues((current) => ({
+              ...current,
+              ...(current.mode === 'pages' ? pageFields(range) : ayahFields(range)),
+            }))
+          }
+        />
+      ) : null}
       {values.mode === 'ayahs' ? (
         <View style={styles.group}>
           <SurahPicker

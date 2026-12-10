@@ -24,6 +24,7 @@ export default function RecordLesson() {
         }}
       />
       <ProgressForm
+        studentId={studentId}
         initial={emptyForm(todayIso())}
         submitLabel={t('lessons.save')}
         onSubmit={async (input) => {

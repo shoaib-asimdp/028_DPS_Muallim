@@ -21,6 +21,7 @@ export default function EditLesson() {
       ) : null}
       {entry.isSuccess ? (
         <ProgressForm
+          studentId={studentId}
           initial={formFromEntry(entry.data)}
           submitLabel={t('common.save')}
           onSubmit={async (input) => {

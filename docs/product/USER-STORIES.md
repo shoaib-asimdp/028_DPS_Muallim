@@ -17,7 +17,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 | E1 | Platform foundation | MU-002, MU-003, MU-067 |
 | E2 | Authentication & access | MU-004 – MU-009 |
 | E3 | Student & account management | MU-010 – MU-019 |
-| E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027 |
+| E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027, MU-064, MU-068 |
 | E5 | Attendance | MU-023, MU-025 |
 | E6 | Homework | MU-028, MU-029, MU-034, MU-036 |
 | E7 | Mistakes & corrections | MU-030, MU-031, MU-035, MU-037 |
@@ -1693,6 +1693,39 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Unit tests:** Urdu keys and placeholders match English; dark palette contrast; language resolution; dates in Urdu.
 **Integration tests:** choose Urdu (text, saved, right to left); opens in saved language; follows phone language; Arabic phone stays English; dark follows the phone and can be changed; themed components.
 **Definition of Done:** Standard DoD; Urdu text reviewed by a native speaker before release.
+
+### MU-068 — Quran reader with tap-to-mark lessons
+**Epic:** E4 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Should
+
+**Story:** As the Muallim, I want to open the Quran in the app and tap where the lesson starts and where the student stopped, so that I don't have to type surah and ayah numbers.
+
+**Business value:** Recording a lesson is faster and has fewer mistakes. Families can read the exact portion in the app.
+
+**Acceptance criteria**
+1. **The text:**
+   - The full Quran, Tanzil's verified Uthmani text, unchanged, is in the app and works offline. It is shown in the Amiri Quran font.
+   - The reader shows Tanzil as the source, with its notice and a link to tanzil.net.
+2. **Reading:**
+   - Surah by surah, with ayah numbers. Each page and juz start of the Madani mushaf (604 pages) is marked.
+   - Go to any surah, page or juz.
+3. **Marking:**
+   - From the lesson form, the Today lesson rows, the mistake form and the revision form, *Choose in the Quran* opens the reader.
+   - The Muallim taps the first ayah, then the last. The range is highlighted and can run across surahs.
+   - *Use this portion* fills the form: surah and ayahs, or pages when the form is measured in pages. The mistake form takes a single ayah.
+   - The typed fields stay, for corrections.
+4. **Where to start:**
+   - The reader opens at the portion already in the form.
+   - Otherwise it opens just after where the student last stopped in that subject; otherwise at Al-Fatiha.
+5. **Families:** parents and students can open a lesson's ayahs in the reader, with the lesson highlighted.
+6. **Accessibility:** every ayah is a button named with its surah and number, and says whether it is selected.
+
+**Backend tasks:** none (the lesson already stores surah, ayah and page ranges).
+**Mobile tasks:** Quran data module and mushaf page/juz index; Amiri Quran font; reader component and screen; picker modal; buttons in the four forms; lesson card link.
+**Database tasks:** none.
+**Security considerations:** none new. The text is bundled, nothing is sent.
+**Unit tests:** the text is complete and unchanged (checksum); page and juz lookup; range ordering; start point.
+**Integration tests:** pick a range in the lesson form and save it; Today row; mistake single ayah; pages mode; opens at last stopping point; family opens a lesson in the reader.
+**Definition of Done:** Standard DoD; the reader checked on a phone.
 
 ### MU-069 — Online classes with a private meeting link per student
 **Epic:** E12 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Should

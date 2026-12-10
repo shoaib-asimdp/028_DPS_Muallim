@@ -3,6 +3,7 @@ import {
   NotoNaskhArabic_700Bold,
   useFonts,
 } from '@expo-google-fonts/noto-naskh-arabic';
+import { AmiriQuran_400Regular } from '@expo-google-fonts/amiri-quran';
 import { SplashScreen, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -37,6 +38,7 @@ function SplashGate() {
   const [fontsLoaded, fontError] = useFonts({
     NotoNaskhArabic_400Regular,
     NotoNaskhArabic_700Bold,
+    AmiriQuran_400Regular, // the Quran reader (MU-068)
   });
   const ready = session.status !== 'loading' && (fontsLoaded || fontError !== null);
   useEffect(() => {

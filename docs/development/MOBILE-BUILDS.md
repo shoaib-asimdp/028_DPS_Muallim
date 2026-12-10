@@ -104,11 +104,15 @@ Before the first store release, install the preview build on one Android phone a
    - In the account section, choose Urdu. The text changes at once. Close and reopen the app: the layout is right to left (tabs, rows and back arrows mirrored), and nothing is clipped at the largest text size.
    - Choose Dark, then switch the phone between light and dark with *Phone setting*: every screen, the tab bar and the status bar stay readable.
    - Ask a native Urdu speaker to read the main screens before release.
-8. **Online class (MU-069):**
+8. **Quran reader (MU-068):**
+   - Record a lesson with *Choose in the Quran*: it opens after the last lesson. Tap two ayahs, use them, and save.
+   - Check the Uthmani text and its marks render cleanly in the Amiri Quran font, in light and dark, and scroll through a long surah (Al-Baqarah) smoothly.
+   - As a parent, open that lesson in the Quran.
+9. **Online class (MU-069):**
    - As the Muallim, save a real Zoom link on one student and a Meet link on another, then send an invitation.
    - On the student's phone, the push arrives and *Join class* opens Zoom or Meet. The Muallim sees "Joined at".
    - Another student's phone shows nothing. Ending the invitation removes the button.
-9. Sign out on one phone, and check the app opens at the sign-in screen.
+10. Sign out on one phone, and check the app opens at the sign-in screen.
 
 Record the result in `docs/development/TESTING-STRATEGY.md` (MU-048). This check also closes risk R6 in `SECURITY-REVIEW.md`.
 

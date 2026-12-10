@@ -379,6 +379,25 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
 - `expo-print` writes the file to the app's cache, and `expo-sharing` opens the share sheet. If sharing isn't available, the PDF is printed. On the web, the browser's print dialog opens.
 - There's no server endpoint: nothing new leaves the phone except where the person sends the file.
 
+### 7.7 Quran reader (MU-068)
+
+- **Text:** Tanzil's Uthmani text (version 1.1), unchanged.
+  - It lives in `mobile/src/features/quran/data/uthmani.json`, with Tanzil's notice. `scripts/build_quran_data.py` builds it from Tanzil's download. `tests/quran.test.tsx` checks a SHA-256 of all 6,236 ayahs, so any change to the text fails.
+  - Tanzil's terms: copies stay verbatim, the notice is kept, and the app names Tanzil and links to tanzil.net (the reader's footer).
+  - The text is loaded the first time the reader opens. It's in the app, so it works offline.
+- **Mushaf index:** `data/mushaf.ts` holds where each of the 604 Madani pages and 30 juz starts (Tanzil metadata, CC BY 3.0). `quran.ts` finds an ayah's page and juz by binary search.
+- **Font:** Amiri Quran (OFL), loaded with the other fonts before the splash hides.
+- **Reader** (`QuranReader`):
+  - It shows one surah at a time, from two ayahs before the place it opens at; *Earlier ayahs* adds more.
+  - Each page start is marked, and it can go to a surah, page or juz.
+  - In pick mode, the first tap starts the portion and the second ends it, in either order; a third tap starts again. A single-ayah pick, for mistakes, is complete in one tap.
+- **Forms:** *Choose in the Quran* (`QuranPickerButton`, a full-screen modal) appears in the lesson form, each Today lesson row, the mistake form (one ayah) and the revision form.
+  - It fills the ayah fields, or the page fields when the portion is measured in pages. The typed fields remain.
+  - It opens at the ayah already in the form; otherwise after the student's latest lesson in the subject (`/progress/summary`, fetched when opened); otherwise Al-Fatiha.
+  - Today rows gained a "to surah" for portions that cross surahs. It's shown as a caption, and dropped when the ayahs are typed again.
+- **Families:** lesson cards, and the Muallim's lesson screen, have *Open in the Quran*. It goes to `/quran`, a screen for anyone signed in, with the lesson highlighted.
+- **No server change:** the lesson already stores surah, ayah and page ranges.
+
 ### 7.8 Online classes (MU-069)
 
 - **What the app does:** keeps each student's own Zoom or Google Meet link and tells one student at a time that the class is open. It does not create meetings or host video: Zoom or Meet do that.
