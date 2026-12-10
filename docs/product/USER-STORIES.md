@@ -1627,3 +1627,35 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** seen once, by linked parents only; registration and removal; push after commit only; nothing pushed when off; app permission, register, sign-out removal and tap flows.
 **Definition of Done:** Standard DoD.
 
+### MU-066 — Share reports as PDF
+**Epic:** E10 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Could
+
+**Story:** As the Muallim or a parent, I want to save or share a report as a PDF, so that I can keep it, print it or send it to the family or the madrasa.
+
+**Business value:** Fulfils the roadmap's "PDF reports". Reports can be kept and shared outside the app.
+
+**Acceptance criteria**
+1. **Who can share what:**
+   - The student report has *Share as PDF* for every reader, each within what they can already see.
+   - The class report has it for the Muallim.
+2. **What the PDF shows:**
+   - The same figures as the screen, for the chosen period.
+   - The student's name or "Class report", the period, and the date it was made.
+   - The "how it is counted" note.
+3. **How it is made:**
+   - The PDF is made on the phone from the report already loaded. Nothing new is sent to the server, and no copy is kept on a server.
+   - Names and text in any script (for example Arabic) appear correctly; text is escaped.
+4. **Sharing:**
+   - The phone's share sheet opens with the PDF (save to Files, print, send).
+   - On the web, the browser's print dialog opens instead.
+   - If the PDF cannot be made, the screen says so.
+5. **When it's available:** the button appears only once a report is loaded.
+
+**Backend tasks:** none.
+**Mobile tasks:** expo-print and expo-sharing; HTML builder for both reports; *Share as PDF* buttons.
+**Database tasks:** none.
+**Security considerations:** only data the reader already sees; HTML-escaped; the file is in the app's cache and shared only by the person's choice.
+**Unit tests:** HTML builder (escaping, figures, period, class rows).
+**Integration tests:** share button per role; PDF made and shared; error shown; web prints.
+**Definition of Done:** Standard DoD.
+
