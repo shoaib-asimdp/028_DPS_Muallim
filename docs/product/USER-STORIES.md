@@ -1337,3 +1337,51 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** D14 and the other CHECKs; batch all-or-nothing; transitions and 409s; reschedule keeps history and is atomic; due list; isolation.
 **E2E tests:** schedule a week of revision → mark done / reschedule a missed one → the parent and student see it (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-058 — Notifications (combines MU-039, MU-040)
+**Epic:** E9 · **Phase:** 5 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As a parent or student, I want to be told when a lesson, homework, mistake, correction, absence or revision is recorded, and see these in one list with an unread count, so that I stay informed without checking every screen.
+
+**Business value:** Timely engagement at home.
+
+**Acceptance criteria**
+1. **Events (MU-039):** each creates notifications in the **same transaction** as the record (API-DESIGN §4):
+
+   | Event | Type | Recipients |
+   |---|---|---|
+   | Lesson recorded (single or Today bulk) | `progress_recorded` | parents + student |
+   | Homework assigned (one or several students) | `homework_assigned` | parents + student |
+   | Homework reviewed for the first time | `homework_reviewed` | parents + student |
+   | Major mistake recorded | `mistake_recorded` | parents + student |
+   | A check moves a mistake to corrected | `mistake_corrected` | parents + student |
+   | Attendance newly marked absent | `absence_recorded` | parents |
+   | Revision scheduled (one per batch) | `revision_due` | student |
+
+2. **Recipients:** active linked parent accounts, plus the student's own login if active. Unlinked parents and other students receive nothing, and archived students generate none.
+3. **Text:**
+   - a short title and body naming the child and the record (subject, portion, title, due date, status);
+   - never the Muallim's private notes or `recorded_by`.
+   - Each notification links to its record (`entity_type`, `entity_id`) and child (`student_id`).
+4. **Withdrawal:** voiding a lesson, homework or mistake deletes the notifications about it.
+5. **Read (MU-040):**
+   - `GET /notifications` (own only, newest first, `?unread=true`, paged);
+   - `GET /notifications/unread-count`;
+   - `POST /notifications/{id}/read` (404 if not own, S4);
+   - `POST /notifications/read-all` (only own).
+   - These are self-service routes for every role.
+6. **Mobile:**
+   - Parents: the Alerts tab lists notifications, and the tab shows the unread count as a badge.
+   - Students: an *Alerts* button in the header shows the count and opens the list.
+   - Unread items are marked in words, with *Mark all as read*.
+   - Tapping a notification marks it read and opens the related screen, selecting that child for parents.
+   - The Muallim receives none in v1.
+
+**Backend tasks:** `notification_type`, `notifications` (migration `0011`); notification service (recipients, templates, withdraw) called from the progress, homework, mistakes, attendance and revision services; routes.
+**Mobile tasks:** `features/notifications`; parent Alerts tab with badge; student Alerts header button and screen.
+**Database tasks:** migration `0011` with the DATABASE-DESIGN §3.13 indexes; CHECKs for non-blank title and body.
+**Security considerations:** recipient selection (only linked parents and the student's own login); S4; no private notes in text.
+**Unit tests:** message templates; the badge.
+**Integration tests:** each event and its recipients; unlinked parent and archived student receive nothing; rollback removes the notification; withdrawal on void; S4; read-all only affects own.
+**E2E tests:** a lesson is recorded → the parent sees the badge, opens the notification and lands on the child's lessons (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
