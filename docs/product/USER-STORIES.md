@@ -1870,3 +1870,20 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 6. The phone help text asks for the country code.
 
 **Out of scope:** sending messages from the server (WhatsApp Business API); messages from parents to the Muallim.
+
+### MU-076 — Start class in one tap, in the student's own meeting
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim · **Priority:** Should
+
+**Story:** As a Muallim, I want to tap a student's Zoom or Google Meet button and go straight into that student's own meeting, with the student invited at the same time. Each student always keeps the same meeting ID.
+
+**Business value:** Starting a class goes from several taps across screens to one, and the Muallim can never open the wrong student's meeting.
+
+**Acceptance criteria**
+1. **One meeting per student:** each student has one saved link, and its meeting (Zoom meeting ID or personal link, Meet code) belongs to no other student (MU-069 rule). The student screen shows it: *Meeting ID 812 3456 7890*, *Personal link …* or *Meeting code abc-defg-hij*.
+2. **Start in one tap:** on the student screen, *Start Zoom meeting* or *Start Google Meet meeting* (with the real logo) invites the student for the chosen length, unless an invitation is already open, and then opens their meeting in the Zoom or Meet app (or the browser).
+3. **From the list:** in the Students list, a student with a link shows the meeting app's logo. Tapping it starts their class for 60 minutes in the same way. The rest of the row still opens the student. Archived students and students with no link get no logo.
+4. **Half-done start:** if the invitation can't be sent, the meeting still opens and the Muallim is told the student wasn't invited, and why.
+5. **Privacy:** the Muallim's student list and student view say only which app (`meeting_provider`), never the link. Parents and students never see `meeting_provider`.
+6. *Send invitation* without opening the meeting stays available.
+
+**Out of scope:** creating Zoom or Meet meetings through their APIs (the Muallim pastes the student's link once); recording.

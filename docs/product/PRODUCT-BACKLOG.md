@@ -83,6 +83,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-073 | Real downloaded icons (Lucide) | E1 | Later | Muallim, Parent, Student | Could | In Review | [#65](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/65) | [#66](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/66) |
 | MU-074 | Blue brand and a richer, designed layout | E1 | Later | Muallim, Parent, Student | Could | In Review | [#67](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/67) | [#68](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/68) |
 | MU-075 | WhatsApp for families, and real Zoom, Google Meet and WhatsApp logos | E1 | Later | Muallim, Parent, Student | Could | In Review | [#69](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/69) | [#70](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/70) |
+| MU-076 | Start class in one tap, in the student's own meeting | E1 | Later | Muallim | Should | In Progress | [#71](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/71) | — |
 
 ## Blocked by open questions
 
