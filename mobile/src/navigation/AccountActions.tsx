@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAuth } from '@/auth';
 import { AppText, Button } from '@/components/ui';
 import { useOutbox } from '@/features/offline/OutboxProvider';
+import { PushSetting } from '@/features/push/PushSetting';
 import { t } from '@/i18n';
 
 import { PrivacyPolicyLink } from './PrivacyPolicyLink';
@@ -23,6 +24,7 @@ export function AccountActions() {
 
   return (
     <>
+      <PushSetting />
       {items.length ? (
         <AppText color="warning" role="alert">
           {t('offline.signOutWarning', { count: items.length })}

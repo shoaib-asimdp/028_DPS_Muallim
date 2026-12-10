@@ -5,6 +5,7 @@ from app.api.v1 import (
     audit,
     auth,
     dashboard,
+    devices,
     health,
     homework,
     mistakes,
@@ -35,5 +36,6 @@ api_router.include_router(mistakes.router)
 api_router.include_router(revision.due_router)
 api_router.include_router(revision.router)
 api_router.include_router(notifications.router)
+api_router.include_router(devices.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(reports.router)

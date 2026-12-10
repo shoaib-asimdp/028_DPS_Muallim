@@ -1586,3 +1586,44 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Unit tests:** outbox order, failure handling, storage keyed per user.
 **Integration tests:** bulk replay idempotent; foreign ID refused; offline save, then reconnect sends once; rejected save shown; offline start signed in.
 **Definition of Done:** Standard DoD.
+
+### MU-065 — Homework acknowledgement and push notifications
+**Epic:** E7 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Should
+
+**Story:** As a parent, I want to mark homework as seen and get phone notifications, so that the Muallim knows I saw it and I do not have to open the app to find out what is new.
+
+**Business value:** Closes the loop between the Muallim and the family. News reaches families without them having to check the app.
+
+**Acceptance criteria**
+1. **Seen:**
+   - A linked parent can mark homework that is still to do as seen.
+   - The first time is kept; marking it again changes nothing.
+   - The action is recorded in the audit log.
+   - Students cannot mark homework as seen, and the Muallim cannot either. Other parents, and voided homework, get "not found".
+2. **Who saw it:**
+   - The Muallim sees which parent marked it, and when.
+   - Parents and students see that a parent has seen it.
+3. **Turning notifications on:**
+   - Parents and students can turn on phone notifications from their Profile. Nothing is asked when the app opens.
+   - Once allowed, the phone is registered again quietly at each sign-in.
+   - If the phone refuses, the Profile says so and offers the phone's settings.
+   - If registering fails, the Profile says so and offers to try again.
+4. **What is sent:**
+   - Every in-app alert is also pushed to the recipient's phones.
+   - A push is sent only after the save commits, and never for a save that was rolled back.
+   - A push carries the alert's short title only (for example "Homework for Aisha Khan"), never details, remarks or notes.
+5. **When pushes stop:**
+   - Signing out removes the phone.
+   - Signing out everywhere, a password reset or a deactivated account removes all of that person's phones.
+   - Phones Expo reports as no longer registered are removed.
+6. **Opening a notification:** tapping it opens the person's alerts. One arriving while the app is open refreshes the unread count.
+7. **Turned off by default:** push is off until the operator turns it on (`PUSH_ENABLED`). It is not offered without an Expo project or to the Muallim.
+
+**Backend tasks:** `homework.seen_at`/`seen_by`; `POST …/homework/{id}/seen`; `push_devices` table; `PUT /devices` and `POST /devices/remove`; push queue sent after commit through Expo in a background thread.
+**Mobile tasks:** expo-notifications; push provider (permission, token, sign-out removal, tap and arrival handling); Profile setting; *Mark as seen*; Muallim "Seen by a parent".
+**Database tasks:** migration 0012.
+**Security considerations:** a parent's only write, limited to their linked children; you can only remove your own phone; a token moves to whoever registers it last; minimal push text (it passes through Expo, Apple and Google); privacy policy updated.
+**Unit tests:** sender batching and unregistered tokens; token format.
+**Integration tests:** seen once, by linked parents only; registration and removal; push after commit only; nothing pushed when off; app permission, register, sign-out removal and tap flows.
+**Definition of Done:** Standard DoD.
+

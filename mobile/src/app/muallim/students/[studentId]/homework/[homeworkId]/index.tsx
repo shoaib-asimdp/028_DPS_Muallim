@@ -22,6 +22,7 @@ import { Remarks } from '@/features/progress/ProgressCard';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
 import { formatDate, todayIso } from '@/utils/dates';
+import { seenDay } from '@/features/homework/HomeworkCard';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -102,6 +103,16 @@ export default function HomeworkItem() {
         </Field>
         <Field label={t('homework.field.dueOn')}>
           <AppText>{formatDate(data.due_on)}</AppText>
+        </Field>
+        <Field label={t('homework.field.seen')}>
+          <AppText>
+            {data.seen_at
+              ? t('homework.seenBy', {
+                  name: data.seen_by_name ?? t('homework.formerParent'),
+                  date: seenDay(data.seen_at),
+                })
+              : t('homework.notSeen')}
+          </AppText>
         </Field>
         {data.status !== 'assigned' ? (
           <>

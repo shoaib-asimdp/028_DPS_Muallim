@@ -36,14 +36,19 @@ who can see it and how long it is kept.</p>
     private notes.</li>
   <li><strong>Learning record:</strong> lessons and what was covered, attendance, homework,
     mistakes and their corrections, revision, and remarks and ratings the Muallim adds.</li>
-  <li><strong>Notifications</strong> shown in the app to parents and students.</li>
+  <li><strong>Notifications</strong> shown in the app to parents and students, and whether a
+    parent has marked homework as seen.</li>
+  <li><strong>Phone notifications</strong> (only if a parent or student turns them on): a code
+    that identifies the phone to the notification service, and whether it is an iPhone or
+    Android phone. It is removed on sign-out.</li>
   <li><strong>A history of changes:</strong> who changed which record and when, and sign-ins, so
     mistakes can be traced and corrected.</li>
   <li><strong>Server logs:</strong> the network (IP) address and device type of each request, the
     page asked for (never what was typed into search) and the time. They do not contain
     passwords or the content of records.</li>
   <li><strong>On the phone:</strong> the sign-in keys, in the phone's secure storage, and the child
-    a parent last looked at.</li>
+    a parent last looked at. On the Muallim's phone, a copy of the class list and any lessons or
+    attendance waiting to be sent when there is no signal; it is removed on sign-out.</li>
 </ul>
 
 <h2>Why it is stored</h2>
@@ -59,6 +64,9 @@ advertising or sold, and the app contains no advertising, analytics or tracking.
   <li><strong>Service providers:</strong> the company hosting the server stores the data on our
     behalf. Backups are encrypted before they leave the server, so the backup storage provider
     cannot read them.</li>
+  <li><strong>Phone notifications</strong>, if turned on, are delivered through Expo's push
+    service and Apple or Google. They carry only a short title such as "Homework for Aisha
+    Khan", never the details, remarks or notes.</li>
   <li>Nobody else, unless the law requires it.</li>
 </ul>
 

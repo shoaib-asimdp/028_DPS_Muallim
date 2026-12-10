@@ -41,13 +41,14 @@ get_accessible_student(student_id, user)    # returns Student or raises 404 NOT_
 
 Rules:
 1. **Every** route that takes a `student_id`, or a record that belongs to a student, resolves the student through `get_accessible_student` first. Record lookups are always `WHERE id = :id AND student_id = :student_id`, so a record ID from another student returns 404.
-2. **All write endpoints** for official records depend on `require_muallim`. Parents and students have no write access to learning records.
+2. **All write endpoints** for official records depend on `require_muallim`. Parents and students have no write access to learning records. The one exception is a linked parent marking homework as seen (`POST /students/{id}/homework/{id}/seen`, MU-065). It sets only `seen_at`/`seen_by`, keeps the first time and is audited; students and the Muallim get 403.
 3. Inaccessible resources return **404**, not 403, so a parent cannot probe which student IDs exist. Calling a Muallim-only route as parent/student returns **403** (the route's existence is not secret).
 4. List endpoints are scoped server-side: `GET /students` returns all for Muallim, linked children for a parent, self for a student. No client-supplied filter can widen the scope.
 5. Responses for parent/student use `*Public` schemas that omit `muallim_notes`, `recorded_by`, void details and audit data.
 6. Voided records are hidden from parents/students entirely.
 7. Notifications: a user only ever sees `notifications WHERE recipient_user_id = me`.
 8. Archived (`left`) students remain visible to linked parents/the student read-only (history), but receive no new notifications.
+9. Push devices (MU-065): anyone signed in registers or removes **their own** phone (`PUT /devices`, `POST /devices/remove`). Removing someone else's token does nothing. Registering a token already on file moves it to the caller, since the phone has changed hands. A user's phones are removed when all their sessions end.
 
 ## 4. Permission matrix
 
@@ -64,7 +65,7 @@ Legend: **RW** read+write · **R** read · **R(own)** student's own data · **R(
 | Parent ↔ student links | RW | R(child) — own links only | — |
 | Subjects | RW | R | R |
 | Progress entries (lessons) | RW + void | R(child) | R(own) |
-| Homework | RW + void | R(child) | R(own) |
+| Homework | RW + void | R(child) + mark seen | R(own) |
 | Mistakes | RW + void | R(child) | R(own) |
 | Correction history | RW (append) | R(child) | R(own) |
 | Revision schedule | RW | R(child) | R(own) |
@@ -72,6 +73,7 @@ Legend: **RW** read+write · **R** read · **R(own)** student's own data · **R(
 | Reports | R (any student, class-wide) | R(child) summary | R(own) summary |
 | Dashboard | Muallim dashboard | Parent dashboard | Student dashboard |
 | Notifications | R own + mark read | R own + mark read | R own + mark read |
+| Phone notifications (own devices) | — (not offered in the app) | RW own | RW own |
 | Audit log | R | — | — |
 
 ## 5. Mobile-side guards (UX only)

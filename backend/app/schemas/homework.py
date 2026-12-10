@@ -58,9 +58,13 @@ class HomeworkPublic(APIModel):
     quality_rating: int | None
     review_remarks: str | None
     created_at: datetime
+    # When a linked parent marked it as seen (MU-065).
+    seen_at: datetime | None
 
 
 class HomeworkMuallim(HomeworkPublic):
+    # The parent who marked it as seen (MU-065).
+    seen_by_name: str | None
     recorded_by: uuid.UUID
     voided_at: datetime | None
     void_reason: str | None

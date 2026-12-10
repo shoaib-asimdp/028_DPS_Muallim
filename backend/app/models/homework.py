@@ -56,6 +56,9 @@ class Homework(TimestampMixin, Base):
     recorded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     void_reason: Mapped[str | None] = mapped_column(String(300))
+    # A linked parent marked it as seen (MU-065): the first time only.
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    seen_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
     __table_args__ = (
         Index("ix_homework_student_due", "student_id", "due_on"),
@@ -71,6 +74,7 @@ class Homework(TimestampMixin, Base):
         ),
         CheckConstraint("(voided_at IS NULL) = (void_reason IS NULL)", name="void_reason_required"),
         CheckConstraint("length(btrim(title)) > 0", name="title_not_blank"),
+        CheckConstraint("seen_by IS NULL OR seen_at IS NOT NULL", name="seen_by_has_time"),
     )
 
     def __repr__(self) -> str:

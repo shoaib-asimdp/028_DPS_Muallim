@@ -64,6 +64,19 @@ eas submit --platform ios                          # upload to App Store Connect
 - After the first Android production build, download a copy of the keystore (`eas credentials` → Android → *Download credentials*). Keep it with the backup key (`DEPLOYMENT.md` §5.1).
 - Turn on Play App Signing in the Play Console, so a lost upload key can be replaced.
 
+### 4.1 Push notifications (MU-065)
+
+Phone notifications go through Expo's push service, which needs the app linked to an Expo project and push credentials for each store:
+
+- **Expo project:** `eas init` writes `extra.eas.projectId` into the app config. Without it the app doesn't offer phone notifications.
+- **Android:**
+  1. Create a Firebase project and add an Android app with the production package name (`org.muallim.app`, plus `.preview` for preview builds).
+  2. Upload an FCM V1 service-account key with `eas credentials` → Android → *Push notifications: FCM V1*.
+  3. Download `google-services.json` and set `android.googleServicesFile`. Keep it out of the public repository: use an EAS file environment variable.
+- **iOS:** let `eas credentials` (or the first build) create the APNs key. It is stored with EAS.
+- **Server:** set `PUSH_ENABLED=true` (`DEPLOYMENT.md`). If *Enhanced push security* is turned on in the Expo account, also set `EXPO_PUSH_ACCESS_TOKEN`, which is a secret.
+- Push doesn't work in Expo Go on Android: test it with a development or preview build.
+
 ## 5. Checking a preview build on a phone
 
 Before the first store release, install the preview build on one Android phone and one iPhone, pointed at the real server. Then go through:
@@ -81,7 +94,12 @@ Before the first store release, install the preview build on one Android phone a
    - On the Today screen, turn on aeroplane mode, mark attendance and record a lesson: both say *saved on this phone*, and *Waiting to send* lists them. Close the app and open it again: you're still signed in, and they're still waiting. Turn aeroplane mode off: they're sent once, so check the student's lessons for duplicates.
    - Turn on aeroplane mode: you see an error with *Try again*.
    - Turn it off: *Try again* works.
-5. Sign out on one phone, and check the app opens at the sign-in screen.
+5. **Notifications (MU-065), with `PUSH_ENABLED=true`:**
+   - As a parent, *Profile → Turn on phone notifications*, and allow.
+   - As the Muallim, assign that child homework: the parent's phone shows "Homework for <child>". Tapping it opens Alerts.
+   - The parent marks it as seen; the Muallim's homework view shows who and when.
+   - Sign out as the parent, assign more homework, and check nothing arrives.
+6. Sign out on one phone, and check the app opens at the sign-in screen.
 
 Record the result in `docs/development/TESTING-STRATEGY.md` (MU-048). This check also closes risk R6 in `SECURITY-REVIEW.md`.
 

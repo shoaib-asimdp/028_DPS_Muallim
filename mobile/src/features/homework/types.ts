@@ -18,6 +18,10 @@ export type Homework = {
   quality_rating: number | null;
   review_remarks: string | null;
   created_at: string;
+  /** When a linked parent marked it as seen (MU-065). */
+  seen_at: string | null;
+  /** Muallim only: the parent who marked it as seen. */
+  seen_by_name?: string | null;
   voided_at?: string | null;
   void_reason?: string | null;
 };

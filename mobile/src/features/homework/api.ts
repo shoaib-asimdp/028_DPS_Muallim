@@ -117,6 +117,13 @@ export function useVoidHomework(studentId: string, id: string) {
   );
 }
 
+/** A parent marks homework as seen (MU-065); the first time is kept. */
+export function useMarkSeen(studentId: string) {
+  return useHomeworkMutation<string>(studentId, (request, id) =>
+    request<Homework>('POST', `/students/${studentId}/homework/${id}/seen`),
+  );
+}
+
 /** The same homework for several students; all are assigned or none are. */
 export function useAssignToMany() {
   const { request } = useAuth();

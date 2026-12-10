@@ -16,16 +16,17 @@ Answers for the privacy sections of the App Store and Google Play listings (MU-0
 | Password | The person | Sign-in (stored hashed) | Yes, over HTTPS | No |
 | Learning record: lessons, attendance, homework, mistakes, revision, remarks, private notes | The Muallim | App functionality | Yes | No |
 | Notifications | The server | App functionality | Shown on the phone | — |
+| Push token and platform (MU-065) | The phone, when a parent or student turns on phone notifications | App functionality (notifications) | Yes, to the server; push text goes through Expo and Apple or Google | Yes |
 | IP address and device type in server logs | Every request | Security, fixing faults | Kept on the server only; rotated by size | — |
 
-What the app does **not** have: advertising, analytics, crash reporting, tracking, location, contacts, photos, camera, microphone, payments, or any third-party SDK that sends data.
+What the app does **not** have: advertising, analytics, crash reporting, tracking, location, contacts, photos, camera, microphone or payments. The only outside service is push delivery (Expo, Apple and Google), used only when a person turns phone notifications on and the server has push turned on. A push carries the alert's short title (a child's name and what happened) and ids, never details, remarks or notes.
 
 ## 2. App Store: App Privacy
 
 - **Data used to track you:** none. Tracking: **No.**
 - **Data linked to you** (all for **App Functionality**, none for other purposes):
   - Contact Info: **Name**; **Phone Number** (optional).
-  - Identifiers: **User ID** (the login ID).
+  - Identifiers: **User ID** (the login ID); **Device ID** (the push token, only when phone notifications are on).
   - User Content: **Other User Content** (the learning record and remarks).
 - **Data not linked to you:** none.
 - **Category:** Education. Do **not** choose the Kids category: it needs a parental gate before links leave the app, and the privacy link opens the browser.
@@ -39,7 +40,7 @@ What the app does **not** have: advertising, analytics, crash reporting, trackin
 
 ## 3. Google Play: Data safety
 
-- **Does the app collect or share user data?** Collects: **Yes.** Shares: **No.** Service providers (hosting, backup storage) don't count as sharing.
+- **Does the app collect or share user data?** Collects: **Yes.** Shares: **No.** Service providers (hosting, backup storage, push delivery through Expo) don't count as sharing.
 - **Is all data encrypted in transit?** **Yes** (HTTPS only; release builds refuse plain HTTP).
 - **Can users ask for their data to be deleted?** **Yes**, through the Muallim. If the form asks for a link, use `https://<DOMAIN>/privacy#requests`.
 - **Data types collected**, all for **App functionality**, processed but not shared:
@@ -49,6 +50,7 @@ What the app does **not** have: advertising, analytics, crash reporting, trackin
   | Personal info | Name | Required |
   | Personal info | Phone number | Optional |
   | Personal info | User IDs | Required |
+  | Device or other IDs | Device or other IDs (push token) | Optional |
   | App activity | Other user-generated content | Required |
 
 - **IP addresses in server logs:** they are kept only for security, for a few weeks. Check Google's current guidance on whether they need declaring. If unsure, declaring them under *Device or other IDs* (security, not shared) is the cautious choice.

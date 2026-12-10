@@ -13,6 +13,7 @@ import { navigationTheme } from '@/navigation/navigationTheme';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { AuthProvider } from '@/auth';
 import { OutboxProvider } from '@/features/offline/OutboxProvider';
+import { PushProvider } from '@/features/push/PushProvider';
 import { useSession } from '@/session';
 
 // Keep the splash screen up until the stored session has been checked and the Arabic font
@@ -51,8 +52,10 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <AuthProvider>
           <OutboxProvider>
-            <StatusBar style="dark" />
-            <SplashGate />
+            <PushProvider>
+              <StatusBar style="dark" />
+              <SplashGate />
+            </PushProvider>
           </OutboxProvider>
         </AuthProvider>
       </ThemeProvider>
