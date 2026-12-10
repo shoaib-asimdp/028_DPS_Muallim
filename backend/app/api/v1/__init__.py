@@ -4,6 +4,7 @@ from app.api.v1 import (
     attendance,
     audit,
     auth,
+    books,
     dashboard,
     devices,
     health,
@@ -42,3 +43,4 @@ api_router.include_router(dashboard.router)
 api_router.include_router(reports.router)
 api_router.include_router(meetings.router)
 api_router.include_router(meetings.own_router)
+api_router.include_router(books.router)

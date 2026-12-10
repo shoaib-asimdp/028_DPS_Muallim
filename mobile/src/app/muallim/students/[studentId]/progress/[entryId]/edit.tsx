@@ -23,6 +23,7 @@ export default function EditLesson() {
         <ProgressForm
           studentId={studentId}
           initial={formFromEntry(entry.data)}
+          initialBook={entry.data.book}
           submitLabel={t('common.save')}
           onSubmit={async (input) => {
             await update.mutateAsync(input);

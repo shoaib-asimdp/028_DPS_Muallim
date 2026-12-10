@@ -68,8 +68,11 @@ export function createApiClient({
     if (options.accessToken) {
       headers.Authorization = `Bearer ${options.accessToken}`;
     }
-    let body: string | undefined;
-    if (options.body !== undefined) {
+    let body: string | FormData | undefined;
+    if (options.body instanceof FormData) {
+      // A file upload (MU-070): fetch sets the multipart Content-Type with its boundary.
+      body = options.body;
+    } else if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json';
       body = JSON.stringify(options.body);
     }

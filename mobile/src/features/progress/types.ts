@@ -21,6 +21,8 @@ export type ProgressEntry = Portion & {
   id: string;
   student_id: string;
   subject: SubjectRef;
+  /** The book the pages are in (MU-070); none for the Quran's pages. */
+  book?: { id: string; title: string } | null;
   entry_date: string;
   lesson_type: LessonType;
   quality_rating: number | null;
@@ -40,6 +42,7 @@ export type ProgressPage = {
 
 export type ProgressInput = Portion & {
   subject_id: string;
+  book_id?: string | null;
   entry_date: string;
   lesson_type: LessonType;
   outcome: LessonOutcome;

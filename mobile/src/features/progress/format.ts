@@ -10,8 +10,12 @@ function surahName(surahs: Surah[] | undefined, id: number): string {
 /**
  * One line for a portion, in reading order:
  * `Al-Baqarah 1–5`, `An-Naba 1 – An-Nazi'at 10`, `Al-Fatiha`, `Pages 21–22`, `Lesson 7`.
+ * A book's pages carry the book's title first: `Noorani Qaida · Pages 3–5` (MU-070).
  */
-export function formatPortion(portion: Portion, surahs?: Surah[]): string {
+export function formatPortion(
+  portion: Portion & { book?: { title: string } | null },
+  surahs?: Surah[],
+): string {
   const parts: string[] = [];
   const { surah_from: from, surah_to: to, ayah_from: a1, ayah_to: a2 } = portion;
   if (from !== null) {
@@ -25,6 +29,9 @@ export function formatPortion(portion: Portion, surahs?: Surah[]): string {
     }
   }
   if (portion.page_from !== null) {
+    if (portion.book) {
+      parts.push(portion.book.title);
+    }
     parts.push(
       portion.page_to !== null && portion.page_to !== portion.page_from
         ? t('progress.pages', { from: portion.page_from, to: portion.page_to })

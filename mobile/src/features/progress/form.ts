@@ -12,6 +12,8 @@ import type {
 export type PortionMode = 'ayahs' | 'pages' | 'lesson' | 'text';
 export const PORTION_MODES: PortionMode[] = ['ayahs', 'pages', 'lesson', 'text'];
 export const MUSHAF_PAGES = 604;
+/** The most pages a book may have (MU-070); the server checks the book's own count. */
+export const BOOK_PAGE_LIMIT = 2000;
 
 /** Everything the form edits, as typed (numbers stay text until checked). */
 export type ProgressFormValues = {
@@ -28,6 +30,8 @@ export type ProgressFormValues = {
   ayahTo: string;
   pageFrom: string;
   pageTo: string;
+  /** The book the pages are in (MU-070); null for the Quran's pages. */
+  bookId: string | null;
   bookLesson: string;
   portionText: string;
 };
@@ -67,6 +71,7 @@ export function emptyForm(today: string): ProgressFormValues {
     ayahTo: '',
     pageFrom: '',
     pageTo: '',
+    bookId: null,
     bookLesson: '',
     portionText: '',
   };
@@ -99,6 +104,7 @@ export function formFromEntry(entry: ProgressEntry): ProgressFormValues {
     ayahTo: text(entry.ayah_to),
     pageFrom: text(entry.page_from),
     pageTo: text(entry.page_to),
+    bookId: entry.book?.id ?? null,
     bookLesson: text(entry.book_lesson),
     portionText: entry.portion_text ?? '',
   };
@@ -136,6 +142,7 @@ export function validateProgressForm(
     ayah_to: null,
     page_from: null,
     page_to: null,
+    book_id: null,
     book_lesson: null,
     portion_text: values.portionText.trim() || null,
   };
@@ -183,14 +190,16 @@ export function validateProgressForm(
       input.ayah_to = typeof a2 === 'number' ? a2 : null;
     }
   } else if (values.mode === 'pages') {
-    const p1 = whole(values.pageFrom, MUSHAF_PAGES);
-    const p2 = whole(values.pageTo, MUSHAF_PAGES);
+    const most = values.bookId ? BOOK_PAGE_LIMIT : MUSHAF_PAGES;
+    const p1 = whole(values.pageFrom, most);
+    const p2 = whole(values.pageTo, most);
     if (p1 === null || p1 === 'bad') {
-      errors.page_from = `Enter a page from 1 to ${MUSHAF_PAGES}.`;
+      errors.page_from = `Enter a page from 1 to ${most}.`;
     }
     if (p2 === 'bad') {
-      errors.page_to = `Enter a page from 1 to ${MUSHAF_PAGES}.`;
+      errors.page_to = `Enter a page from 1 to ${most}.`;
     }
+    input.book_id = values.bookId;
     if (typeof p1 === 'number' && typeof p2 === 'number' && p2 < p1) {
       errors.page_to = 'The last page cannot come before the first.';
     }
@@ -228,7 +237,7 @@ export function validatePortion(
   surahs: Surah[] | undefined,
 ): { ok: true; portion: Portion } | { ok: false; errors: PortionErrors } {
   const checked = validateProgressForm(
-    { ...emptyForm('2000-01-01'), ...values, subjectId: 'any' },
+    { ...emptyForm('2000-01-01'), ...values, bookId: null, subjectId: 'any' },
     surahs,
   );
   if (!checked.ok) {

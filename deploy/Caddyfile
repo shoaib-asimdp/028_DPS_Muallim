@@ -3,9 +3,14 @@
 {$DOMAIN} {
 	encode zstd gzip
 
-	# Requests are small JSON bodies; refuse anything bigger.
-	request_body {
+	# Requests are small JSON bodies; refuse anything bigger. The one exception is a book's
+	# PDF upload (MU-070): up to 30 MB, plus room for the form around it.
+	@small_body not path /api/v1/books/upload
+	request_body @small_body {
 		max_size 1MB
+	}
+	request_body /api/v1/books/upload {
+		max_size 32MB
 	}
 
 	# Do not announce the server software.

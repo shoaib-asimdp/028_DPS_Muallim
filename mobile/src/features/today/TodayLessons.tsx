@@ -29,6 +29,9 @@ import {
 import { SurahPicker } from '@/features/progress/SurahPicker';
 import { ayahFields, pageFields, typedAyah } from '@/features/quran/fields';
 import { QuranPickerButton } from '@/features/quran/QuranPickerButton';
+import { useBooks } from '@/features/books/api';
+import { BookChoice, subjectBook } from '@/features/books/BookChoice';
+import { BookPickerButton } from '@/features/books/BookPickerButton';
 import { LESSON_TYPES, type LessonType, type Surah } from '@/features/progress/types';
 import { useSubjects } from '@/features/subjects/api';
 import { t } from '@/i18n';
@@ -61,6 +64,8 @@ type RowProps = {
   subjectId: string;
   row: LessonRow;
   mode: PortionMode;
+  /** The class's book in pages mode (MU-070). */
+  bookId: string | null;
   surahs: Surah[];
   errors: ProgressFormErrors;
   onChange: (row: LessonRow) => void;
@@ -72,6 +77,7 @@ function StudentLessonRow({
   subjectId,
   row,
   mode,
+  bookId,
   surahs,
   errors,
   onChange,
@@ -98,14 +104,24 @@ function StudentLessonRow({
         onChangeText={(value) => set(field, value)}
         error={error}
         keyboardType="number-pad"
-        maxLength={3}
+        maxLength={field === 'pageFrom' || field === 'pageTo' ? 4 : 3}
       />
     </View>
   );
   return (
     <View style={styles.row}>
       <AppText variant="subtitle">{name}</AppText>
-      {mode === 'ayahs' || mode === 'pages' ? (
+      {mode === 'pages' && bookId ? (
+        <BookPickerButton
+          bookId={bookId}
+          current={Number(row.pageFrom) || null}
+          lastOf={{ studentId, subjectId }}
+          accessibilityName={name}
+          onPick={(range) =>
+            onChange({ ...row, pageFrom: String(range.from), pageTo: String(range.to) })
+          }
+        />
+      ) : mode === 'ayahs' || mode === 'pages' ? (
         <QuranPickerButton
           current={typedAyah(row)}
           lastOf={{ studentId, subjectId }}
@@ -143,7 +159,7 @@ function StudentLessonRow({
       ) : null}
       {mode === 'pages' ? (
         <View style={styles.pair}>
-          {number(t('portion.pageFrom'), 'pageFrom', errors.page_from)}
+          {number(t('portion.pageFrom'), 'pageFrom', errors.page_from ?? errors.book_id)}
           {number(t('portion.pageTo'), 'pageTo', errors.page_to)}
         </View>
       ) : null}
@@ -184,11 +200,13 @@ export function TodayLessons({ date }: { date: string }) {
   const day = useClassAttendance(date);
   const subjects = useSubjects(false);
   const surahs = useSurahs();
+  const books = useBooks();
   const save = useBulkProgress();
   const outbox = useOutbox();
   const [subjectId, setSubjectId] = useState('');
   const [lessonType, setLessonType] = useState<LessonType>('sabaq');
   const [mode, setMode] = useState<PortionMode>('ayahs');
+  const [bookId, setBookId] = useState<string | null>(null);
   const [rows, setRows] = useState<Record<string, LessonRow>>({});
   const [errors, setErrors] = useState<Record<string, ProgressFormErrors>>({});
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
@@ -215,7 +233,12 @@ export function TodayLessons({ date }: { date: string }) {
 
   function chooseSubject(id: string) {
     setSubjectId(id);
-    setMode(defaultMode(subjects.data?.find((subject) => subject.id === id)?.kind));
+    // A subject with a book starts in that book's pages (MU-070).
+    const book = subjectBook(books.data, id);
+    setMode(
+      book ? 'pages' : defaultMode(subjects.data?.find((subject) => subject.id === id)?.kind),
+    );
+    setBookId(book?.id ?? null);
   }
 
   async function submit() {
@@ -228,7 +251,7 @@ export function TodayLessons({ date }: { date: string }) {
       studentId: row.student_id,
       row: rows[row.student_id] ?? emptyRow(),
     }));
-    const checked = buildBulk(order, { date, subjectId, lessonType, mode }, surahs.data);
+    const checked = buildBulk(order, { date, subjectId, lessonType, mode, bookId }, surahs.data);
     if (!checked.ok) {
       setErrors(checked.errors);
       setMessage({ text: t('today.lessons.fix'), error: true });
@@ -297,6 +320,9 @@ export function TodayLessons({ date }: { date: string }) {
           value={mode}
           onChange={setMode}
         />
+        {mode === 'pages' && (books.data?.length || bookId) ? (
+          <BookChoice books={books.data ?? []} value={bookId} onChange={setBookId} />
+        ) : null}
         <AppText variant="caption" color="textMuted">
           {t('today.lessons.help')}
         </AppText>
@@ -315,6 +341,7 @@ export function TodayLessons({ date }: { date: string }) {
               subjectId={subjectId}
               row={rows[student.student_id] ?? emptyRow()}
               mode={mode}
+              bookId={bookId}
               surahs={surahs.data ?? []}
               errors={errors[student.student_id] ?? {}}
               onChange={(row) => setRows((current) => ({ ...current, [student.student_id]: row }))}

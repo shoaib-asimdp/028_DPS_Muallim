@@ -103,7 +103,7 @@ Used by `progress_entries`, `mistakes`, `revision_items`. All optional; at least
 |---|---|---|
 | surah_from, surah_to | SMALLINT | FK → quran_surahs.id |
 | ayah_from, ayah_to | SMALLINT | CHECK > 0 |
-| page_from, page_to | SMALLINT | CHECK 1..604 (Madani mushaf), `page_to >= page_from` |
+| page_from, page_to | SMALLINT | CHECK 1..604 (Madani mushaf), `page_to >= page_from`; a lesson in a book: 1..2000 (MU-070, §3.13b) |
 | book_lesson | SMALLINT | CHECK > 0 — lesson number in the subject's textbook (Noorani Qaida, Arabic course book) |
 | portion_text | VARCHAR(300) | free text |
 
@@ -232,6 +232,12 @@ Indexes: (`recipient_user_id`, `created_at` DESC); partial (`recipient_user_id`)
   - Partial unique index on `student_id` WHERE `ended_at IS NULL`: one invitation at a time. Index (`student_id`, `sent_at` DESC).
 - The link is returned only to the Muallim and, while an invitation is open, to that student and their linked parents. It never appears in notifications, pushes, audit entries or logs.
 
+### 3.13b `books` and `book_files` (MU-070, migration 0014)
+- **`books`**: `id UUID PK`, `title VARCHAR(200)` (CHECK not blank), `subject_id FK NULL → subjects`, `source book_source` (`upload`, `link`), `source_url VARCHAR(1000) NULL` (CHECK set exactly when `source = 'link'`), `page_count SMALLINT` (CHECK 1–2000), `page_sizes JSONB` (each page's width and height in points), `size_bytes INT` (CHECK 1 byte – 30 MB), `sha256 CHAR(64)`, `added_by FK → users`, `archived_at NULL`, timestamps.
+- **`book_files`**: `book_id UUID PK FK → books ON DELETE CASCADE`, `data BYTEA`: the PDF, kept apart so listing books never reads it.
+- **`progress_entries.book_id`** `UUID NULL FK → books ON DELETE RESTRICT`. The page CHECK becomes 1–604 without a book and 1–2000 with one (the service checks the book's own page count), and a lesson with a book must have pages (`book_has_pages`).
+- Books are teaching material, not student data: the privacy export lists lessons with their `book_id`, and deleting a student leaves the books.
+
 ### 3.14 `refresh_tokens`
 `id UUID PK`, `user_id FK NOT NULL`, `token_hash CHAR(64) UNIQUE NOT NULL` (SHA-256 of the opaque token — raw token never stored), `expires_at`, `revoked_at NULL`, `replaced_by_id NULL FK self`, `created_at`. Index (`user_id`). Reuse of a revoked token revokes the whole family (bump `token_version`).
 
@@ -240,7 +246,7 @@ Indexes: (`recipient_user_id`, `created_at` DESC); partial (`recipient_user_id`)
 
 ## 4. Enum types
 
-`user_role` (muallim, parent, student) · `student_status` (active, paused, left) · `guardian_relation` (father, mother, guardian, other) · `subject_kind` (qaida, nazra, hifz, tajweed, dua, arabic, other) · `lesson_type` (sabaq, sabqi, manzil, general) · `lesson_outcome` (completed, partial, repeat) · `homework_status` · `mistake_category` · `mistake_severity` · `mistake_status` · `correction_result` · `revision_status` · `attendance_status` · `notification_type` (values in §3) · `meeting_provider` (zoom, google_meet).
+`user_role` (muallim, parent, student) · `student_status` (active, paused, left) · `guardian_relation` (father, mother, guardian, other) · `subject_kind` (qaida, nazra, hifz, tajweed, dua, arabic, other) · `lesson_type` (sabaq, sabqi, manzil, general) · `lesson_outcome` (completed, partial, repeat) · `homework_status` · `mistake_category` · `mistake_severity` · `mistake_status` · `correction_result` · `revision_status` · `attendance_status` · `notification_type` (values in §3) · `meeting_provider` (zoom, google_meet) · `book_source` (upload, link).
 
 Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALUE`); acceptable for this scope.
 

@@ -18,6 +18,10 @@ dependencies = [
     # Authentication (used from MU-004 / MU-005). Chosen instead of python-jose / passlib:
     "pyjwt>=2.15,<2.16",   # maintained, minimal JWT library; HS256 only
     "bcrypt>=5.1,<5.2",    # maintained bcrypt binding, used directly (no passlib)
+    # Books (MU-070): PDF uploads, page images. pdfium is BSD/Apache, Pillow is HPND.
+    "python-multipart>=0.0.34,<0.0.35",
+    "pypdfium2>=5.15,<5.16",
+    "pillow>=13.0,<13.1",
 ]
 
 [project.optional-dependencies]

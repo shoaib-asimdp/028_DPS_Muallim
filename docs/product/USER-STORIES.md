@@ -17,7 +17,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 | E1 | Platform foundation | MU-002, MU-003, MU-067 |
 | E2 | Authentication & access | MU-004 – MU-009 |
 | E3 | Student & account management | MU-010 – MU-019 |
-| E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027, MU-064, MU-068 |
+| E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027, MU-064, MU-068, MU-070 |
 | E5 | Attendance | MU-023, MU-025 |
 | E6 | Homework | MU-028, MU-029, MU-034, MU-036 |
 | E7 | Mistakes & corrections | MU-030, MU-031, MU-035, MU-037 |
@@ -1754,4 +1754,37 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Unit tests:** link checks for both providers.
 **Integration tests:** save, change, remove, duplicate link; invite, replace, end, expire; who sees the link; joined; notifications without the link; permission matrix; app flows for Muallim, student and parent.
 **Definition of Done:** Standard DoD; checked with a real Zoom and Meet link on a phone.
+
+### MU-070 — Books read in the app, with tap-to-mark pages
+**Epic:** E4 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Should
+
+**Story:** As a Muallim teaching the Qaida or any other book, I want the book inside the app, so that I mark where the student started and stopped by tapping its pages, as I do in the Quran.
+
+**Business value:** Every subject, not only the Quran, is marked from the real book; parents and students see exactly which pages were taught.
+
+**Acceptance criteria**
+1. **Adding a book:** the Muallim's *Books* screen adds a book with a title and, optionally, a subject.
+   - **PDF:** chosen on the phone, up to 30 MB and 2,000 pages.
+   - **Link:** an `https://` link straight to a PDF. The server downloads it once and keeps a copy. Links to private or local network addresses are refused, and so is anything that isn't a PDF.
+   - Books can be renamed, moved to another subject and archived. Archived books are hidden from new lessons, but old lessons still open them.
+2. **Reading:** a book opens as its pages, one under the other, with *Go to page*. Pages are images made on the server, so nothing extra is needed on the phone.
+3. **Marking:** in the lesson form and each Today row, when the subject has books and the portion is measured in pages, *Choose in the book* opens the book.
+   - With several books, the Muallim picks one first.
+   - It opens at the page in the form; otherwise after the student's latest lesson in that book; otherwise page 1.
+   - Tap the first page, then the last (in either order); *Use these pages* fills the pages and keeps the book.
+   - Subjects with a book start in pages mode.
+4. **Lessons:** a lesson saves its book. Pages must be within the book.
+   - Lesson cards show the book's title with the pages, and *Open in the book*, which opens it at those pages, highlighted. This is for anyone who can see the lesson.
+5. **Storage:** the PDF is kept in the database, so the existing encrypted nightly backup includes it. Page images are a cache that can be deleted at any time.
+
+**Backend tasks:** `books` and `book_files` tables; `progress_entries.book_id`; upload (multipart), link import with network checks, list, edit and archive routes; page images with a short-lived signed address; lesson validation and responses.
+**Mobile tasks:** Books screen and add form (document picker); book reader; picker in the lesson form and Today rows; book in lesson cards; *Open in the book*; strings in English and Urdu.
+**Database tasks:** migration 0014.
+**Security considerations:**
+- Uploads are checked as PDFs and size-limited. The proxy allows larger bodies only on the upload route.
+- Link imports use HTTPS, public addresses only (checked after resolving, and the connection goes to the checked address), a size cap, a time limit and a limited number of redirects.
+- Page addresses carry a signed token that expires, scoped to one book, so images load without the account token. Books are teaching material, not personal data.
+**Unit tests:** link address checks; page token; PDF checks.
+**Integration tests:** upload, link import, refusals; pages and tokens; lesson with book (validation, response); permission matrix; app flows (add a book, mark pages in the form and in Today, open from a lesson card).
+**Definition of Done:** Standard DoD; a real Qaida PDF checked on a phone.
 

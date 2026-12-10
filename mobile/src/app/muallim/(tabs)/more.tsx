@@ -40,6 +40,12 @@ export default function MoreTab() {
         fullWidth
         onPress={() => router.push('/muallim/subjects')}
       />
+      <Button
+        title={t('books.title')}
+        variant="secondary"
+        fullWidth
+        onPress={() => router.push('/muallim/books')}
+      />
       <AppText variant="subtitle">{t('more.account')}</AppText>
       <AccountActions />
     </Screen>

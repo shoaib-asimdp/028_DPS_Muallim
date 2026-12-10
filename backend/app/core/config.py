@@ -6,6 +6,7 @@ then the repository-root ``.env`` file if it exists. ``.env`` is git-ignored; se
 """
 
 import secrets
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal, Self
@@ -49,6 +50,10 @@ class Settings(BaseSettings):
     # only needed when "enhanced push security" is on in the Expo account.
     push_enabled: bool = False
     expo_push_access_token: SecretStr | None = None
+    # Book page images (MU-070) are cached here; deleting it is safe (pages are made again).
+    book_cache_dir: str = Field(
+        default_factory=lambda: str(Path(tempfile.gettempdir()) / "muallim-book-pages")
+    )
 
     _jwt_secret_is_ephemeral: bool = PrivateAttr(default=False)
 

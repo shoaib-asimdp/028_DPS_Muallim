@@ -410,6 +410,16 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
 - **Limit:** the app controls who is *shown* the link, not who can enter the meeting. Anyone the link is forwarded to can ask to join, so the link screen tells the Muallim to keep Zoom's waiting room on, or to admit only the student in Meet.
 - **Later, if wanted:** creating meetings automatically through the Zoom or Google Calendar APIs needs the owner's Zoom or Google Workspace account and OAuth credentials.
 
+### 7.9 Books (MU-070)
+
+- **Adding:** the Muallim adds a book as a PDF from the phone (`expo-document-picker`, multipart upload) or as an `https://` link to a PDF, which the server downloads once. At most 30 MB and 2000 pages; the PDF must open in pdfium (not damaged or password protected).
+- **Storage:** the PDF is kept in the database (`book_files`), so the encrypted database backups include it and nothing else needs backing up. Books are teaching material, not personal data: every signed-in user can read them.
+- **Reading:** the server renders each page to a JPEG with pypdfium2 at the nearest of 480, 720, 1080 or 1440 pixels wide and caches it on disk (`BOOK_CACHE_DIR`, a temporary folder: it is rebuilt on demand). The app shows the pages as plain images in a list sized from `page_sizes`, so it works in Expo Go with no PDF viewer.
+  - Page images are fetched with a per-book page token (HMAC with the signing key, six hours) in the address instead of the account token, so `<Image>` can load them. They may be cached by the phone (`private, immutable`); every JSON response stays `no-store`.
+- **Lessons:** in *Pages* mode a lesson may name a book (`book_id`); its pages are checked against the book's page count, and without a book against the Quran's 604. *Choose in the book* opens the reader after the student's last lesson in that book; tap the first and last page. A subject with a book starts in that book's pages. Lesson cards show the book's title and *Open in the book*.
+- **Archiving** hides a book from new lessons and the families' list; old lessons still open it.
+- **Downloading links safely:** only `https://` without a user name; every address the host resolves to must be public (no private, local, link-local, shared or multicast addresses, IPv4-mapped included) and the connection goes to the checked address (with the certificate checked for the host name). At most three redirects, each checked the same way; 20 seconds and 30 MB at most.
+
 ## 8. Privacy and security requirements
 
 | # | Requirement | Where designed |

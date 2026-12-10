@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, ArabicText, Card, ListRow, StatusChip } from '@/components/ui';
+import { OpenInBook } from '@/features/books/OpenInBook';
 import { OpenInQuran } from '@/features/quran/OpenInQuran';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
@@ -45,6 +46,7 @@ export function ProgressCard({ entry }: { entry: ProgressEntry }) {
         </View>
         {entry.remarks ? <Remarks text={entry.remarks} /> : null}
         <OpenInQuran portion={entry} />
+        <OpenInBook entry={entry} />
       </View>
     </Card>
   );

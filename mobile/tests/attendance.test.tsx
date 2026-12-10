@@ -3,6 +3,7 @@ import { screen, userEvent, waitFor, within } from '@testing-library/react-nativ
 import { addDays, addMonths, monthStart, todayIso } from '@/utils/dates';
 
 import { openSignedIn, user, type Call, type Route } from './appHarness';
+import { book, bookPages } from './bookFixtures';
 
 const AISHA = '11111111-1111-4111-8111-111111111111';
 const BILAL = '22222222-2222-4222-8222-222222222222';
@@ -217,6 +218,43 @@ describe('Today: lessons for several students (MU-021)', () => {
         }),
       ],
     });
+  });
+
+  it("marks the class in the subject's book, each student on their own pages (MU-070)", async () => {
+    const fake = fakeClass();
+    const calls = await openSignedIn('muallim', '/muallim/today', {
+      ...fake.routes,
+      'GET /books': { status: 200, body: [book()] },
+      'GET /books/book-qaida': { status: 200, body: bookPages() },
+      [`GET /students/${AISHA}/progress/summary`]: { status: 200, body: [] },
+    });
+    const person = userEvent.setup();
+    await person.press(await screen.findByRole('radio', { name: 'Lessons' }));
+    await person.press(await screen.findByRole('radio', { name: 'Noorani Qaida' }));
+    expect(screen.getByRole('radio', { name: 'Pages' })).toBeSelected();
+    expect(screen.getByRole('radio', { name: 'Qaida, Madani print' })).toBeSelected();
+
+    await person.press(screen.getByRole('button', { name: 'Choose in the book, Aisha Khan' }));
+    await person.press(await screen.findByRole('button', { name: 'Page 2' }));
+    await person.press(screen.getByRole('button', { name: 'Use these pages' }));
+    const aisha = screen.getByTestId(`lesson-${AISHA}`);
+    expect(await within(aisha).findByLabelText('From page, Aisha Khan')).toHaveDisplayValue('2');
+    await person.type(screen.getByLabelText('From page, Bilal Ahmed'), '7');
+    await person.press(screen.getByRole('button', { name: 'Save lessons' }));
+
+    expect(await screen.findByText('2 lessons saved.')).toBeOnTheScreen();
+    const entries = (
+      calls.find((c) => c.path.endsWith('/progress/bulk'))?.body as { entries: object[] }
+    ).entries;
+    expect(entries).toEqual([
+      expect.objectContaining({
+        student_id: AISHA,
+        book_id: 'book-qaida',
+        page_from: 2,
+        page_to: 2,
+      }),
+      expect.objectContaining({ student_id: BILAL, book_id: 'book-qaida', page_from: 7 }),
+    ]);
   });
 
   it('drops the second surah when the ayahs are typed again (MU-068)', async () => {

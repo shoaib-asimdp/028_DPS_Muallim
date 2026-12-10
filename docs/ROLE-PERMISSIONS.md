@@ -64,6 +64,7 @@ Legend: **RW** read+write · **R** read · **R(own)** student's own data · **R(
 | Student login accounts: create / reset password | RW | — | — |
 | Parent ↔ student links | RW | R(child) — own links only | — |
 | Subjects | RW | R | R |
+| Books (MU-070): add as PDF or link, rename, archive | RW (archived listed on request) | R (active; an old lesson's book even if archived) | R (same) |
 | Progress entries (lessons) | RW + void | R(child) | R(own) |
 | Homework | RW + void | R(child) + mark seen | R(own) |
 | Mistakes | RW + void | R(child) | R(own) |

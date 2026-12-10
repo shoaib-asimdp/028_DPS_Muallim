@@ -12,6 +12,10 @@ import {
   TextField,
   type Choice,
 } from '@/components/ui';
+import { useBooks } from '@/features/books/api';
+import { BookChoice, subjectBook } from '@/features/books/BookChoice';
+import { BookPickerButton } from '@/features/books/BookPickerButton';
+import type { BookRef } from '@/features/books/types';
 import { ayahFields, pageFields, typedAyah } from '@/features/quran/fields';
 import { QuranPickerButton } from '@/features/quran/QuranPickerButton';
 import { useSubjects } from '@/features/subjects/api';
@@ -40,6 +44,8 @@ const RATING_CHOICES: Choice<ProgressFormValues['rating']>[] = [
 
 type Props = {
   initial: ProgressFormValues;
+  /** The lesson's book when editing, shown even if it has since been archived (MU-070). */
+  initialBook?: BookRef | null;
   /** The student, so the Quran reader can open where they last stopped (MU-068). */
   studentId?: string;
   submitLabel: string;
@@ -49,8 +55,16 @@ type Props = {
 };
 
 /** Record or correct a lesson (MU-020, MU-022). */
-export function ProgressForm({ initial, studentId, submitLabel, onSubmit, onCancel }: Props) {
+export function ProgressForm({
+  initial,
+  initialBook,
+  studentId,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: Props) {
   const subjects = useSubjects(false);
+  const books = useBooks();
   const surahs = useSurahs();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<ProgressFormErrors>({});
@@ -63,12 +77,18 @@ export function ProgressForm({ initial, studentId, submitLabel, onSubmit, onCanc
 
   function chooseSubject(id: string) {
     const kind = subjects.data?.find((subject) => subject.id === id)?.kind;
-    setValues((current) => ({
-      ...current,
-      subjectId: id,
-      // Switch to the usual measure for the subject, unless something is already typed.
-      mode: current.subjectId ? current.mode : defaultMode(kind),
-    }));
+    const book = subjectBook(books.data, id);
+    setValues((current) =>
+      current.subjectId
+        ? { ...current, subjectId: id }
+        : {
+            ...current,
+            subjectId: id,
+            // The usual measure for the subject: its book's pages when it has a book (MU-070).
+            mode: book ? 'pages' : defaultMode(kind),
+            bookId: book?.id ?? null,
+          },
+    );
   }
 
   async function submit() {
@@ -156,7 +176,30 @@ export function ProgressForm({ initial, studentId, submitLabel, onSubmit, onCanc
         onChange={(value: PortionMode) => set('mode', value)}
         disabled={saving}
       />
-      {values.mode === 'ayahs' || values.mode === 'pages' ? (
+      {values.mode === 'pages' && (books.data?.length || values.bookId) ? (
+        <BookChoice
+          books={books.data ?? []}
+          kept={initialBook}
+          value={values.bookId}
+          disabled={saving}
+          onChange={(bookId) => set('bookId', bookId)}
+        />
+      ) : null}
+      {values.mode === 'pages' && values.bookId ? (
+        <BookPickerButton
+          bookId={values.bookId}
+          current={Number(values.pageFrom) || null}
+          lastOf={studentId ? { studentId, subjectId: values.subjectId } : undefined}
+          disabled={saving}
+          onPick={(range) =>
+            setValues((current) => ({
+              ...current,
+              pageFrom: String(range.from),
+              pageTo: String(range.to),
+            }))
+          }
+        />
+      ) : values.mode === 'ayahs' || values.mode === 'pages' ? (
         <QuranPickerButton
           current={typedAyah(values)}
           lastOf={studentId ? { studentId, subjectId: values.subjectId } : undefined}
@@ -217,9 +260,9 @@ export function ProgressForm({ initial, studentId, submitLabel, onSubmit, onCanc
               label={t('portion.pageFrom')}
               value={values.pageFrom}
               onChangeText={(value) => set('pageFrom', value)}
-              error={errors.page_from}
+              error={errors.page_from ?? errors.book_id}
               keyboardType="number-pad"
-              maxLength={3}
+              maxLength={4}
             />
           </View>
           <View style={styles.half}>
@@ -229,7 +272,7 @@ export function ProgressForm({ initial, studentId, submitLabel, onSubmit, onCanc
               onChangeText={(value) => set('pageTo', value)}
               error={errors.page_to}
               keyboardType="number-pad"
-              maxLength={3}
+              maxLength={4}
             />
           </View>
         </View>

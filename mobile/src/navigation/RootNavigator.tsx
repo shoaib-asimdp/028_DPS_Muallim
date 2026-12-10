@@ -35,6 +35,7 @@ export function RootNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="change-password" />
         <Stack.Screen name="quran" options={{ headerShown: true, title: t('quran.title') }} />
+        <Stack.Screen name="book/[bookId]" options={{ headerShown: true }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'muallim'}>
         <Stack.Screen name="muallim" />

@@ -126,6 +126,18 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | GET | `/students/{student_id}/report` | S | `?from=&to=` (inclusive; default this month; at most a year, else 422) — lessons (total, average rating, outcomes, by type and by subject), homework due in the period (completion % = completed ÷ completed + incomplete), mistakes (noticed, major, corrected in the period, still open), attendance (% = present + late ÷ marked), revision scheduled in the period (completion % = done ÷ done + missed; rescheduled items counted as `moved`). Percentages are `null` when nothing counts. Voided records left out. Parent/student get the same figures for their own scope; anyone else 404 (MU-060). |
 | GET | `/reports/class` | M | `?from=&to=` as above. One row per active or paused student, by name: lessons, average rating, homework %, mistakes still open, attendance %, revision %, with the counts behind each % (MU-060). |
 
+### Books (MU-070)
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/books` | A | by title; `?subject_id=`; `?include_archived=true` (Muallim only, ignored for others) |
+| POST | `/books/upload` | M | multipart: `title`, `file` (PDF, ≤ 30 MB else 413), optional `subject_id` → `201`. Not a PDF, damaged, password protected, empty or over 2000 pages → 422 on `file`. Audited |
+| POST | `/books/link` | M | `{title, subject_id?, url}`: the server downloads the PDF once (https only, public addresses only, ≤ 3 redirects, ≤ 30 MB); a refused or failed download → 422 on `url`. Audited |
+| GET | `/books/{book_id}` | A | the book with `page_sizes` (`[[width, height], …]` in points), `page_token`, `page_token_expires_at` (six hours). Archived books still open |
+| PATCH | `/books/{book_id}` | M | `{title?, subject_id?, archived?}`. Audited |
+| GET | `/books/{book_id}/pages/{page}` | page token | `?t=<page_token>&w=<pixels>` → `image/jpeg` at the nearest of 480/720/1080/1440 px wide, `Cache-Control: private, max-age=604800, immutable`. No or bad token → 401 (checked first); unknown page → 404 |
+
+Lessons (`POST/PATCH /students/{id}/progress`, `POST /progress/bulk`) take an optional `book_id`: pages are then 1 to the book's page count, otherwise 1–604. A new lesson needs a book that is not archived; a lesson keeps its book even after it is archived. Lessons return `book: {id, title}` or `null`.
+
 ### Online classes (MU-069)
 | Method | Path | Access | Notes |
 |---|---|---|---|
