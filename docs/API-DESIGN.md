@@ -106,10 +106,12 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Revision schedule
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/revisions` | S | `?from=&to=&status=` |
-| POST | `/students/{student_id}/revisions` | M | single item or `{items:[…]}` |
-| PATCH | `/students/{student_id}/revisions/{revision_id}` | M | mark done/missed/cancelled with result |
-| GET | `/revisions/due` | M | across students for a date |
+| GET | `/students/{student_id}/revisions` | S | `?from=&to=&status=` (repeatable)`&newest_first=&limit=&offset=`; earliest first unless `newest_first`. Each item carries `rescheduled_from` / `rescheduled_to` (`{id, scheduled_for}`); parents and students don't get `recorded_by` (MU-057) |
+| POST | `/students/{student_id}/revisions` | M | `{items: [{scheduled_for, subject_id?, …portion}]}`, 1–31 items, all-or-nothing; problems named `items.<n>.<field>`. The portion is required (lesson rules); at most a year ahead; not for archived students. Returns `{items}` |
+| GET | `/students/{student_id}/revisions/{revision_id}` | S | by revision **and** student (PC3) |
+| PATCH | `/students/{student_id}/revisions/{revision_id}` | M | Result: `status` done (`completed_on` default today, not future; optional `quality_rating`), missed (only once its day has come) or cancelled; `remarks`. A result never goes back to pending (409) and a rescheduled item keeps its result (409). While pending, `scheduled_for`, subject and portion can change. Audited |
+| POST | `/students/{student_id}/revisions/{revision_id}/reschedule` | M | `{scheduled_for, mark_as?: missed\|cancelled, remarks?}` → 201 with the new pending item (same subject and portion, `rescheduled_from`). A pending original becomes missed (its day has come) or cancelled. New day after the original's and not in the past; done or already-rescheduled items → 409 |
+| GET | `/revisions/due` | M | `?on=` (default today)`&overdue=`: pending revision scheduled up to that day, across students who have not left, oldest first, with `student_name` |
 
 ### Attendance
 | Method | Path | Access | Notes |

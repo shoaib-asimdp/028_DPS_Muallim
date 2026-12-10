@@ -9,6 +9,7 @@ from app.api.v1 import (
     mistakes,
     parents,
     progress,
+    revision,
     students,
     subjects,
     users,
@@ -28,3 +29,5 @@ api_router.include_router(attendance.router)
 api_router.include_router(homework.class_router)
 api_router.include_router(homework.router)
 api_router.include_router(mistakes.router)
+api_router.include_router(revision.due_router)
+api_router.include_router(revision.router)

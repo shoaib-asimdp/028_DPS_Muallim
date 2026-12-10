@@ -1,4 +1,4 @@
-import { emptyForm, validateProgressForm, type PortionMode } from '@/features/progress/form';
+import { validatePortion, type PortionMode } from '@/features/progress/form';
 import type { Portion, ProgressEntry, Surah } from '@/features/progress/types';
 import { isIsoDate } from '@/utils/dates';
 
@@ -123,33 +123,11 @@ export function validateMistakeForm(
   }
   let portion = NO_PORTION;
   if (values.mode !== 'none') {
-    const checked = validateProgressForm(
-      {
-        ...emptyForm(values.noticedOn),
-        ...values,
-        rating: '',
-        remarks: '',
-        subjectId: 'any',
-        mode: values.mode,
-      },
-      surahs,
-    );
+    const checked = validatePortion({ ...values, mode: values.mode }, surahs);
     if (checked.ok) {
-      const { surah_from, ayah_from, surah_to, ayah_to, page_from, page_to, book_lesson } =
-        checked.input;
-      portion = {
-        surah_from,
-        ayah_from,
-        surah_to,
-        ayah_to,
-        page_from,
-        page_to,
-        book_lesson,
-        portion_text: checked.input.portion_text,
-      };
+      portion = checked.portion;
     } else {
-      const { subject_id: _subject, entry_date: _date, ...portionErrors } = checked.errors;
-      Object.assign(errors, portionErrors);
+      Object.assign(errors, checked.errors);
     }
   } else if (values.portionText.trim()) {
     portion = { ...NO_PORTION, portion_text: values.portionText.trim() };

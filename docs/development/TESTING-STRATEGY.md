@@ -153,6 +153,24 @@ MU-056 status:
     - the parent screen from Home (sections, location, status in words, checks on request) and the student empty state.
   - `helpers.test.ts`: the mistake form with an optional location, check validation, headings.
 
+MU-057 status:
+- **Backend:**
+  - `test_revision.py`:
+    - D14 and the other CHECKs straight against the database, and the unique reschedule link;
+    - a week scheduled in one batch; one bad item schedules nothing (named `items.<n>.<field>`, no audit rows);
+    - results: done with day and rating, missed only once its day has come, no rating unless done, never back to pending (409), corrections;
+    - reschedule keeps the missed original and links both ways; a future item is cancelled; done or already-moved → 409; a failure mid-way changes nothing;
+    - history; the due list across students (archived students left out); PC1–PC3, PC7, S1, S2, S5; filters and order.
+  - `tests/unit/test_revision_rules.py`: the result rules.
+  - Mutation-checked: dropping the rescheduled-result lock, the student filter (PC3) or the missed-day rule makes tests fail.
+- **Mobile:**
+  - `revision.test.tsx`:
+    - scheduling from the student screen (POST body) and *Spread pages over days* with the preview and checks;
+    - recording done with a rating; refusing missed for an upcoming day; rescheduling with links both ways;
+    - *Revision due* from More; the parent screen from Home (by date, overdue in words, recent results with rating and *Moved to*); the student empty state.
+    - Mutation-checked: the planner's extra-page rule, the client missed-day rule, and hiding *Correct result* after a move.
+  - `helpers.test.ts`: the page planner, plan checks, revision state, grouping by date, result and reschedule checks.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

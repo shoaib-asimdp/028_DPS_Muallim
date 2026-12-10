@@ -23,6 +23,12 @@ export default function MoreTab() {
         onPress={() => router.push('/muallim/homework')}
       />
       <Button
+        title={t('revision.dueTitle')}
+        variant="secondary"
+        fullWidth
+        onPress={() => router.push('/muallim/revisions')}
+      />
+      <Button
         title={t('parents.title')}
         variant="secondary"
         fullWidth

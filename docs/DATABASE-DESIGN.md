@@ -188,12 +188,13 @@ Index: (`mistake_id`, `checked_on`). Inserting a correction updates `mistakes.st
 | *portion columns* | | §3.6 |
 | scheduled_for | DATE | NOT NULL |
 | status | `revision_status` | NOT NULL DEFAULT `pending` (`pending`, `done`, `missed`, `cancelled`) |
-| completed_on | DATE | NULL; CHECK `status <> 'done' OR completed_on IS NOT NULL` |
-| quality_rating | SMALLINT | NULL CHECK 1..5 |
+| completed_on | DATE | NULL; CHECK `(status = 'done') = (completed_on IS NOT NULL)` (D14) |
+| quality_rating | SMALLINT | NULL CHECK 1..5, only when done |
 | remarks | VARCHAR(2000) | NULL |
+| rescheduled_from_id | UUID | NULL FK → `revision_items.id`, UNIQUE (an item is rescheduled at most once) |
 | recorded_by, created_at, updated_at | | |
 
-Indexes: (`student_id`, `scheduled_for`); partial (`scheduled_for`) WHERE `status = 'pending'`. Rescheduling = mark `missed`/`cancelled` and create a new item (keeps history).
+Indexes: (`student_id`, `scheduled_for`); partial (`scheduled_for`) WHERE `status = 'pending'`. Rescheduling = mark `missed`/`cancelled` and create a new item linked by `rescheduled_from_id` (keeps history).
 
 ### 3.12 `attendance_records`
 | Column | Type | Constraints |
@@ -267,6 +268,7 @@ Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALU
 - Migration `0007` (MU-054): `attendance_status`, `attendance_records` with `UNIQUE (student_id, attendance_date)` (D9) and the `attendance_date` index.
 - Migration `0008` (MU-055): `homework_status`, `homework` with CHECKs D8 (`due_on >= assigned_on`), reviewed requires `reviewed_on`, rating 1–5, void reason with void time, non-blank title; indexes (`student_id`, `due_on`) and partial (`due_on`) WHERE `status = 'assigned' AND voided_at IS NULL`.
 - Migration `0009` (MU-056): `mistake_category`, `mistake_severity`, `mistake_status`, `correction_result`; `mistakes` (CHECKs D12, void reason, non-blank description, and the lesson location rules without requiring a location) and `mistake_corrections` (append-only), with the §3.9–3.10 indexes.
+- Migration `0010` (MU-057): `revision_status`; `revision_items` with CHECKs D14, rating only when done, the lesson portion rules (portion required), not rescheduled from itself; unique `rescheduled_from_id`; the §3.11 indexes.
 - Each later story adds its own migration for the tables it introduces (e.g. `users` with MU-004, `students` with MU-010, `subjects` + `quran_surahs` seed with MU-017), so every migration is small, reviewed with its story, and tested up/down.
 - Muallim account created with CLI `python -m app.cli create-muallim` (prompts for password; never in a migration).
 - Every migration must upgrade and downgrade cleanly on an empty DB (tested in CI).

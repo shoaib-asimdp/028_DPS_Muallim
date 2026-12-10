@@ -53,6 +53,14 @@ export default function ParentHome() {
           onPress={() => router.push('/parent/mistakes')}
         />
       ) : null}
+      {selected ? (
+        <Button
+          title={t('revision.parentLink')}
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/parent/revision')}
+        />
+      ) : null}
     </Screen>
   );
 }

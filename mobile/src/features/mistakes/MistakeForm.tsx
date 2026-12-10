@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { isApiError } from '@/api';
 import {
@@ -12,10 +11,9 @@ import {
   TextField,
 } from '@/components/ui';
 import { useSurahs } from '@/features/progress/api';
-import { SurahPicker } from '@/features/progress/SurahPicker';
+import { PortionFields } from '@/features/progress/PortionFields';
 import { useSubjects } from '@/features/subjects/api';
 import { t } from '@/i18n';
-import { spacing } from '@/theme';
 
 import {
   LOCATION_MODES,
@@ -106,23 +104,6 @@ export function MistakeForm({ initial, submitLabel, onSubmit, onCancel }: Props)
         {message}
       </AppText>
     ) : null;
-  const number = (
-    label: string,
-    field: 'ayahFrom' | 'ayahTo' | 'pageFrom' | 'pageTo' | 'bookLesson',
-    error?: string,
-  ) => (
-    <View style={styles.half}>
-      <TextField
-        label={label}
-        value={values[field]}
-        onChangeText={(value) => set(field, value)}
-        error={error}
-        keyboardType="number-pad"
-        maxLength={3}
-      />
-    </View>
-  );
-
   return (
     <Card>
       {values.progressEntryId ? (
@@ -175,48 +156,14 @@ export function MistakeForm({ initial, submitLabel, onSubmit, onCancel }: Props)
       {problem(errors.subject_id ?? errors.progress_entry_id)}
 
       <AppText variant="subtitle">{t('mistake.where')}</AppText>
-      <ChoiceChips<LocationMode>
-        label={t('portion.measure')}
-        choices={LOCATION_CHOICES}
-        value={values.mode}
-        onChange={(value) => set('mode', value)}
+      <PortionFields<LocationMode>
+        values={values}
+        onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
+        modes={LOCATION_CHOICES}
+        errors={errors}
+        surahs={surahs.data}
         disabled={saving}
       />
-      {values.mode === 'ayahs' ? (
-        <View style={styles.group}>
-          <SurahPicker
-            label={t('portion.surahFrom')}
-            surahs={surahs.data}
-            value={values.surahFrom}
-            onChange={(id) => set('surahFrom', id)}
-            error={errors.surah_from}
-          />
-          <View style={styles.pair}>
-            {number(t('portion.ayahFrom'), 'ayahFrom', errors.ayah_from)}
-            {number(t('portion.ayahTo'), 'ayahTo', errors.ayah_to)}
-          </View>
-        </View>
-      ) : null}
-      {values.mode === 'pages' ? (
-        <View style={styles.pair}>
-          {number(t('portion.pageFrom'), 'pageFrom', errors.page_from)}
-          {number(t('portion.pageTo'), 'pageTo', errors.page_to)}
-        </View>
-      ) : null}
-      {values.mode === 'lesson' ? (
-        <View style={styles.pair}>
-          {number(t('portion.bookLesson'), 'bookLesson', errors.book_lesson)}
-        </View>
-      ) : null}
-      {values.mode === 'text' ? (
-        <TextField
-          label={t('portion.text')}
-          value={values.portionText}
-          onChangeText={(value) => set('portionText', value)}
-          error={errors.portion_text}
-          maxLength={300}
-        />
-      ) : null}
       {formError ? (
         <AppText color="danger" role="alert">
           {formError}
@@ -233,9 +180,3 @@ export function MistakeForm({ initial, submitLabel, onSubmit, onCancel }: Props)
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  group: { gap: spacing.sm },
-  pair: { flexDirection: 'row', gap: spacing.sm },
-  half: { flex: 1 },
-});

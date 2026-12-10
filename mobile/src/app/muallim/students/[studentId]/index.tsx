@@ -17,6 +17,7 @@ import { StudentLoginSection, StudentParents } from '@/features/accounts/Student
 import { StudentAttendance } from '@/features/attendance/StudentAttendance';
 import { StudentHomework } from '@/features/homework/StudentHomework';
 import { StudentMistakes } from '@/features/mistakes/StudentMistakes';
+import { StudentRevision } from '@/features/revision/StudentRevision';
 import { StudentLessons } from '@/features/progress/StudentLessons';
 import { useStudent, useUpdateStudent } from '@/features/students/api';
 import { STATUS_TONE, statusLabel } from '@/features/students/status';
@@ -135,6 +136,7 @@ export default function StudentScreen() {
       <StudentAttendance student={data} />
       <StudentHomework student={data} />
       <StudentMistakes student={data} />
+      <StudentRevision student={data} />
       <StudentParents student={data} />
       <StudentLoginSection student={data} />
     </Screen>

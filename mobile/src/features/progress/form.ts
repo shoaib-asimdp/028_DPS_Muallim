@@ -1,6 +1,13 @@
 import { isIsoDate } from '@/utils/dates';
 
-import type { LessonOutcome, LessonType, ProgressEntry, ProgressInput, Surah } from './types';
+import type {
+  LessonOutcome,
+  LessonType,
+  Portion,
+  ProgressEntry,
+  ProgressInput,
+  Surah,
+} from './types';
 
 export type PortionMode = 'ayahs' | 'pages' | 'lesson' | 'text';
 export const PORTION_MODES: PortionMode[] = ['ayahs', 'pages', 'lesson', 'text'];
@@ -199,4 +206,48 @@ export function validateProgressForm(
     errors.portion_text = 'Describe what was covered.';
   }
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, input };
+}
+
+export type PortionValues = Pick<
+  ProgressFormValues,
+  | 'mode'
+  | 'surahFrom'
+  | 'ayahFrom'
+  | 'surahTo'
+  | 'ayahTo'
+  | 'pageFrom'
+  | 'pageTo'
+  | 'bookLesson'
+  | 'portionText'
+>;
+export type PortionErrors = Partial<Record<keyof Portion | 'portion', string>>;
+
+/** Just the portion, with the lesson rules (used by mistakes and revision). */
+export function validatePortion(
+  values: PortionValues,
+  surahs: Surah[] | undefined,
+): { ok: true; portion: Portion } | { ok: false; errors: PortionErrors } {
+  const checked = validateProgressForm(
+    { ...emptyForm('2000-01-01'), ...values, subjectId: 'any' },
+    surahs,
+  );
+  if (!checked.ok) {
+    const { subject_id: _subject, entry_date: _date, ...errors } = checked.errors;
+    return { ok: false, errors };
+  }
+  const { surah_from, ayah_from, surah_to, ayah_to, page_from, page_to, book_lesson } =
+    checked.input;
+  return {
+    ok: true,
+    portion: {
+      surah_from,
+      ayah_from,
+      surah_to,
+      ayah_to,
+      page_from,
+      page_to,
+      book_lesson,
+      portion_text: checked.input.portion_text,
+    },
+  };
 }
