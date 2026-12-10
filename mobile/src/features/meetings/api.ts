@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 
 import { isApiError } from '@/api';
 import { useAuth } from '@/auth';
 
+import { inAppMeetingUrl } from './format';
 import type { Invitation, MeetingRoom, MeetingRoomInput } from './types';
 
 /** How often an open screen checks for a class (a push also refreshes it at once). */
@@ -87,9 +89,23 @@ export function useEndInvitation(studentId: string) {
   );
 }
 
-/** Opens Zoom or Meet (the app if installed, else the browser). */
+/**
+ * Opens the meeting inside the app (MU-077): a browser panel over Muallim (Safari View
+ * Controller on iOS, a Custom Tab in Muallim's own task on Android) with *Done* to come back.
+ * Zoom opens its join-from-browser page so the class runs in the panel, not the Zoom app.
+ *
+ * It returns once the panel is asked to open, not when it closes (on iOS the browser's
+ * promise waits for *Done*, i.e. the whole class). Without an in-app browser, the link
+ * opens the usual way (the Zoom or Meet app, or the phone's browser).
+ */
 export function openMeeting(url: string): Promise<void> {
-  return Linking.openURL(url).then(() => undefined);
+  WebBrowser.openBrowserAsync(inAppMeetingUrl(url), {
+    createTask: false,
+    showInRecents: false,
+    dismissButtonStyle: 'done',
+    enableBarCollapsing: true,
+  }).catch(() => Linking.openURL(url).catch(() => undefined));
+  return Promise.resolve();
 }
 
 /**

@@ -52,3 +52,24 @@ export function meetingId(joinUrl: string): string | null {
   const meet = /^\/([a-z]{3}-[a-z]{4}-[a-z]{3})\/?$/.exec(path);
   return meet ? t('meeting.code', { id: meet[1] }) : null;
 }
+
+/**
+ * The address to open inside the app (MU-077). A Zoom meeting link (`…zoom.us/j/<id>`)
+ * becomes Zoom's join-from-browser page (`…zoom.us/wc/join/<id>`), keeping the passcode,
+ * so the class runs in the in-app browser rather than handing off to the Zoom app.
+ * Google Meet and Zoom personal links are opened as they are.
+ */
+export function inAppMeetingUrl(joinUrl: string): string {
+  let url: URL;
+  try {
+    url = new URL(joinUrl);
+  } catch {
+    return joinUrl;
+  }
+  const zoom = /^\/j\/(\d{9,11})\/?$/.exec(url.pathname);
+  if (!zoom || !/(^|\.)zoom\.us$/.test(url.hostname)) {
+    return joinUrl;
+  }
+  url.pathname = `/wc/join/${zoom[1]}`;
+  return url.toString();
+}
