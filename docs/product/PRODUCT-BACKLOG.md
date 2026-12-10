@@ -46,8 +46,8 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-036 | Student views my homework | E6 | 4 | Student | Must | Done (MU-055) | — | [#26](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/26) |
 | MU-037 | Student views my mistakes | E7 | 4 | Student | Must | Done (MU-056) | — | [#28](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/28) |
 | MU-038 | Student views revision schedule | E8 | 4 | Student | Must | Done (MU-057) | — | [#30](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/30) |
-| MU-039 | Generate in-app notifications | E9 | 5 | Parent, Student | Must | In Progress (MU-058) | — | — |
-| MU-040 | View notifications | E9 | 5 | Muallim, Parent, Student | Must | In Progress (MU-058) | — | — |
+| MU-039 | Generate in-app notifications | E9 | 5 | Parent, Student | Must | In Review (MU-058) | — | [#32](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/32) |
+| MU-040 | View notifications | E9 | 5 | Muallim, Parent, Student | Must | In Review (MU-058) | — | [#32](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/32) |
 | MU-041 | Muallim dashboard | E10 | 5 | Muallim | Must | Backlog | — | — |
 | MU-042 | Parent dashboard | E10 | 5 | Parent | Must | Backlog | — | — |
 | MU-043 | Student dashboard | E10 | 5 | Student | Must | Backlog | — | — |
@@ -65,7 +65,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-055 | Homework (combines MU-028, MU-029, MU-034, MU-036) | E6 | 4 | Muallim, Parent, Student | Must | Done | [#25](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/25) | [#26](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/26) |
 | MU-056 | Mistakes and corrections (combines MU-030, MU-031, MU-035, MU-037) | E7 | 4 | Muallim, Parent, Student | Must | Done | [#27](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/27) | [#28](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/28) |
 | MU-057 | Revision (combines MU-032, MU-033, MU-038) | E8 | 4 | Muallim, Parent, Student | Must | Done | [#29](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/29) | [#30](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/30) |
-| MU-058 | Notifications (combines MU-039, MU-040) | E9 | 5 | Muallim, Parent, Student | Must | In Progress | [#31](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/31) | — |
+| MU-058 | Notifications (combines MU-039, MU-040) | E9 | 5 | Muallim, Parent, Student | Must | In Review | [#31](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/31) | [#32](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/32) |
 
 ## Blocked by open questions
 
