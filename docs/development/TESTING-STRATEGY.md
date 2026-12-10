@@ -204,6 +204,19 @@ MU-059 status:
   - `helpers.test.ts`: overdue text, times, activity lines.
   - Mutation-checked: the stale-on-save hook, the parent's `student_id`, the attendance link and the overdue wording.
 
+MU-060 status:
+- **Backend** `test_reports.py`:
+  - A student's figures against fixtures: lessons by type and subject with averages and outcomes, homework rates, mistakes noticed/corrected/still open, attendance, revision with a moved item. Records outside the period, voided ones and another student's don't count.
+  - Empty periods give `null` rates; the default period is this month; bad ranges → 422 on both routes.
+  - PC2/S2: parents and students get the same figures as the Muallim for their own scope; other children → 404; 401 signed out.
+  - Class report: one row per current student, archived ones dropped; P3 (parent, student → 403).
+  - Mutation-checked: counting voided lessons, counting moved revision as missed, a zero-denominator percentage, keeping archived students, skipping the access check, and ignoring the corrected-on date each make tests fail.
+- **Mobile** `reports.test.tsx`:
+  - Class report: figures per row, *Needs attention* with reasons in words, the count; changing the period changes the request; a row opens the student's report; empty and error with retry.
+  - A parent opens the chosen child's report from Home; a student opens their own; dashes where nothing counted.
+  - `helpers.test.ts`: periods (including across the year end), percentage and rating text, attention thresholds, row summaries.
+  - Mutation-checked: the attendance threshold, *No lessons* for paused students, subject lines for a single subject, and marking reports stale after a save.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

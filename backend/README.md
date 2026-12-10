@@ -168,6 +168,12 @@ All are Muallim only.
 - **All or nothing:** assigning to several students checks every student first; one problem assigns nothing.
 - **Voiding and audit:** as for lessons (`create`, `update`, `void` rows on `homework`).
 
+## Reports (MU-060)
+
+- `GET /api/v1/students/{id}/report` and `GET /api/v1/reports/class` (Muallim only), both `?from=&to=` (default this month, at most a year).
+- `services.reports.figures()` computes everything with grouped queries for one or many students at once, so the class report costs the same few queries as one student's.
+- Rules: no voided records; homework by `due_on`, mistakes by `noticed_on` (corrected by `corrected_on`), revision by `scheduled_for` with rescheduled items counted as moved. `percent()` returns `None` for a zero denominator.
+
 ## Dashboard (MU-059)
 
 - `GET /api/v1/dashboard` gives each role its Home screen in one request (`services.dashboard`, read-only).

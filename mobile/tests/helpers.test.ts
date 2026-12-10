@@ -1,3 +1,11 @@
+import {
+  attentionReasons,
+  percentText,
+  periodRange,
+  ratingText,
+  rowSummary,
+} from '@/features/reports/period';
+import type { ClassRow } from '@/features/reports/types';
 import { activityText, overdueText, whenText } from '@/features/dashboard/text';
 import { badgeText, notificationTarget } from '@/features/notifications/target';
 import {
@@ -542,5 +550,65 @@ describe('dashboard text (MU-059)', () => {
       'Mistake checked',
     );
     expect(activityText(line({ action: 'archive' }), now).title).toBe('Record changed');
+  });
+});
+
+describe('report helpers (MU-060)', () => {
+  const base: ClassRow = {
+    student_id: 's',
+    full_name: 'Aisha Khan',
+    status: 'active',
+    lessons: 3,
+    average_rating: null,
+    homework_rate: null,
+    homework_reviewed: 0,
+    mistakes_open: 0,
+    attendance_rate: null,
+    attendance_marked: 0,
+    revision_rate: null,
+    revision_counted: 0,
+  };
+
+  it('works out each period, across the year end', () => {
+    expect(periodRange('thisMonth', '2026-12-10')).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-31',
+    });
+    expect(periodRange('lastMonth', '2026-01-15')).toEqual({
+      from: '2025-12-01',
+      to: '2025-12-31',
+    });
+    expect(periodRange('last3Months', '2026-02-10')).toEqual({
+      from: '2025-12-01',
+      to: '2026-02-28',
+    });
+  });
+
+  it('shows a dash when nothing counted', () => {
+    expect(percentText(null)).toBe('—');
+    expect(percentText(0)).toBe('0%');
+    expect(ratingText(null)).toBe('—');
+    expect(ratingText(4)).toBe('4.0 / 5');
+  });
+
+  it('names each reason for attention, at the thresholds', () => {
+    expect(attentionReasons(base)).toEqual([]);
+    expect(
+      attentionReasons({ ...base, attendance_rate: 80, homework_rate: 60, revision_rate: 60 }),
+    ).toEqual([]);
+    expect(
+      attentionReasons({
+        ...base,
+        attendance_rate: 79,
+        homework_rate: 59,
+        revision_rate: 59,
+        lessons: 0,
+      }),
+    ).toEqual(['Low attendance', 'Homework behind', 'Revision behind', 'No lessons']);
+    expect(attentionReasons({ ...base, lessons: 0, status: 'paused' })).toEqual([]);
+  });
+
+  it('summarises a row without rates that do not exist', () => {
+    expect(rowSummary(base)).toBe('3 lessons · attendance — · homework — · revision —');
   });
 });

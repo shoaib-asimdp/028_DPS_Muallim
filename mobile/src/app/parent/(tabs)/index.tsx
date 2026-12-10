@@ -1,5 +1,8 @@
+import { useRouter } from 'expo-router';
+
 import {
   AppText,
+  Button,
   ChoiceChips,
   EmptyState,
   ErrorState,
@@ -16,6 +19,7 @@ import { t } from '@/i18n';
 /** Parent home (MU-018, MU-059): the chosen child's picture, with a switcher for several. */
 export default function ParentHome() {
   const { children, selected, select, isLoading, refreshing, refresh } = useSelectedChild();
+  const router = useRouter();
   const dashboard = useChildDashboard(selected?.id, Boolean(selected));
   const data = dashboard.data?.student.id === selected?.id ? dashboard.data : undefined;
 
@@ -56,6 +60,14 @@ export default function ParentHome() {
         <ErrorState onRetry={() => void dashboard.refetch()} />
       ) : null}
       {data ? <ChildOverview data={data} reader="parent" /> : null}
+      {selected ? (
+        <Button
+          title={t('report.open')}
+          variant="secondary"
+          fullWidth
+          onPress={() => router.push('/parent/report')}
+        />
+      ) : null}
     </Screen>
   );
 }
