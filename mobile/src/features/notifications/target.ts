@@ -12,6 +12,7 @@ const PARENT: Partial<Record<AppNotification['type'], Href>> = {
   mistake_corrected: '/parent/mistakes',
   absence_recorded: '/parent/attendance',
   revision_due: '/parent/revision',
+  meeting_invitation: '/parent',
 };
 
 const STUDENT: Partial<Record<AppNotification['type'], Href>> = {
@@ -21,6 +22,7 @@ const STUDENT: Partial<Record<AppNotification['type'], Href>> = {
   mistake_recorded: '/student/mistakes',
   mistake_corrected: '/student/mistakes',
   revision_due: '/student/revision',
+  meeting_invitation: '/student',
 };
 
 /** The screen a notification opens, or null when there is none for this reader. */

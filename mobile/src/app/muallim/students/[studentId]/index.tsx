@@ -16,6 +16,7 @@ import {
 import { StudentLoginSection, StudentParents } from '@/features/accounts/StudentAccounts';
 import { StudentAttendance } from '@/features/attendance/StudentAttendance';
 import { StudentHomework } from '@/features/homework/StudentHomework';
+import { StudentMeeting } from '@/features/meetings/StudentMeeting';
 import { StudentMistakes } from '@/features/mistakes/StudentMistakes';
 import { StudentRevision } from '@/features/revision/StudentRevision';
 import { StudentLessons } from '@/features/progress/StudentLessons';
@@ -138,6 +139,7 @@ export default function StudentScreen() {
           onPress={confirmArchive}
         />
       )}
+      <StudentMeeting student={data} />
       <StudentLessons student={data} />
       <StudentAttendance student={data} />
       <StudentHomework student={data} />

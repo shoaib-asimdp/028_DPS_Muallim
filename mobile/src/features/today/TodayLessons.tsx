@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -34,6 +33,7 @@ import { LESSON_TYPES, type LessonType, type Surah } from '@/features/progress/t
 import { useSubjects } from '@/features/subjects/api';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
+import { newId } from '@/utils/uuid';
 
 import { buildBulk, emptyRow, rowErrors, type BulkEntry, type LessonRow } from './lessons';
 
@@ -241,7 +241,7 @@ export function TodayLessons({ date }: { date: string }) {
     }
     setErrors({});
     // Each lesson gets its id here, so sending it again later can never record it twice.
-    const entries = checked.entries.map((entry) => ({ ...entry, id: randomUUID() }));
+    const entries = checked.entries.map((entry) => ({ ...entry, id: newId() }));
     try {
       await save.mutateAsync(entries);
       setRows({});

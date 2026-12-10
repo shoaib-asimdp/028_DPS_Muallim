@@ -398,6 +398,18 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
 - **Families:** lesson cards, and the Muallim's lesson screen, have *Open in the Quran*. It goes to `/quran`, a screen for anyone signed in, with the lesson highlighted.
 - **No server change:** the lesson already stores surah, ayah and page ranges.
 
+### 7.8 Online classes (MU-069)
+
+- **What the app does:** keeps each student's own Zoom or Google Meet link and tells one student at a time that the class is open. It does not create meetings or host video: Zoom or Meet do that.
+- **One student per meeting:** the server parses the link into a meeting key (`zoom:j:<id>`, `zoom:my:<name>`, `meet:<code>`), which is unique, so the same meeting can't be saved for two students even with a different passcode or query string.
+- **Invitations:** *Send invitation* opens the class for 15–180 minutes and replaces an earlier one (one open invitation per student, enforced by a partial unique index).
+  - The student and linked parents get a notification and push naming the student and Zoom or Meet. The link is never in it.
+  - While open, `GET /meeting-invitations/open` gives them the link, and the home screen shows *Join class*. It refreshes every 30 seconds and at once when a push arrives.
+  - *Join class* records the first join (the Muallim sees "Joined at") and opens the link with `Linking.openURL`, so Zoom or Meet opens if installed.
+  - Ending, replacing or removing the link closes the invitation and withdraws its notifications. An expired invitation simply stops being returned.
+- **Limit:** the app controls who is *shown* the link, not who can enter the meeting. Anyone the link is forwarded to can ask to join, so the link screen tells the Muallim to keep Zoom's waiting room on, or to admit only the student in Meet.
+- **Later, if wanted:** creating meetings automatically through the Zoom or Google Calendar APIs needs the owner's Zoom or Google Workspace account and OAuth credentials.
+
 ## 8. Privacy and security requirements
 
 | # | Requirement | Where designed |

@@ -8,6 +8,7 @@ from app.api.v1 import (
     devices,
     health,
     homework,
+    meetings,
     mistakes,
     notifications,
     parents,
@@ -39,3 +40,5 @@ api_router.include_router(notifications.router)
 api_router.include_router(devices.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(reports.router)
+api_router.include_router(meetings.router)
+api_router.include_router(meetings.own_router)

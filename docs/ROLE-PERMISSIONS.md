@@ -72,6 +72,7 @@ Legend: **RW** read+write · **R** read · **R(own)** student's own data · **R(
 | Attendance | RW | R(child) | R(own) |
 | Reports | R (any student, class-wide) | R(child) summary | R(own) summary |
 | Dashboard | Muallim dashboard | Parent dashboard | Student dashboard |
+| Online class link (MU-069) | RW | R(child) only while invited + join | R(own) only while invited + join |
 | Notifications | R own + mark read | R own + mark read | R own + mark read |
 | Phone notifications (own devices) | — (not offered in the app) | RW own | RW own |
 | Audit log | R | — | — |

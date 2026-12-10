@@ -18,6 +18,8 @@ from app.models import (
     AttendanceRecord,
     AuditLog,
     Homework,
+    MeetingInvitation,
+    MeetingRoom,
     Mistake,
     MistakeCorrection,
     Notification,
@@ -119,6 +121,16 @@ def export_student(db: Session, student_id: uuid.UUID) -> dict[str, Any]:
             row_dict(r) for r in rows(AttendanceRecord, AttendanceRecord.attendance_date)
         ],
         "homework": [with_subject(h) for h in rows(Homework, Homework.due_on)],
+        # MU-069: the meeting link and the classes the student was invited to.
+        "meeting_link": (
+            row_dict(room, skip=INTERNAL_FIELDS | {"set_by", "meeting_key"})
+            if (room := db.get(MeetingRoom, student.id))
+            else None
+        ),
+        "online_classes": [
+            row_dict(i, skip=INTERNAL_FIELDS | {"sent_by", "joined_by"})
+            for i in rows(MeetingInvitation, MeetingInvitation.sent_at)
+        ],
         "mistakes": [
             {
                 **with_subject(m),
@@ -187,6 +199,8 @@ def plan_deletion(db: Session, student_id: uuid.UUID) -> DeletionPlan:
         )
         or 0,
         "revision": len(_ids(db, RevisionItem, student.id)),
+        "meeting_links": 1 if db.get(MeetingRoom, student.id) else 0,
+        "online_classes": len(_ids(db, MeetingInvitation, student.id)),
         "parent_links": db.scalar(
             select(func.count()).where(ParentStudentLink.student_id == student.id)
         )
@@ -207,6 +221,7 @@ def delete_student(db: Session, plan: DeletionPlan) -> dict[str, int]:
         + _ids(db, Homework, student_id)
         + _ids(db, Mistake, student_id)
         + _ids(db, RevisionItem, student_id)
+        + _ids(db, MeetingInvitation, student_id)
     )
     about = [student_id, *users, *record_ids]
 
@@ -227,6 +242,11 @@ def delete_student(db: Session, plan: DeletionPlan) -> dict[str, int]:
         .values(rescheduled_from_id=None)
     )
     run("revision", delete(RevisionItem).where(RevisionItem.student_id == student_id))
+    run(
+        "online_classes",
+        delete(MeetingInvitation).where(MeetingInvitation.student_id == student_id),
+    )
+    run("meeting_links", delete(MeetingRoom).where(MeetingRoom.student_id == student_id))
     mistakes = select(Mistake.id).where(Mistake.student_id == student_id)
     run(
         "mistake_checks",

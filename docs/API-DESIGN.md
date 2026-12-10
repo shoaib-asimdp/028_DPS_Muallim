@@ -126,6 +126,18 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | GET | `/students/{student_id}/report` | S | `?from=&to=` (inclusive; default this month; at most a year, else 422) — lessons (total, average rating, outcomes, by type and by subject), homework due in the period (completion % = completed ÷ completed + incomplete), mistakes (noticed, major, corrected in the period, still open), attendance (% = present + late ÷ marked), revision scheduled in the period (completion % = done ÷ done + missed; rescheduled items counted as `moved`). Percentages are `null` when nothing counts. Voided records left out. Parent/student get the same figures for their own scope; anyone else 404 (MU-060). |
 | GET | `/reports/class` | M | `?from=&to=` as above. One row per active or paused student, by name: lessons, average rating, homework %, mistakes still open, attendance %, revision %, with the counts behind each % (MU-060). |
 
+### Online classes (MU-069)
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/students/{student_id}/meeting-room` | M | the student's link `{provider, join_url, updated_at}`, or `null` |
+| PUT | `/students/{student_id}/meeting-room` | M | `{provider: zoom\|google_meet, join_url}`. Zoom: `https://…zoom.us/j/<9–11 digits>` or `/my/<name>` (passcode kept); Meet: `https://meet.google.com/abc-defg-hij` (stored plain). A meeting already used by another student is 422 and names nobody; archived students are 422. Audited with the provider and meeting key, never the link |
+| DELETE | `/students/{student_id}/meeting-room` | M | `204`; an open invitation ends with it; no link → 404 |
+| POST | `/students/{student_id}/meeting-invitations` | M | `{minutes: 15–180 (default 60)}` → `201`; needs a link and a current student (422). Replaces an open invitation. Notifies the student and linked parents |
+| GET | `/students/{student_id}/meeting-invitations/open` | S | the open invitation with its link, or `null` (ended or expired → `null`). The Muallim's view adds `ended_at`, `joined_by_name` |
+| POST | `/students/{student_id}/meeting-invitations/{invitation_id}/end` | M | ended or expired → 409 |
+| POST | `/students/{student_id}/meeting-invitations/{invitation_id}/joined` | Student, linked parent | records the first join; the Muallim is refused (403); ended or expired → 409 |
+| GET | `/meeting-invitations/open` | A | open invitations for the students you can see (yourself, your children; the Muallim: everyone), newest first; archived students left out |
+
 ### Notifications
 | Method | Path | Access | Notes |
 |---|---|---|---|
@@ -167,6 +179,7 @@ Content-Type: application/json
 | Mistake recorded (major only) / a check moves it to corrected | linked parents + student |
 | Attendance newly marked absent | linked parents |
 | Revision items scheduled (one per batch) | student |
+| Online class invitation (MU-069); withdrawn when it ends or is replaced. Never contains the link | linked parents + student |
 
 Recipients are **active** accounts only; archived students generate none. Text names the child and the record, never private notes. Voiding a lesson, homework or mistake deletes its notifications (MU-058).
 

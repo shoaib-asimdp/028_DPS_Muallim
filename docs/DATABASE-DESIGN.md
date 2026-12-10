@@ -214,7 +214,7 @@ Indexes: (`student_id`, `scheduled_for`); partial (`scheduled_for`) WHERE `statu
 | id | UUID | PK |
 | recipient_user_id | UUID | NOT NULL FK → users |
 | student_id | UUID | NULL FK — which child it concerns |
-| type | `notification_type` | NOT NULL (`homework_assigned`, `homework_reviewed`, `progress_recorded`, `mistake_recorded`, `mistake_corrected`, `absence_recorded`, `revision_due`, `general`) |
+| type | `notification_type` | NOT NULL (`homework_assigned`, `homework_reviewed`, `progress_recorded`, `mistake_recorded`, `mistake_corrected`, `absence_recorded`, `revision_due`, `general`, `meeting_invitation` (MU-069)) |
 | title | VARCHAR(120) | NOT NULL |
 | body | VARCHAR(500) | NOT NULL |
 | entity_type | VARCHAR(40) | NULL |
@@ -224,6 +224,14 @@ Indexes: (`student_id`, `scheduled_for`); partial (`scheduled_for`) WHERE `statu
 
 Indexes: (`recipient_user_id`, `created_at` DESC); partial (`recipient_user_id`) WHERE `read_at IS NULL`; (`entity_type`, `entity_id`) for withdrawal on void. CHECKs: non-blank title and body. Notification bodies must not contain Muallim private notes.
 
+### 3.13a `meeting_rooms` and `meeting_invitations` (MU-069, migration 0013)
+- **`meeting_rooms`**: one per student.
+  - `student_id UUID PK FK → students`, `provider meeting_provider` (`zoom`, `google_meet`), `join_url VARCHAR(500)` (CHECK starts with `https://`), `meeting_key VARCHAR(120) UNIQUE` (`zoom:j:<id>`, `zoom:my:<name>`, `meet:<code>`: one student per meeting, whatever the passcode), `set_by FK → users`, timestamps.
+- **`meeting_invitations`**: an open class for one student.
+  - `id UUID PK`, `student_id FK`, `provider` and `join_url` copied from the room when sent, `sent_by FK`, `sent_at`, `expires_at` (CHECK after `sent_at`), `ended_at NULL` (ended, replaced, or the link removed), `joined_at NULL`, `joined_by FK NULL` (`SET NULL`; CHECK set only with `joined_at`).
+  - Partial unique index on `student_id` WHERE `ended_at IS NULL`: one invitation at a time. Index (`student_id`, `sent_at` DESC).
+- The link is returned only to the Muallim and, while an invitation is open, to that student and their linked parents. It never appears in notifications, pushes, audit entries or logs.
+
 ### 3.14 `refresh_tokens`
 `id UUID PK`, `user_id FK NOT NULL`, `token_hash CHAR(64) UNIQUE NOT NULL` (SHA-256 of the opaque token — raw token never stored), `expires_at`, `revoked_at NULL`, `replaced_by_id NULL FK self`, `created_at`. Index (`user_id`). Reuse of a revoked token revokes the whole family (bump `token_version`).
 
@@ -232,7 +240,7 @@ Indexes: (`recipient_user_id`, `created_at` DESC); partial (`recipient_user_id`)
 
 ## 4. Enum types
 
-`user_role` (muallim, parent, student) · `student_status` (active, paused, left) · `guardian_relation` (father, mother, guardian, other) · `subject_kind` (qaida, nazra, hifz, tajweed, dua, arabic, other) · `lesson_type` (sabaq, sabqi, manzil, general) · `lesson_outcome` (completed, partial, repeat) · `homework_status` · `mistake_category` · `mistake_severity` · `mistake_status` · `correction_result` · `revision_status` · `attendance_status` · `notification_type` (values in §3).
+`user_role` (muallim, parent, student) · `student_status` (active, paused, left) · `guardian_relation` (father, mother, guardian, other) · `subject_kind` (qaida, nazra, hifz, tajweed, dua, arabic, other) · `lesson_type` (sabaq, sabqi, manzil, general) · `lesson_outcome` (completed, partial, repeat) · `homework_status` · `mistake_category` · `mistake_severity` · `mistake_status` · `correction_result` · `revision_status` · `attendance_status` · `notification_type` (values in §3) · `meeting_provider` (zoom, google_meet).
 
 Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALUE`); acceptable for this scope.
 
@@ -248,7 +256,7 @@ Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALU
 
 | Person | Stored | Deliberately **not** stored |
 |---|---|---|
-| Student | Full name, enrolment date, status, learning records, optional login ID | Date of birth, phone, email, address, photo, school, national ID |
+| Student | Full name, enrolment date, status, learning records, optional login ID, optional online class link and class invitations (MU-069) | Date of birth, phone, email, address, photo, school, national ID |
 | Parent | Full name, login ID, optional phone (for the Muallim to contact them) | Email, address, occupation, photo |
 | Muallim | Full name, login ID | — |
 

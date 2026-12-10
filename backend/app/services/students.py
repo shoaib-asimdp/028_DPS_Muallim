@@ -50,6 +50,11 @@ def _scoped[Q: Select[Any]](query: Q, user: User) -> Q:
     return query.where(Student.user_id == user.id)
 
 
+def scope_query[Q: Select[*tuple[Any, ...]]](query: Q, user: User) -> Q:
+    """``query`` (which selects from ``students``) limited to the students ``user`` may see."""
+    return _scoped(query, user)
+
+
 def get_accessible_student(db: Session, user: User, student_id: uuid.UUID) -> Student:
     """The student, if ``user`` may see them; otherwise StudentNotFoundError (404)."""
     student = db.scalar(_scoped(select(Student).where(Student.id == student_id), user))

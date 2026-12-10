@@ -1,0 +1,114 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
+
+import { isApiError } from '@/api';
+import { useAuth } from '@/auth';
+
+import type { Invitation, MeetingRoom, MeetingRoomInput } from './types';
+
+/** How often an open screen checks for a class (a push also refreshes it at once). */
+export const INVITATION_REFRESH_MS = 30_000;
+
+export const meetingKeys = {
+  all: ['meetings'] as const,
+  room: (studentId: string) => ['meetings', 'room', studentId] as const,
+  open: (studentId: string) => ['meetings', 'open', studentId] as const,
+  mine: ['meetings', 'mine'] as const,
+};
+
+/** The student's saved link, or null (Muallim). */
+export function useMeetingRoom(studentId: string) {
+  const { request } = useAuth();
+  return useQuery({
+    queryKey: meetingKeys.room(studentId),
+    queryFn: ({ signal }) =>
+      request<MeetingRoom | null>('GET', `/students/${studentId}/meeting-room`, { signal }),
+  });
+}
+
+/** The student's open invitation, or null. */
+export function useOpenInvitation(studentId: string) {
+  const { request } = useAuth();
+  return useQuery({
+    queryKey: meetingKeys.open(studentId),
+    refetchInterval: INVITATION_REFRESH_MS,
+    queryFn: ({ signal }) =>
+      request<Invitation | null>('GET', `/students/${studentId}/meeting-invitations/open`, {
+        signal,
+      }),
+  });
+}
+
+/** Open classes for the signed-in student, or a parent's children. */
+export function useMyInvitations(enabled = true) {
+  const { request } = useAuth();
+  return useQuery({
+    queryKey: meetingKeys.mine,
+    enabled,
+    refetchInterval: INVITATION_REFRESH_MS,
+    queryFn: ({ signal }) => request<Invitation[]>('GET', '/meeting-invitations/open', { signal }),
+  });
+}
+
+function useMeetingMutation<V, R>(
+  run: (request: ReturnType<typeof useAuth>['request'], value: V) => Promise<R>,
+) {
+  const { request } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (value: V) => run(request, value),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: meetingKeys.all }),
+  });
+}
+
+export function useSaveMeetingRoom(studentId: string) {
+  return useMeetingMutation<MeetingRoomInput, MeetingRoom>((request, body) =>
+    request<MeetingRoom>('PUT', `/students/${studentId}/meeting-room`, { body }),
+  );
+}
+
+export function useRemoveMeetingRoom(studentId: string) {
+  return useMeetingMutation<void, void>((request) =>
+    request<void>('DELETE', `/students/${studentId}/meeting-room`),
+  );
+}
+
+export function useSendInvitation(studentId: string) {
+  return useMeetingMutation<number, Invitation>((request, minutes) =>
+    request<Invitation>('POST', `/students/${studentId}/meeting-invitations`, {
+      body: { minutes },
+    }),
+  );
+}
+
+export function useEndInvitation(studentId: string) {
+  return useMeetingMutation<string, Invitation>((request, id) =>
+    request<Invitation>('POST', `/students/${studentId}/meeting-invitations/${id}/end`),
+  );
+}
+
+/** Opens Zoom or Meet (the app if installed, else the browser). */
+export function openMeeting(url: string): Promise<void> {
+  return Linking.openURL(url).then(() => undefined);
+}
+
+/**
+ * Join: tell the Muallim, then open the meeting. If the class has just ended, nothing opens
+ * and the error is thrown (the card then disappears on refresh).
+ */
+export function useJoinClass() {
+  return useMeetingMutation<Invitation, void>(async (request, item) => {
+    try {
+      await request<Invitation>(
+        'POST',
+        `/students/${item.student_id}/meeting-invitations/${item.id}/joined`,
+      );
+    } catch (error) {
+      // Only a closed class stops the join; a network hiccup should not.
+      if (isApiError(error) && (error.status === 409 || error.status === 404)) {
+        throw error;
+      }
+    }
+    await openMeeting(item.join_url);
+  });
+}

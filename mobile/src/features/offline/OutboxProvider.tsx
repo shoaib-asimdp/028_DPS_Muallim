@@ -1,6 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useQueryClient } from '@tanstack/react-query';
-import { randomUUID } from 'expo-crypto';
 import {
   createContext,
   useCallback,
@@ -15,6 +14,7 @@ import { AppState } from 'react-native';
 
 import { useAuth } from '@/auth';
 import { readOffline, writeOffline } from '@/services/offlineStorage';
+import { newId } from '@/utils/uuid';
 
 import { addItem, outcomeOf, refusalText, type NewOutboxItem, type OutboxItem } from './outbox';
 
@@ -165,7 +165,7 @@ export function OutboxProvider({ children }: { children: ReactNode }) {
       if (!owner) {
         throw new Error('Not signed in');
       }
-      await commit(owner, (current) => addItem(current, item, randomUUID(), new Date()));
+      await commit(owner, (current) => addItem(current, item, newId(), new Date()));
     },
     [commit],
   );

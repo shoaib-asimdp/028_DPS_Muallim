@@ -7,6 +7,7 @@ from app.db.base import Base
 from app.models.attendance import AttendanceRecord, AttendanceStatus
 from app.models.audit_log import AuditLog
 from app.models.homework import Homework, HomeworkStatus
+from app.models.meeting import MeetingInvitation, MeetingProvider, MeetingRoom
 from app.models.mistake import (
     CorrectionResult,
     Mistake,
@@ -35,6 +36,9 @@ __all__ = [
     "HomeworkStatus",
     "LessonOutcome",
     "LessonType",
+    "MeetingInvitation",
+    "MeetingProvider",
+    "MeetingRoom",
     "Mistake",
     "MistakeCategory",
     "MistakeCorrection",

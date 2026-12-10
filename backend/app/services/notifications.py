@@ -21,6 +21,8 @@ from app.models import (
     Homework,
     HomeworkStatus,
     LessonType,
+    MeetingInvitation,
+    MeetingProvider,
     Mistake,
     MistakeSeverity,
     Notification,
@@ -332,6 +334,21 @@ def revision_scheduled(db: Session, student: Student, items: list[RevisionItem])
         entity_type="revision",
         entity_id=items[0].id,
         parents=False,
+    )
+
+
+def meeting_invited(db: Session, student: Student, item: MeetingInvitation, minutes: int) -> None:
+    """The student and their parents. Never the link: it is read in the app while open."""
+    provider = "Zoom" if item.provider is MeetingProvider.ZOOM else "Google Meet"
+    notify(
+        db,
+        student,
+        NotificationType.MEETING_INVITATION,
+        f"Online class for {student.full_name}",
+        f"The Muallim has invited {student.full_name} to a {provider} class. "
+        f"Open the app to join; the invitation is open for {minutes} minutes.",
+        entity_type="meeting_invitation",
+        entity_id=item.id,
     )
 
 
