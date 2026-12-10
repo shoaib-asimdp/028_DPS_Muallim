@@ -1819,3 +1819,19 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 6. **Readable:** every text/background pair used together meets WCAG AA (4.5:1) in both themes; a test checks them.
 
 **Out of scope:** a logo, custom fonts for English.
+
+### MU-073 — Real downloaded icons (Lucide)
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Could
+
+**Story:** As a Muallim, parent or student, I want proper, consistent icons, so the app looks professionally made on every phone.
+
+**Business value:** One drawn icon set looks the same on every device; the platform symbol fonts looked different on Android and iOS.
+
+**Acceptance criteria**
+1. **A real set:** Lucide (ISC licence), downloaded as SVG files and kept in the repo with the licence (`mobile/assets/icons/lucide`).
+2. **Same everywhere:** drawn with `react-native-svg` (included in Expo Go), so Android, iOS and the web match.
+3. **Maintainable:** `scripts/build_ui_icons.py` turns the SVGs into `iconShapes.ts`; adding an icon is one line in `icons.txt`.
+4. **Access:** icons stay decorative and hidden from screen readers (`aria-hidden` on the web), take theme colours, and mirror in Urdu.
+5. `expo-symbols` is removed.
+
+**Out of scope:** new places for icons (MU-072 keeps them sparing).
