@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { File } from 'expo-file-system';
 
 import { useAuth } from '@/auth';
 import { getConfig } from '@/config';
@@ -73,6 +74,19 @@ export type UploadInput = {
   file: { uri: string; name: string };
 };
 
+/**
+ * The picked PDF as a form part. Expo's fetch does not send React Native's
+ * `{ uri, name, type }` parts; it sends parts that can give their `bytes()`, read here
+ * from the file only when the request is sent.
+ */
+export function pdfPart(file: { uri: string; name: string }) {
+  return {
+    name: file.name,
+    type: 'application/pdf',
+    bytes: () => new File(file.uri).bytes(),
+  } as unknown as Blob;
+}
+
 export function useUploadBook() {
   return useBookMutation<UploadInput>((request, { title, subjectId, file }) => {
     const form = new FormData();
@@ -80,8 +94,7 @@ export function useUploadBook() {
     if (subjectId) {
       form.append('subject_id', subjectId);
     }
-    // React Native sends a { uri, name, type } part as the file's contents.
-    form.append('file', { uri: file.uri, name: file.name, type: 'application/pdf' } as never);
+    form.append('file', pdfPart(file));
     return request<Book>('POST', '/books/upload', { body: form, timeoutMs: 180_000 });
   });
 }

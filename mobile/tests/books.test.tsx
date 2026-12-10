@@ -1,10 +1,17 @@
 import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import * as DocumentPicker from 'expo-document-picker';
 
+import { pdfPart } from '@/features/books/api';
+
 import { openSignedIn, user, type Call, type Route } from './appHarness';
 import { book, bookPages } from './bookFixtures';
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+jest.mock('expo-file-system', () => ({
+  File: jest.fn((uri: string) => ({
+    bytes: () => Promise.resolve(new TextEncoder().encode(`%PDF from ${uri}`)),
+  })),
+}));
 
 const pick = DocumentPicker.getDocumentAsync as jest.Mock;
 const STUDENT = '11111111-1111-4111-8111-111111111111';
@@ -236,5 +243,18 @@ describe('reading a book (MU-070)', () => {
     await person.type(screen.getByLabelText('Go to page'), '13');
     await person.press(screen.getByRole('button', { name: 'Go' }));
     expect(await screen.findByText('Enter a page from 1 to 12.')).toBeOnTheScreen();
+  });
+});
+
+describe('sending the PDF (MU-070)', () => {
+  it("is a part Expo's fetch can send: a name, a type and the file's bytes", async () => {
+    const part = pdfPart({ uri: 'file:///cache/qaida.pdf', name: 'qaida.pdf' }) as unknown as {
+      name: string;
+      type: string;
+      bytes: () => Promise<Uint8Array>;
+    };
+    expect(part.name).toBe('qaida.pdf');
+    expect(part.type).toBe('application/pdf');
+    expect(new TextDecoder().decode(await part.bytes())).toBe('%PDF from file:///cache/qaida.pdf');
   });
 });
