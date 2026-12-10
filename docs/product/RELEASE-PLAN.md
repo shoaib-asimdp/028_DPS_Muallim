@@ -49,5 +49,5 @@ Phases 1–4 were finished on `develop` without a release to `main`, so this fir
   - Backend: ruff, format and mypy clean; `pytest -W error`: 555 passed.
   - Mobile: `tsc`, eslint `--max-warnings=0`; jest: 294 passed with no console warnings.
 - **Migrations:** on a new empty database, `upgrade head`, `downgrade base`, then `upgrade head` again: 11 steps each way, ending at `0011 (head)`.
-- **Not done:** a full manual device pass of every screen. Screens were tried on the phone story by story during development, not all together.
+- **Not done:** a recorded manual device pass. The Phase 5 screens (alerts, dashboards, reports) have not been tried by hand on a phone.
 - **Tags:** to be created after the release PR is merged, with the owner's approval.
