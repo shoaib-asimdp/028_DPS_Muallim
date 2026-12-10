@@ -331,3 +331,35 @@ def test_only_the_family_can_join(client: TestClient, people: People) -> None:
     assert joined(client, people, "other_parent", people.child_a, item).status_code == 404
     unknown = {"id": str(uuid.uuid4())}
     assert joined(client, people, "student", people.child_a, unknown).status_code == 404
+
+
+# --- which students have a meeting (MU-076) -----------------------------------------------------
+
+
+def test_the_muallim_sees_which_meeting_app_each_student_uses(
+    client: TestClient, people: People
+) -> None:
+    set_room(client, people, people.child_a)
+    set_room(client, people, people.child_b, MEET)
+
+    listed = client.get(f"{API}/students", headers=people.muallim).json()["items"]
+    by_id = {item["id"]: item for item in listed}
+    assert by_id[str(people.child_a)]["meeting_provider"] == "zoom"
+    assert by_id[str(people.child_b)]["meeting_provider"] == "google_meet"
+    # Only which app: never the link itself.
+    assert "join_url" not in by_id[str(people.child_a)]
+
+    one = client.get(f"{API}/students/{people.child_a}", headers=people.muallim).json()
+    assert one["meeting_provider"] == "zoom"
+
+    client.delete(room_url(people.child_a), headers=people.muallim)
+    one = client.get(f"{API}/students/{people.child_a}", headers=people.muallim).json()
+    assert one["meeting_provider"] is None
+
+
+def test_families_are_not_told_about_the_meeting_app(client: TestClient, people: People) -> None:
+    set_room(client, people, people.child_a)
+    for role in ("parent", "student"):
+        items = client.get(f"{API}/students", headers=people.as_role(role)).json()["items"]
+        assert items
+        assert all("meeting_provider" not in item for item in items)

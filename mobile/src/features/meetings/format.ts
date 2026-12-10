@@ -21,3 +21,34 @@ export function timeOf(iso: string): string {
   }
   return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 }
+
+/**
+ * The student's fixed meeting, as people read it (MU-076): a Zoom meeting ID in groups
+ * (`812 3456 7890`), a Zoom personal link name, or a Meet code (`abc-defg-hij`).
+ */
+export function meetingId(joinUrl: string): string | null {
+  let path: string;
+  try {
+    path = new URL(joinUrl).pathname;
+  } catch {
+    return null;
+  }
+  const zoom = /\/j\/(\d{9,11})\/?$/.exec(path);
+  if (zoom) {
+    const digits = zoom[1];
+    const sizes = digits.length === 11 ? [3, 4, 4] : digits.length === 10 ? [3, 3, 4] : [3, 3, 3];
+    const groups: string[] = [];
+    let at = 0;
+    for (const size of sizes) {
+      groups.push(digits.slice(at, at + size));
+      at += size;
+    }
+    return t('meeting.id', { id: groups.join(' ') });
+  }
+  const personal = /\/my\/([A-Za-z0-9._-]+)\/?$/.exec(path);
+  if (personal) {
+    return t('meeting.personal', { id: personal[1] });
+  }
+  const meet = /^\/([a-z]{3}-[a-z]{4}-[a-z]{3})\/?$/.exec(path);
+  return meet ? t('meeting.code', { id: meet[1] }) : null;
+}

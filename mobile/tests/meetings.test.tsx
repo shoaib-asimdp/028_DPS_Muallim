@@ -3,7 +3,7 @@ import { screen, userEvent, waitFor, within } from '@testing-library/react-nativ
 import * as Linking from 'expo-linking';
 import { Alert } from 'react-native';
 
-import { timeOf } from '@/features/meetings/format';
+import { meetingId, timeOf } from '@/features/meetings/format';
 import { notificationTarget } from '@/features/notifications/target';
 
 import { openSignedIn, user, type Call, type Route } from './appHarness';
@@ -272,5 +272,111 @@ describe('joining from home (MU-069)', () => {
   it("shows times on the phone's clock", () => {
     expect(timeOf(new Date(2026, 11, 10, 9, 5).toISOString())).toBe('09:05');
     expect(timeOf('not a time')).toBe('not a time');
+  });
+});
+
+describe('starting class in one tap (MU-076)', () => {
+  it.each([
+    ['https://us02web.zoom.us/j/81234567890?pwd=AbC123', 'Meeting ID 812 3456 7890'],
+    ['https://zoom.us/j/8123456789', 'Meeting ID 812 345 6789'],
+    ['https://zoom.us/j/812345678', 'Meeting ID 812 345 678'],
+    ['https://zoom.us/my/ustad.aisha', 'Personal link ustad.aisha'],
+    ['https://meet.google.com/abc-defg-hij', 'Meeting code abc-defg-hij'],
+    ['not a link', null],
+  ])('reads %s as %p', (url, expected) => {
+    expect(meetingId(url)).toBe(expected);
+  });
+
+  it("shows the student's own meeting ID and goes straight into it, inviting them", async () => {
+    const fake = fakeMeeting({ room: room() });
+    const { calls, section, person } = await openStudent(fake);
+    expect(await within(section).findByTestId('meeting-id')).toHaveTextContent(
+      'Meeting ID 812 3456 7890',
+    );
+    await person.press(within(section).getByRole('radio', { name: '90 min' }));
+    expect(
+      within(section).getByText("Opens Aisha Khan's own meeting and invites them for 90 min."),
+    ).toBeOnTheScreen();
+    const start = within(section).getByRole('button', { name: 'Start Zoom meeting' });
+    expect(within(start).getByTestId('brand-zoom', { includeHiddenElements: true })).toBeTruthy();
+
+    await person.press(start);
+
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ minutes: 90 }]);
+    expect(await within(section).findByText('Invitation open')).toBeOnTheScreen();
+  });
+
+  it('does not invite again when the class is already open', async () => {
+    const fake = fakeMeeting({ room: room(), open: invitation() });
+    const { calls, section, person } = await openStudent(fake);
+    await within(section).findByText('Invitation open');
+    await person.press(within(section).getByRole('button', { name: 'Start Zoom meeting' }));
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it("still opens the meeting when the invitation can't be sent, and says so", async () => {
+    const fake = fakeMeeting({ room: room() });
+    fake.routes[`POST /students/${AISHA}/meeting-invitations`] = {
+      status: 409,
+      body: { error: { code: 'CONFLICT', message: 'Try again in a moment.' } },
+    };
+    const { section, person } = await openStudent(fake);
+    await person.press(await within(section).findByRole('button', { name: 'Start Zoom meeting' }));
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    expect(await within(section).findByRole('alert')).toHaveTextContent(
+      'The meeting opened, but Aisha Khan was not invited: Try again in a moment.',
+    );
+  });
+
+  it('offers no start for an archived student', async () => {
+    const fake = fakeMeeting({ room: room(), status: 'left' });
+    const { section } = await openStudent(fake);
+    await within(section).findByText('Zoom link saved.');
+    expect(within(section).queryByRole('button', { name: 'Start Zoom meeting' })).toBeNull();
+  });
+
+  it("starts a student's class from the student list with the meeting app's logo", async () => {
+    const fake = fakeMeeting({ room: room() });
+    const bilal = { ...student(), id: 'b', full_name: 'Bilal Ahmed', meeting_provider: null };
+    const zainab = {
+      ...student(),
+      id: 'z',
+      full_name: 'Zainab Ali',
+      meeting_provider: 'google_meet',
+    };
+    const calls = await openSignedIn('muallim', '/muallim/students', {
+      ...fake.routes,
+      'GET /students': {
+        status: 200,
+        body: {
+          items: [
+            { ...student(), meeting_provider: 'zoom' },
+            bilal,
+            zainab,
+            { ...student('left'), id: 'o', full_name: 'Omar Farooq', meeting_provider: 'zoom' },
+          ],
+          total: 4,
+          limit: 20,
+          offset: 0,
+        },
+      },
+    });
+    const start = await screen.findByRole('button', { name: 'Start Zoom meeting for Aisha Khan' });
+    expect(within(start).getByTestId('brand-zoom', { includeHiddenElements: true })).toBeTruthy();
+    expect(
+      within(
+        screen.getByRole('button', { name: 'Start Google Meet meeting for Zainab Ali' }),
+      ).getByTestId('brand-googlemeet', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /meeting for Bilal Ahmed/ })).toBeNull(); // no link
+    expect(screen.getByText('Omar Farooq')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /meeting for Omar Farooq/ })).toBeNull(); // archived
+
+    await userEvent.setup().press(start);
+
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ minutes: 60 }]);
   });
 });

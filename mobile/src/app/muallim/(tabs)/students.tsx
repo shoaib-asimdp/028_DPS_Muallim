@@ -17,6 +17,7 @@ import {
   TextField,
   type Choice,
 } from '@/components/ui';
+import { StartClassLogo, startsClass } from '@/features/meetings/StartClass';
 import { flattenPages, useStudentList } from '@/features/students/api';
 import { STATUS_TONE, statusLabel } from '@/features/students/status';
 import type { StudentFilter } from '@/features/students/types';
@@ -109,6 +110,7 @@ export default function StudentsTab() {
                   <StatusChip label={statusLabel(item.status)} tone={STATUS_TONE[item.status]} />
                 )
               }
+              trailing={startsClass(item) ? <StartClassLogo student={item} /> : undefined}
               onPress={() => router.push(`/muallim/students/${item.id}`)}
             />
           </ListGroupItem>

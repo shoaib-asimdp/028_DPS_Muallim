@@ -112,3 +112,36 @@ export function useJoinClass() {
     await openMeeting(item.join_url);
   });
 }
+
+/** What happened when a class was started (MU-076). */
+export type StartResult = { invited: boolean; problem?: unknown };
+
+/**
+ * Start class (MU-076): the Muallim goes straight into the student's own meeting. The
+ * student is invited first (for `minutes`) unless an invitation is already open; if the
+ * invitation can't be sent, the meeting still opens and the problem is returned.
+ */
+export function useStartClass(studentId: string) {
+  return useMeetingMutation<number, StartResult>(async (request, minutes) => {
+    const room = await request<MeetingRoom | null>('GET', `/students/${studentId}/meeting-room`);
+    if (!room) {
+      throw new Error('no meeting link');
+    }
+    let result: StartResult = { invited: true };
+    const open = await request<Invitation | null>(
+      'GET',
+      `/students/${studentId}/meeting-invitations/open`,
+    );
+    if (!open) {
+      try {
+        await request<Invitation>('POST', `/students/${studentId}/meeting-invitations`, {
+          body: { minutes },
+        });
+      } catch (problem) {
+        result = { invited: false, problem };
+      }
+    }
+    await openMeeting(room.join_url);
+    return result;
+  });
+}
