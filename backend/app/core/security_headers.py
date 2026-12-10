@@ -3,6 +3,8 @@
 The API serves JSON with personal data to a mobile app, so responses are never cached,
 sniffed or framed, and send no referrer. HSTS is added when deployed (HTTPS only there).
 The interactive docs page (development only) is left without a CSP so it can load.
+A book's page image (MU-070) keeps its own Cache-Control: it is teaching material behind a
+signed, expiring address, and the phone should not download each page again.
 """
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -46,8 +48,14 @@ class SecurityHeadersMiddleware:
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
-                kept = [(k, v) for k, v in message.get("headers", []) if k.lower() not in names]
-                message["headers"] = kept + extra
+                headers = message.get("headers", [])
+                replaced = names
+                if any(
+                    k.lower() == b"content-type" and v.startswith(b"image/") for k, v in headers
+                ) and any(k.lower() == b"cache-control" for k, _ in headers):
+                    replaced = names - {b"cache-control"}
+                kept = [(k, v) for k, v in headers if k.lower() not in replaced]
+                message["headers"] = kept + [(k, v) for k, v in extra if k in replaced]
             await send(message)
 
         await self.app(scope, receive, send_with_headers)

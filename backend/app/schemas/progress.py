@@ -8,13 +8,15 @@ from typing import Annotated, Literal
 from pydantic import BeforeValidator, Field, StringConstraints
 
 from app.models import LessonOutcome, LessonType, SubjectKind
-from app.models.progress import MUSHAF_PAGES
+from app.models.progress import BOOK_PAGE_LIMIT, MUSHAF_PAGES
 from app.schemas.base import APIModel
 from app.schemas.student import _blank_to_none
 
 Surah = Annotated[int, Field(ge=1, le=114)]
 Ayah = Annotated[int, Field(ge=1, le=286)]  # Al-Baqarah, the longest surah, has 286
 Page = Annotated[int, Field(ge=1, le=MUSHAF_PAGES)]
+# A lesson's page: the Quran's (1-604) or, with a book, the book's (MU-070).
+LessonPage = Annotated[int, Field(ge=1, le=BOOK_PAGE_LIMIT)]
 BookLesson = Annotated[int, Field(ge=1, le=999)]
 Rating = Annotated[int, Field(ge=1, le=5)]
 PortionText = Annotated[
@@ -50,6 +52,10 @@ class PortionIn(APIModel):
 
 
 class ProgressCreate(PortionIn):
+    page_from: LessonPage | None = None
+    page_to: LessonPage | None = None
+    # The book the pages are in (MU-070); without one, pages are the Quran's.
+    book_id: uuid.UUID | None = None
     subject_id: uuid.UUID
     entry_date: date
     lesson_type: LessonType
@@ -61,6 +67,9 @@ class ProgressCreate(PortionIn):
 class ProgressUpdate(PortionIn):
     """Only the fields sent change; the portion is checked again as a whole."""
 
+    page_from: LessonPage | None = None
+    page_to: LessonPage | None = None
+    book_id: uuid.UUID | None = None
     subject_id: uuid.UUID | None = None
     entry_date: date | None = None
     lesson_type: LessonType | None = None
@@ -79,6 +88,11 @@ class SubjectRef(APIModel):
     kind: SubjectKind
 
 
+class BookRef(APIModel):
+    id: uuid.UUID
+    title: str
+
+
 class ProgressPublic(APIModel):
     id: uuid.UUID
     student_id: uuid.UUID
@@ -93,6 +107,7 @@ class ProgressPublic(APIModel):
     page_to: int | None
     book_lesson: int | None
     portion_text: str | None
+    book: BookRef | None = None
     quality_rating: int | None
     outcome: LessonOutcome
     remarks: str | None

@@ -10,7 +10,7 @@ from app.db.base import NAMING_CONVENTION
 from app.models import Base
 from tests.conftest import alembic_config
 
-HEAD = "0013"  # online classes (MU-069)
+HEAD = "0014"  # books (MU-070)
 
 
 def current_revision(url: str) -> str | None:
@@ -59,6 +59,8 @@ def test_only_approved_tables_exist(engine: Engine) -> None:
         "push_devices",
         "meeting_rooms",
         "meeting_invitations",
+        "books",
+        "book_files",
     }
 
 
@@ -77,7 +79,7 @@ def test_downgrade_removes_tables_and_enum(migrated_database: str) -> None:
                         "'lesson_type', 'lesson_outcome', 'attendance_status', 'homework_status', "
                         "'mistake_category', 'mistake_severity', 'mistake_status', "
                         "'correction_result', 'revision_status', 'notification_type', "
-                        "'meeting_provider')"
+                        "'meeting_provider', 'book_source')"
                     )
                 ).scalar_one()
             assert enum_count == 0

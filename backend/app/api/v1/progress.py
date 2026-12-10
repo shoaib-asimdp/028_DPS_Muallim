@@ -10,12 +10,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel
+from sqlalchemy.orm import object_session
 
 from app.api.deps import ActiveUserDep, DbSession, MuallimDep
 from app.core.errors import AppError
-from app.models import LessonType, ProgressEntry, Student, Subject, User, UserRole
+from app.models import Book, LessonType, ProgressEntry, Student, Subject, User, UserRole
 from app.schemas.attendance import BulkProgress
 from app.schemas.progress import (
+    BookRef,
     ProgressCreate,
     ProgressMuallim,
     ProgressPage,
@@ -66,10 +68,20 @@ def _subjects(db: DbSession, entries: list[ProgressEntry]) -> dict[uuid.UUID, Su
     return {subject.id: subject for subject in db.query(Subject).filter(Subject.id.in_(ids))}
 
 
+def _book_ref(entry: ProgressEntry) -> BookRef | None:
+    """The lesson's book (MU-070), from the session's identity map when already loaded."""
+    session = object_session(entry)
+    book = session.get(Book, entry.book_id) if session and entry.book_id else None
+    return BookRef(id=book.id, title=book.title) if book else None
+
+
 def view(entry: ProgressEntry, subject: Subject, viewer: User) -> ProgressMuallim | ProgressPublic:
     """The Muallim's view adds who recorded it and the void fields (PC7, S5)."""
-    values = {field: getattr(entry, field) for field in _PUBLIC_FIELDS if field != "subject"}
+    values = {
+        field: getattr(entry, field) for field in _PUBLIC_FIELDS if field not in ("subject", "book")
+    }
     values["subject"] = SubjectRef(id=subject.id, name=subject.name, kind=subject.kind)
+    values["book"] = _book_ref(entry)
     if viewer.role is UserRole.MUALLIM:
         return ProgressMuallim(
             **values,

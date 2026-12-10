@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     AttendanceRecord,
+    Book,
     Homework,
     HomeworkStatus,
     LessonType,
@@ -218,6 +219,9 @@ def withdraw(db: Session, entity_type: str, entity_id: uuid.UUID) -> int:
 
 def lesson_recorded(db: Session, student: Student, entry: ProgressEntry) -> None:
     where = portion_text(entry, _surah_names(db, [entry]))
+    book = db.get(Book, entry.book_id) if entry.book_id else None
+    if book is not None:  # MU-070: "Noorani Qaida · Pages 3-5"
+        where = _join(book.title, where)
     result = OUTCOMES.get(entry.outcome.value, entry.outcome.value)
     rating = f"rated {entry.quality_rating}/5" if entry.quality_rating else None
     notify(

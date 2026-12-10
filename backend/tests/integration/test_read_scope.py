@@ -24,6 +24,11 @@ PUBLIC = {"/health"}
 # Every signed-in user; each answers with their own scope (tested per feature).
 OWN_SCOPE = {
     "/auth/me",
+    # Books are teaching material for everyone signed in (MU-070); page images need the
+    # book's signed page token instead (tested in test_books.py).
+    "/books",
+    "/books/{book_id}",
+    "/books/{book_id}/pages/{page}",
     "/dashboard",
     "/meeting-invitations/open",
     "/notifications",

@@ -14,6 +14,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Book,
     LessonType,
     ProgressEntry,
     QuranSurah,
@@ -23,6 +24,7 @@ from app.models import (
     User,
     UserRole,
 )
+from app.models.progress import MUSHAF_PAGES
 from app.schemas.progress import PORTION_FIELDS
 from app.services import notifications
 from app.services.audit import record_audit
@@ -112,6 +114,33 @@ def check_portion(db: Session, portion: dict[str, Any], *, required: bool = True
     return p
 
 
+def check_book(
+    db: Session,
+    book_id: uuid.UUID | None,
+    portion: dict[str, Any],
+    *,
+    keep: uuid.UUID | None = None,
+) -> uuid.UUID | None:
+    """The lesson's book (MU-070): pages must be within it; without one, within the Quran's
+    604. A book must not be archived, unless the lesson already had it (``keep``)."""
+    pages = [portion.get("page_from"), portion.get("page_to")]
+    if book_id is None:
+        if any(page is not None and page > MUSHAF_PAGES for page in pages):
+            raise ProgressRuleError(
+                [("page_from", f"The Quran has {MUSHAF_PAGES} pages; choose the book for others.")]
+            )
+        return None
+    book = db.get(Book, book_id)
+    if book is None or (book.archived_at is not None and book_id != keep):
+        raise ProgressRuleError([("book_id", "Choose a book that is in use.")])
+    if portion.get("page_from") is None:
+        raise ProgressRuleError([("page_from", "Give the pages in the book.")])
+    for field, page in zip(("page_from", "page_to"), pages, strict=True):
+        if page is not None and page > book.page_count:
+            raise ProgressRuleError([(field, f"{book.title} has {book.page_count} pages.")])
+    return book_id
+
+
 def _check_subject(db: Session, subject_id: uuid.UUID) -> None:
     subject = db.get(Subject, subject_id)
     if subject is None or not subject.is_active:
@@ -127,6 +156,7 @@ def _check_date(entry_date: date) -> None:
 def _audit_values(entry: ProgressEntry) -> dict[str, Any]:
     values: dict[str, Any] = {field: getattr(entry, field) for field in PORTION_FIELDS}
     values.update(
+        book_id=str(entry.book_id) if entry.book_id else None,
         subject_id=str(entry.subject_id),
         entry_date=entry.entry_date.isoformat(),
         lesson_type=entry.lesson_type.value,
@@ -156,6 +186,7 @@ def create_entry(db: Session, actor: User, student: Student, data: dict[str, Any
     _check_subject(db, data["subject_id"])
     _check_date(data["entry_date"])
     portion = check_portion(db, data)
+    book_id = check_book(db, data.get("book_id"), portion)
     # A client-made id (MU-064) when given; otherwise the database default.
     chosen_id = {"id": data["id"]} if data.get("id") else {}
     entry = ProgressEntry(
@@ -168,6 +199,7 @@ def create_entry(db: Session, actor: User, student: Student, data: dict[str, Any
         quality_rating=data.get("quality_rating"),
         remarks=data.get("remarks"),
         recorded_by=actor.id,
+        book_id=book_id,
         **portion,
     )
     db.add(entry)
@@ -260,13 +292,16 @@ def update_entry(
     if changes.get("entry_date") is not None:
         _check_date(changes["entry_date"])
     before = _audit_values(entry)
-    if any(field in changes for field in PORTION_FIELDS):
+    if "book_id" in changes or any(field in changes for field in PORTION_FIELDS):
         merged = {field: getattr(entry, field) for field in PORTION_FIELDS}
         merged.update({k: v for k, v in changes.items() if k in PORTION_FIELDS})
         # A new starting surah without a new end means "within the new surah".
         if "surah_from" in changes and "surah_to" not in changes:
             merged["surah_to"] = None
-        for field, value in check_portion(db, merged).items():
+        checked = check_portion(db, merged)
+        book_id = changes.get("book_id", entry.book_id)
+        entry.book_id = check_book(db, book_id, checked, keep=entry.book_id)
+        for field, value in checked.items():
             setattr(entry, field, value)
     for field in (
         "subject_id",

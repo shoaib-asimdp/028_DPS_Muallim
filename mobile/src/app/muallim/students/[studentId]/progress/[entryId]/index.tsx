@@ -22,6 +22,7 @@ import {
   useVoidProgress,
 } from '@/features/progress/api';
 import { formatPortion, stars } from '@/features/progress/format';
+import { OpenInBook } from '@/features/books/OpenInBook';
 import { OpenInQuran } from '@/features/quran/OpenInQuran';
 import { Remarks } from '@/features/progress/ProgressCard';
 import type { AuditEntry } from '@/features/progress/types';
@@ -111,6 +112,7 @@ export default function LessonEntry() {
         {data.voided_at ? <StatusChip label={t('lesson.voided')} tone="neutral" /> : null}
         <AppText variant="title">{formatPortion(data, surahs)}</AppText>
         <OpenInQuran portion={data} />
+        <OpenInBook entry={data} />
         {arabicNames ? <ArabicText size="subtitle">{arabicNames}</ArabicText> : null}
         <Field label={t('lesson.subject')}>
           <AppText>{data.subject.name}</AppText>

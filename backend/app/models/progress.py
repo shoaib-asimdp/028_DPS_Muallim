@@ -25,6 +25,13 @@ from app.db.base import Base
 from app.models.mixins import TimestampMixin
 
 MUSHAF_PAGES = 604  # Madani mushaf
+BOOK_PAGE_LIMIT = 2000  # a book's pages (MU-070); its own length is checked by the service
+_PAGE_LIMIT = f"CASE WHEN book_id IS NULL THEN {MUSHAF_PAGES} ELSE {BOOK_PAGE_LIMIT} END"
+PAGE_RANGE = (
+    f"(page_from IS NULL OR page_from BETWEEN 1 AND {_PAGE_LIMIT}) AND "
+    f"(page_to IS NULL OR (page_from IS NOT NULL AND page_to BETWEEN page_from "
+    f"AND {_PAGE_LIMIT}))"
+)
 
 
 class LessonType(enum.StrEnum):
@@ -74,6 +81,8 @@ class ProgressEntry(TimestampMixin, Base):
     page_to: Mapped[int | None] = mapped_column(SmallInteger)
     book_lesson: Mapped[int | None] = mapped_column(SmallInteger)
     portion_text: Mapped[str | None] = mapped_column(String(300))
+    # The book the pages are in (MU-070); without one, pages are the Quran's (1-604).
+    book_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("books.id", ondelete="RESTRICT"))
     quality_rating: Mapped[int | None] = mapped_column(SmallInteger)
     outcome: Mapped[LessonOutcome] = mapped_column(lesson_outcome_enum)
     remarks: Mapped[str | None] = mapped_column(String(2000))  # seen by parent and student
@@ -98,12 +107,8 @@ class ProgressEntry(TimestampMixin, Base):
             "OR portion_text IS NOT NULL",
             name="portion_present",
         ),
-        CheckConstraint(
-            f"(page_from IS NULL OR page_from BETWEEN 1 AND {MUSHAF_PAGES}) AND "
-            f"(page_to IS NULL OR (page_from IS NOT NULL AND page_to BETWEEN page_from "
-            f"AND {MUSHAF_PAGES}))",
-            name="page_range",
-        ),
+        CheckConstraint(PAGE_RANGE, name="page_range"),
+        CheckConstraint("book_id IS NULL OR page_from IS NOT NULL", name="book_has_pages"),
         CheckConstraint(
             "(ayah_from IS NULL OR (surah_from IS NOT NULL AND ayah_from > 0)) AND "
             "(ayah_to IS NULL OR (surah_to IS NOT NULL AND ayah_to > 0))",

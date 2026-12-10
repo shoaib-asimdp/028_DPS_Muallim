@@ -2,6 +2,7 @@ import { screen, userEvent, waitFor, within } from '@testing-library/react-nativ
 import { StyleSheet } from 'react-native';
 
 import { openSignedIn, user, type Call, type Route } from './appHarness';
+import { book, bookPages } from './bookFixtures';
 
 const STUDENT = '11111111-1111-4111-8111-111111111111';
 const surahs = [
@@ -218,6 +219,7 @@ describe('Muallim records lessons (MU-020)', () => {
       surah_to: 2,
       ayah_from: 6,
       ayah_to: 10,
+      book_id: null,
     });
   });
 
@@ -393,6 +395,89 @@ describe('choosing the portion in the Quran (MU-068)', () => {
     expect(screen.getByLabelText('An-Naba, ayah 1')).toBeSelected();
     expect(screen.getByLabelText('An-Naba, ayah 12')).toBeSelected();
     expect(screen.queryByRole('button', { name: 'Use this portion' })).toBeNull();
+  });
+});
+
+describe('marking a lesson in a book (MU-070)', () => {
+  const books: Record<string, Route> = {
+    'GET /books': { status: 200, body: [book()] },
+    'GET /books/book-qaida': { status: 200, body: bookPages() },
+  };
+
+  async function openQaidaLesson(routes: Record<string, Route>) {
+    const calls = await openSignedIn('muallim', `/muallim/students/${STUDENT}`, routes);
+    const person = userEvent.setup();
+    await person.press(await screen.findByRole('button', { name: 'Record lesson' }));
+    await screen.findByTestId('record-lesson');
+    await person.press(await screen.findByRole('radio', { name: 'Noorani Qaida' }));
+    return { calls, person };
+  }
+
+  it("starts a subject with a book in that book's pages, after where the student stopped", async () => {
+    const lessons = fakeLessons([]);
+    const { calls, person } = await openQaidaLesson({
+      ...lessons.routes,
+      ...books,
+      [`GET /students/${STUDENT}/progress/summary`]: {
+        status: 200,
+        body: [
+          {
+            subject: { id: qaida.id, name: qaida.name, kind: 'qaida' },
+            latest: entry('e0', {
+              ...portion,
+              book: { id: 'book-qaida', title: 'Qaida, Madani print' },
+              page_from: 3,
+              page_to: 4,
+            }),
+            entries_last_30_days: 1,
+            average_rating_last_30_days: null,
+          },
+        ],
+      },
+    });
+    expect(screen.getByRole('radio', { name: 'Pages' })).toBeSelected();
+    expect(screen.getByRole('radio', { name: 'Qaida, Madani print' })).toBeSelected();
+    expect(screen.queryByRole('button', { name: 'Choose in the Quran' })).toBeNull();
+
+    await person.press(screen.getByRole('button', { name: 'Choose in the book' }));
+    // The last lesson ended on page 4: the book opens at page 5.
+    expect(await screen.findByLabelText('Page 5')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Page 1')).toBeNull();
+    await person.press(screen.getByRole('button', { name: 'Page 6' }));
+    await person.press(screen.getByRole('button', { name: 'Page 5' }));
+    expect(screen.getByTestId('book-selection')).toHaveTextContent('Pages 5–6');
+    await person.press(screen.getByRole('button', { name: 'Use these pages' }));
+
+    expect(await screen.findByDisplayValue('5')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('6')).toBeOnTheScreen();
+    await person.press(screen.getByRole('button', { name: 'Save lesson' }));
+    await screen.findByTestId('student-detail');
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      subject_id: qaida.id,
+      book_id: 'book-qaida',
+      page_from: 5,
+      page_to: 6,
+      book_lesson: null,
+    });
+  });
+
+  it("checks the Quran's 604 pages only when no book is chosen", async () => {
+    const lessons = fakeLessons([]);
+    const { calls, person } = await openQaidaLesson({ ...lessons.routes, ...books });
+    await person.press(screen.getByRole('radio', { name: 'Quran (Mushaf)' }));
+    expect(screen.getByRole('button', { name: 'Choose in the Quran' })).toBeOnTheScreen();
+    await person.type(screen.getByLabelText('From page'), '700');
+    await person.press(screen.getByRole('button', { name: 'Save lesson' }));
+    expect(await screen.findByText('Enter a page from 1 to 604.')).toBeOnTheScreen();
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+
+    await person.press(screen.getByRole('radio', { name: 'Qaida, Madani print' }));
+    await person.press(screen.getByRole('button', { name: 'Save lesson' }));
+    await screen.findByTestId('student-detail');
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      book_id: 'book-qaida',
+      page_from: 700,
+    });
   });
 });
 

@@ -27,6 +27,8 @@ export type SharedLesson = {
   subjectId: string;
   lessonType: LessonType;
   mode: PortionMode;
+  /** In pages mode, the book for the whole class (MU-070); null for the Quran. */
+  bookId?: string | null;
 };
 
 /** One row of a bulk save; `id` is made on the phone so a resend is recognised (MU-064). */
@@ -79,6 +81,7 @@ export function buildBulk(
       subjectId: shared.subjectId,
       lessonType: shared.lessonType,
       mode: shared.mode,
+      bookId: shared.mode === 'pages' ? (shared.bookId ?? null) : null,
     };
     const checked = validateProgressForm(values, surahs);
     if (checked.ok) {

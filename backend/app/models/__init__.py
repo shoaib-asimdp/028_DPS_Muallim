@@ -6,6 +6,7 @@ Each table is added by the user story that needs it, following docs/DATABASE-DES
 from app.db.base import Base
 from app.models.attendance import AttendanceRecord, AttendanceStatus
 from app.models.audit_log import AuditLog
+from app.models.book import Book, BookFile, BookSource
 from app.models.homework import Homework, HomeworkStatus
 from app.models.meeting import MeetingInvitation, MeetingProvider, MeetingRoom
 from app.models.mistake import (
@@ -30,6 +31,9 @@ __all__ = [
     "AttendanceStatus",
     "AuditLog",
     "Base",
+    "Book",
+    "BookFile",
+    "BookSource",
     "CorrectionResult",
     "GuardianRelation",
     "Homework",

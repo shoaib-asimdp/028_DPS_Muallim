@@ -20,6 +20,8 @@ export type Call = {
   query: URLSearchParams;
   headers: Record<string, string>;
   body: unknown;
+  /** A multipart upload's form (MU-070). */
+  form?: FormData;
 };
 
 /** A fixed reply, or one computed from the request. */
@@ -43,6 +45,7 @@ export function mockApi(routes: Record<string, Route>) {
       query: new URLSearchParams(search),
       headers: (init?.headers ?? {}) as Record<string, string>,
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      form: init?.body instanceof FormData ? init.body : undefined,
     };
     calls.push(call);
     const route = routes[`${method} ${path}`] ?? routes[`${method} ${pathname}`];

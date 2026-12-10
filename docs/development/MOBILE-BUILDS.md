@@ -112,7 +112,11 @@ Before the first store release, install the preview build on one Android phone a
    - As the Muallim, save a real Zoom link on one student and a Meet link on another, then send an invitation.
    - On the student's phone, the push arrives and *Join class* opens Zoom or Meet. The Muallim sees "Joined at".
    - Another student's phone shows nothing. Ending the invitation removes the button.
-10. Sign out on one phone, and check the app opens at the sign-in screen.
+10. **Books (MU-070):**
+    - As the Muallim, add a Qaida PDF from the phone and another book from a link (More → Books), both for the Noorani Qaida subject.
+    - Record a Qaida lesson: it starts in the book's pages. *Choose in the book*, tap two pages, use them, and save. Check pages read sharply and scroll smoothly.
+    - As a parent, open that lesson in the book. Archive the book: it leaves new lessons, the old lesson still opens it.
+11. Sign out on one phone, and check the app opens at the sign-in screen.
 
 Record the result in `docs/development/TESTING-STRATEGY.md` (MU-048). This check also closes risk R6 in `SECURITY-REVIEW.md`.
 
