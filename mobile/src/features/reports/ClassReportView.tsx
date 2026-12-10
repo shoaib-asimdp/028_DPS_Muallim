@@ -12,7 +12,9 @@ import {
 import { t } from '@/i18n';
 
 import { useClassReport } from './api';
+import { classReportHtml } from './pdf';
 import { PeriodChips } from './PeriodChips';
+import { SharePdfButton } from './SharePdfButton';
 import { attentionReasons, periodRange, rowSummary, type PeriodKey } from './period';
 
 /** The class for a period, one row per student; who needs attention is said in words (MU-045). */
@@ -30,6 +32,9 @@ export function ClassReportView() {
       {isError && !data ? <ErrorState onRetry={() => void refetch()} /> : null}
       {data && rows.length === 0 ? (
         <EmptyState title={t('report.noStudents')} message={t('report.noStudentsHelp')} />
+      ) : null}
+      {data && rows.length ? (
+        <SharePdfButton html={classReportHtml(data)} title={t('report.classTitle')} />
       ) : null}
       {rows.length ? (
         <AppText color="textMuted">

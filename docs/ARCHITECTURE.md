@@ -355,6 +355,13 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
   - A tap opens the role's Alerts; a notification arriving while the app is open refreshes the notification queries.
   - It is not offered without an Expo project id, on the web, or to the Muallim.
 
+### 7.6 Reports as PDF (MU-066)
+
+- The PDF is made on the phone from the report already loaded. `reportSections` gives the figures to both the screen and `studentReportHtml`. `classReportHtml` makes the class table.
+- Every text from people is HTML-escaped. The page is UTF-8 with `dir="auto"`, so names in Arabic script read right to left.
+- `expo-print` writes the file to the app's cache, and `expo-sharing` opens the share sheet. If sharing isn't available, the PDF is printed. On the web, the browser's print dialog opens.
+- There's no server endpoint: nothing new leaves the phone except where the person sends the file.
+
 ## 8. Privacy and security requirements
 
 | # | Requirement | Where designed |
