@@ -1,57 +1,24 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { I18nManager, type ColorValue, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  I18nManager,
+  Platform,
+  type ColorValue,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
 
 import { useColors, type ColorToken } from '@/theme';
 
-/**
- * The app's icons by meaning (MU-071): SF Symbols on iOS, Material Symbols on Android and
- * the web (expo-symbols, a font on Android: nothing extra is needed in Expo Go).
- */
-export const ICONS = {
-  home: { ios: 'house', android: 'home' },
-  students: { ios: 'person.2', android: 'groups' },
-  today: { ios: 'calendar', android: 'calendar_today' },
-  reports: { ios: 'chart.bar', android: 'bar_chart' },
-  more: { ios: 'ellipsis.circle', android: 'more_horiz' },
-  progress: { ios: 'chart.line.uptrend.xyaxis', android: 'trending_up' },
-  lessons: { ios: 'book', android: 'menu_book' },
-  homework: { ios: 'checklist', android: 'assignment' },
-  attendance: { ios: 'calendar.badge.checkmark', android: 'event_available' },
-  alerts: { ios: 'bell', android: 'notifications' },
-  mistakes: { ios: 'exclamationmark.triangle', android: 'report_problem' },
-  revision: { ios: 'arrow.triangle.2.circlepath', android: 'autorenew' },
-  parents: { ios: 'person.3', android: 'family_restroom' },
-  subjects: { ios: 'square.grid.2x2', android: 'category' },
-  books: { ios: 'books.vertical', android: 'auto_stories' },
-  quran: { ios: 'book.closed', android: 'menu_book' },
-  profile: { ios: 'person.crop.circle', android: 'account_circle' },
-  add: { ios: 'plus', android: 'add' },
-  addPerson: { ios: 'person.badge.plus', android: 'person_add' },
-  edit: { ios: 'pencil', android: 'edit' },
-  save: { ios: 'checkmark', android: 'check' },
-  done: { ios: 'checkmark.circle', android: 'check_circle' },
-  archive: { ios: 'archivebox', android: 'archive' },
-  restore: { ios: 'arrow.uturn.backward', android: 'unarchive' },
-  video: { ios: 'video', android: 'videocam' },
-  send: { ios: 'paperplane', android: 'send' },
-  link: { ios: 'link', android: 'link' },
-  pdf: { ios: 'doc.badge.plus', android: 'upload_file' },
-  share: { ios: 'square.and.arrow.up', android: 'share' },
-  signOut: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout' },
-  password: { ios: 'key', android: 'key' },
-  star: { ios: 'star', android: 'star' },
-  clock: { ios: 'clock', android: 'schedule' },
-  history: { ios: 'clock.arrow.circlepath', android: 'history' },
-  inbox: { ios: 'tray', android: 'inbox' },
-  offline: { ios: 'wifi.slash', android: 'wifi_off' },
-  error: { ios: 'exclamationmark.circle', android: 'error' },
-  settings: { ios: 'gearshape', android: 'settings' },
-  chevron: { ios: 'chevron.right', android: 'chevron_right' },
-  open: { ios: 'arrow.up.right.square', android: 'open_in_new' },
-  search: { ios: 'magnifyingglass', android: 'search' },
-} as const satisfies Record<string, { ios: SymbolViewProps['name'] & string; android: string }>;
+import { ICON_SHAPES, type IconShape } from './iconShapes';
 
-export type IconName = keyof typeof ICONS;
+/**
+ * The app's icons by meaning (MU-071), drawn from the Lucide set (MU-073): one consistent
+ * outline style on every platform. The SVGs and their ISC licence are in
+ * assets/icons/lucide; scripts/build_ui_icons.py turns them into `iconShapes.ts`.
+ */
+export const ICONS = ICON_SHAPES;
+
+export type IconName = keyof typeof ICON_SHAPES;
 
 type Props = {
   name: IconName;
@@ -64,20 +31,53 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
+function Shape({ shape, color }: { shape: IconShape; color: ColorValue }) {
+  switch (shape[0]) {
+    case 'path':
+      return <Path {...shape[1]} fill={shape[1].fill ? color : undefined} />;
+    case 'circle':
+      return <Circle {...shape[1]} fill={shape[1].fill ? color : undefined} />;
+    case 'line':
+      return <Line {...shape[1]} />;
+    case 'polyline':
+      return <Polyline {...shape[1]} />;
+    case 'rect':
+      return <Rect {...shape[1]} fill={shape[1].fill ? color : undefined} />;
+  }
+}
+
+/** Hidden from screen readers: React Native's props on phones, `aria-hidden` on the web. */
+const HIDDEN =
+  Platform.OS === 'web'
+    ? ({ 'aria-hidden': true } as object)
+    : ({
+        accessible: false,
+        accessibilityElementsHidden: true,
+        importantForAccessibility: 'no-hide-descendants',
+      } as const);
+
 /** A decorative icon: screen readers skip it, the text beside it says the same. */
 export function Icon({ name, size = 22, color = 'textMuted', tint, directional, style }: Props) {
   const colors = useColors();
-  const symbol = ICONS[name];
+  const shapes: readonly IconShape[] = ICON_SHAPES[name];
+  const ink = tint ?? colors[color];
   return (
-    <SymbolView
+    <Svg
       testID={`icon-${name}`}
-      name={{ ios: symbol.ios, android: symbol.android, web: symbol.android } as never}
-      size={size}
-      tintColor={tint ?? colors[color]}
-      accessible={false}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={ink}
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...HIDDEN}
       style={[directional && I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : null, style]}
-    />
+    >
+      {shapes.map((shape, index) => (
+        <Shape key={index} shape={shape} color={ink} />
+      ))}
+    </Svg>
   );
 }

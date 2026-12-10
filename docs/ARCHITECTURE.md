@@ -305,9 +305,9 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
   - Rows and margins mirror automatically. `ArabicText` keeps the content's own direction.
 - **Not translated:** server messages, and anything people typed.
 
-### 6.5 Icons (MU-071)
+### 6.5 Icons (MU-071, MU-073)
 
-- **One set, by meaning:** `Icon` (`src/components/ui/Icon.tsx`) maps names such as `lessons`, `homework`, `books` or `video` to an SF Symbol on iOS and a Material Symbol on Android and the web (`expo-symbols`). On Android the symbols are a font loaded with `expo-font`, so nothing beyond Expo Go is needed. A test checks every Android name exists. `@expo/vector-icons` isn't used (Expo is deprecating it).
+- **One set, by meaning:** `Icon` (`src/components/ui/Icon.tsx`) maps names such as `lessons`, `homework`, `books` or `video` to a **Lucide** icon (MU-073, ISC licence), drawn with `react-native-svg` (in Expo Go), so every platform looks the same. The downloaded SVGs and the licence live in `assets/icons/lucide`; `icons.txt` maps app names to files and `scripts/build_ui_icons.py` generates `iconShapes.ts`. To add an icon: download its SVG from lucide.dev, add a line to `icons.txt`, run the script. A test checks every icon has its SVG. `@expo/vector-icons` and `expo-symbols` aren't used.
 - **Where (sparingly, MU-072):** every tab has an icon above its label; rows that open something end in a chevron; empty and error states show one quiet icon. Buttons, rows, tiles and headings carry words only. The one exception is *Join class* (`Button icon="video"`), which people look for at a glance.
 - **Rules:** icons are decorative and hidden from screen readers; the text beside them says the same, so button and row names don't change. They take theme colours (`useColors`). Arrows and chevrons are `directional` and mirror in right-to-left (Urdu) layout. While a button is busy its icon gives way to the spinner.
 

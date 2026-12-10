@@ -80,6 +80,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-070 | Books read in the app, with tap-to-mark pages | E4 | Later | Muallim, Parent, Student | Should | In Review | [#59](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/59) | [#60](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/60) |
 | MU-071 | Professional icons and a more polished look | E1 | Later | Muallim, Parent, Student | Could | In Review | [#61](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/61) | [#62](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/62) |
 | MU-072 | A calm, designed look | E1 | Later | Muallim, Parent, Student | Could | In Review | [#63](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/63) | [#64](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/64) |
+| MU-073 | Real downloaded icons (Lucide) | E1 | Later | Muallim, Parent, Student | Could | In Review | [#65](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/65) | [#66](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/66) |
 
 ## Blocked by open questions
 
