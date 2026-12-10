@@ -14,7 +14,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 | Epic | Name | Stories |
 |---|---|---|
 | E0 | Project process & documentation | MU-001 |
-| E1 | Platform foundation | MU-002, MU-003, MU-067, MU-071 |
+| E1 | Platform foundation | MU-002, MU-003, MU-067, MU-071, MU-072 |
 | E2 | Authentication & access | MU-004 – MU-009 |
 | E3 | Student & account management | MU-010 – MU-019 |
 | E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027, MU-064, MU-068, MU-070 |
@@ -1802,3 +1802,19 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 4. **Theme and access:** icons follow light and dark themes and are hidden from screen readers (the labels stay). They work in Expo Go: Material Symbols on Android, SF Symbols on iOS (`expo-symbols`).
 
 **Out of scope:** a new colour scheme or app logo.
+
+### MU-072 — A warmer, branded colour scheme
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Could
+
+**Story:** As a Muallim, parent or student, I want the app in pleasant, consistent colours, so it looks professional and each part is recognisable at a glance.
+
+**Business value:** A calm, branded look builds trust with families; colour per area (lessons, homework, mistakes, revision, attendance) speeds up reading the home screen.
+
+**Acceptance criteria**
+1. **Palette:** deep emerald brand colour, warm gold accent and a soft warm background, in light and dark themes.
+2. **Headers:** the brand colour with light text; header buttons stay readable; the status bar matches.
+3. **Colour per area** on icon badges, home tiles and section headings: lessons emerald, homework blue, mistakes red, revision violet, attendance green, alerts and classes gold. Colour is never the only signal: the words and icons say the same.
+4. **Depth:** cards and tiles have a soft shadow.
+5. **Readable:** every text/background pair used together meets WCAG AA (4.5:1) in both themes; a test checks them.
+
+**Out of scope:** a logo, custom fonts for English.
