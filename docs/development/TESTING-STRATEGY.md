@@ -48,6 +48,7 @@ Fixtures provide ready-made authenticated clients: `muallim_client`, `parent_cli
 | D11 | Portion with no structured fields and no text | CHECK violation |
 | D12 | Mistake `status=corrected` without `corrected_on` | CHECK violation |
 | D13 | Migrations upgrade/downgrade/upgrade on empty DB | Succeeds; 114 surahs seeded |
+| D14 | Revision `status=done` without `completed_on`, or `completed_on` on a revision that is not done | CHECK violation |
 
 ## 4. Authentication tests
 

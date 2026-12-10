@@ -1288,3 +1288,52 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** D12; V8 (status and check together, rollback); latest-by-date status and recurrence; cross-student link; isolation.
 **E2E tests:** record a mistake → add checks → the parent and student see the status and history (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-057 — Revision (combines MU-032, MU-033, MU-038)
+**Epic:** E8 · **Phase:** 4 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As the Muallim, I want to schedule revision of memorised portions, record how each went, and move a missed revision to another day without losing the record, so that memorised lessons are not forgotten. Parents and students see what is coming up and how recent revision went.
+
+**Business value:** Retention of memorised portions, measured over time.
+
+**Acceptance criteria**
+1. **Schedule (MU-032):**
+   - `POST /students/{id}/revisions` takes `{items: [{scheduled_for, subject_id?, …portion}]}`, 1–31 items, all-or-nothing. Item problems are named `items.<n>.<field>`.
+   - The portion is required and uses the lesson rules. The date can be at most a year ahead.
+   - An archived student takes no new revision.
+2. **Read:**
+   - The list (filters `from`, `to`, repeatable `status`, `newest_first`; paged) and detail are looked up by revision **and** student (PC3).
+   - `GET /revisions/due?on=` (Muallim) lists pending revision scheduled up to that day across students who have not left, oldest first.
+3. **Result (MU-033):** `PATCH` sets the status:
+   - **done:** `completed_on` (default today, not in the future), an optional rating 1–5 and remarks;
+   - **missed:** only for a revision scheduled up to today;
+   - **cancelled:** at any time.
+   - A recorded result never goes back to pending (409), but it can be corrected, unless the item was rescheduled (409).
+   - A rating only goes with done. While pending, the date, subject and portion can be edited. Everything is audited.
+4. **Reschedule:**
+   - `POST …/{id}/reschedule` `{scheduled_for, mark_as?: missed|cancelled, remarks?}` creates a new pending item with the same subject and portion, linked by `rescheduled_from_id`.
+   - A pending original is marked missed or cancelled. If no `mark_as` is given, it is marked missed once its day has come, otherwise cancelled.
+   - The new date must be after the original's and not in the past. A done item, or one already rescheduled, can't be rescheduled (409).
+   - Both views show the link (*Moved to …* / *Moved from …*).
+5. **Database:**
+   - CHECKs: `completed_on` is set exactly when the status is done (D14), a rating only when done, and the lesson portion rules (portion required).
+   - `rescheduled_from_id` is unique.
+6. **Parent and student (MU-038):**
+   - The student's Revision tab, and a parent Revision screen from Home, show:
+     - **Upcoming**: pending items grouped by date, with overdue ones stated in words;
+     - **Recent results**: done and missed, with rating and remarks.
+7. **Muallim screens:**
+   - a Revision section on the student screen (next items, overdue count, *Schedule revision*, *All revision*);
+   - the list (Upcoming / Results / All);
+   - **schedule**: one revision, or *Spread pages over days*, which splits a page range evenly over 1–14 days from a start date, with a preview;
+   - the revision screen: record the result, reschedule, edit while pending, and the change history;
+   - *Revision due* from More (overdue and today across students).
+
+**Backend tasks:** `revision_status`, `revision_items` (migration `0010`); revision service; routes.
+**Mobile tasks:** `features/revision`; Muallim section, list, schedule (with the page planner), detail with result and reschedule, edit, due screen; parent screen; student tab.
+**Database tasks:** migration `0010` with the CHECKs above and the DATABASE-DESIGN §3.11 indexes.
+**Security considerations:** Muallim writes (403 matrix); scoped reads (PC1–PC3, PC7, S1, S2, S5); `recorded_by` hidden from parents and students.
+**Unit tests:** result transitions; the page planner; grouping by date.
+**Integration tests:** D14 and the other CHECKs; batch all-or-nothing; transitions and 409s; reschedule keeps history and is atomic; due list; isolation.
+**E2E tests:** schedule a week of revision → mark done / reschedule a missed one → the parent and student see it (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
