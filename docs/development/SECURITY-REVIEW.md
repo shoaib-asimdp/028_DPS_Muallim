@@ -41,9 +41,9 @@ Pre-launch review for MU-049, run on 2026-12-10 against `develop` after the v0.5
 
 | # | Risk | Decision |
 |---|---|---|
-| R1 | No per-IP rate limit on sign-in (lockout is per account) | Add rate limiting at the reverse proxy in MU-046 |
-| R2 | No request-size limit in the app | Set a body-size limit at the reverse proxy in MU-046 |
+| R1 | No per-IP rate limit on sign-in (lockout is per account) | **Resolved in MU-062:** 20 attempts per address per 15 minutes in the API (Caddy's standard build has no rate limiter); the address comes from Caddy's `X-Forwarded-For` |
+| R2 | No request-size limit in the app | **Resolved in MU-062:** Caddy refuses bodies over 1 MB (413) |
 | R3 | Moderate npm advisories in build and test tooling | Accepted (§1); re-check before each release |
-| R4 | One JWT secret; changing it signs everyone out | Accepted; documented in the deployment guide (MU-046) |
+| R4 | One JWT secret; changing it signs everyone out | Accepted; documented in `DEPLOYMENT.md` §4 |
 | R5 | A deleted student's data stays in backups until they expire | Accepted; the delete command says so, and backups are kept 30 days (MU-047) |
 | R6 | The Phase 5 screens have not had a manual check on a phone | Before launch, with the EAS preview build (MU-048) |

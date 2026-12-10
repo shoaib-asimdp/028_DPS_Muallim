@@ -1,0 +1,11 @@
+[Unit]
+Description=Muallim nightly encrypted database backup
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/muallim/deploy/backup/backup.sh
+# Run as the deploy user (member of the docker group), not root.
+User=muallim
+Group=muallim
