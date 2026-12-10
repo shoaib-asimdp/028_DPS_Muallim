@@ -1,4 +1,3 @@
-import type { IconName } from '@/components/ui';
 import { t, type StringKey } from '@/i18n';
 import { formatDate, todayIso } from '@/utils/dates';
 
@@ -47,18 +46,6 @@ export function whenText(iso: string, now: Date = new Date()): string {
   const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
   const day = todayIso(at);
   return day === todayIso(now) ? time : `${formatDate(day)}, ${time}`;
-}
-
-/** Each kind of recent work's icon (MU-071). */
-export function activityIcon(entityType: string): IconName {
-  const icons: Record<string, IconName> = {
-    progress_entry: 'lessons',
-    homework: 'homework',
-    mistake: 'mistakes',
-    revision: 'revision',
-    attendance_record: 'attendance',
-  };
-  return icons[entityType] ?? 'history';
 }
 
 /** One line of recent work: what happened, then who, how many and when. */

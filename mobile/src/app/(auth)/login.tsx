@@ -3,7 +3,7 @@ import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { isApiError } from '@/api';
 import { useAuth, validateLoginForm, type LoginFormErrors } from '@/auth';
-import { AppText, Button, Card, IconBadge, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Screen, TextField } from '@/components/ui';
 import { t } from '@/i18n';
 import { PrivacyPolicyLink } from '@/navigation/PrivacyPolicyLink';
 import { SecureStorageError } from '@/services/secureStorage';
@@ -67,16 +67,15 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen testID="login-screen">
-      {/* Brand mark (MU-072): the app's name beside an open book in emerald. */}
+    <Screen testID="login-screen" edges={['top', 'bottom', 'left', 'right']}>
+      {/* The app's name as a wordmark, then the form straight on the page (MU-072). */}
       <View style={styles.brand}>
-        <IconBadge name="lessons" size={64} />
         <AppText variant="display" color="primary">
           {t('app.name')}
         </AppText>
-      </View>
-      <Card>
         <AppText color="textMuted">{t('auth.subtitle')}</AppText>
+      </View>
+      <View style={styles.form}>
         <TextField
           label={t('auth.loginId')}
           value={loginId}
@@ -113,17 +112,17 @@ export default function LoginScreen() {
         ) : null}
         <Button
           title={t('auth.submit')}
-          icon="password"
           loading={submitting}
           fullWidth
           onPress={() => void submit()}
         />
-      </Card>
+      </View>
       <PrivacyPolicyLink />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  brand: { alignItems: 'center', gap: spacing.sm, marginVertical: spacing.lg },
+  brand: { gap: spacing.xs, marginTop: spacing.xl, marginBottom: spacing.md },
+  form: { gap: spacing.md },
 });

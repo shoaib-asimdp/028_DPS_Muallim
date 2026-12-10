@@ -1,12 +1,12 @@
 import { useColors } from '@/theme';
 
-/** The brand header bar (MU-072): emerald with light title, back arrow and buttons. */
+/** The header sits on the page (MU-072): no bar, a semibold title, an emerald back arrow. */
 export function useHeaderOptions() {
   const colors = useColors();
   return {
     headerStyle: { backgroundColor: colors.header },
-    headerTintColor: colors.onHeader,
-    headerTitleStyle: { color: colors.onHeader },
+    headerTintColor: colors.primary,
+    headerTitleStyle: { color: colors.onHeader, fontSize: 17, fontWeight: '600' },
     headerShadowVisible: false,
   } as const;
 }

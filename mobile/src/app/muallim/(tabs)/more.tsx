@@ -2,46 +2,40 @@ import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth';
-import { AppText, Card, IconBadge, ListRow, Screen, type IconName } from '@/components/ui';
+import { AppText, Avatar, ListGroup, ListRow, Screen } from '@/components/ui';
 import { t, type StringKey } from '@/i18n';
 import { AccountActions } from '@/navigation/AccountActions';
 import { spacing } from '@/theme';
 
-const TEACHING: { title: StringKey; icon: IconName; href: Href }[] = [
-  { title: 'homework.dueTitle', icon: 'homework', href: '/muallim/homework' },
-  { title: 'revision.dueTitle', icon: 'revision', href: '/muallim/revisions' },
-  { title: 'parents.title', icon: 'parents', href: '/muallim/parents' },
-  { title: 'subjects.title', icon: 'subjects', href: '/muallim/subjects' },
-  { title: 'books.title', icon: 'books', href: '/muallim/books' },
+const TEACHING: { title: StringKey; href: Href }[] = [
+  { title: 'homework.dueTitle', href: '/muallim/homework' },
+  { title: 'revision.dueTitle', href: '/muallim/revisions' },
+  { title: 'parents.title', href: '/muallim/parents' },
+  { title: 'subjects.title', href: '/muallim/subjects' },
+  { title: 'books.title', href: '/muallim/books' },
 ];
 
-/** Muallim's More tab: teaching setup as a menu, then account actions (MU-071). */
+/** Muallim's More tab: who is signed in, teaching setup as a menu, then account actions. */
 export default function MoreTab() {
   const { user } = useAuth();
   const router = useRouter();
   return (
     <Screen testID="muallim-more">
-      <Card>
-        <View style={styles.profile}>
-          <IconBadge name="profile" size={52} />
-          <View style={styles.name}>
-            <AppText variant="title">{user?.full_name}</AppText>
-            <AppText color="textMuted">{user?.login_id}</AppText>
-          </View>
+      <View style={styles.profile}>
+        <Avatar name={user?.full_name ?? ''} size={56} />
+        <View style={styles.name}>
+          <AppText variant="title">{user?.full_name}</AppText>
+          <AppText color="textMuted">{user?.login_id}</AppText>
         </View>
-      </Card>
-      <AppText variant="subtitle">{t('more.teaching')}</AppText>
-      <View style={styles.menu}>
-        {TEACHING.map((item) => (
-          <ListRow
-            key={item.title}
-            title={t(item.title)}
-            icon={item.icon}
-            onPress={() => router.push(item.href)}
-          />
-        ))}
       </View>
-      <AppText variant="subtitle">{t('more.account')}</AppText>
+      <ListGroup title={t('more.teaching')}>
+        {TEACHING.map((item) => (
+          <ListRow key={item.title} title={t(item.title)} onPress={() => router.push(item.href)} />
+        ))}
+      </ListGroup>
+      <AppText variant="label" color="textMuted" role="heading">
+        {t('more.account')}
+      </AppText>
       <AccountActions />
     </Screen>
   );
@@ -49,6 +43,5 @@ export default function MoreTab() {
 
 const styles = StyleSheet.create({
   profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  name: { flex: 1, gap: spacing.xs },
-  menu: { gap: spacing.sm },
+  name: { flex: 1, gap: 2 },
 });

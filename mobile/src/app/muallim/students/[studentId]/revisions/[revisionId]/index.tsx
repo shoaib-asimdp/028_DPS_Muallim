@@ -104,7 +104,6 @@ export default function RevisionDetail() {
           {canReschedule ? (
             <Button
               title={t('revision.reschedule')}
-              icon="clock"
               variant="secondary"
               fullWidth
               onPress={() => setPanel('reschedule')}
@@ -113,7 +112,6 @@ export default function RevisionDetail() {
           {pending ? (
             <Button
               title={t('common.edit')}
-              icon="edit"
               variant="secondary"
               fullWidth
               onPress={() => router.push(`${base}/${revisionId}/edit`)}

@@ -41,7 +41,6 @@ function Seen({ item }: { item: Homework }) {
     <View style={styles.review}>
       <Button
         title={t('homework.markSeen')}
-        icon="done"
         variant="secondary"
         loading={markSeen.isPending}
         accessibilityHint={t('homework.markSeenHint')}
@@ -106,7 +105,6 @@ export function HomeworkRow({
   const today = todayIso();
   return (
     <ListRow
-      icon="homework"
       testID={`homework-${item.id}`}
       title={prefix ? `${prefix}: ${item.title}` : item.title}
       subtitle={[

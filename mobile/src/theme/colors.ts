@@ -5,14 +5,13 @@
  * see tests/theme.test.ts.
  */
 export const colors = {
-  // Brand (MU-072): deep emerald, warm gold accent, soft warm background.
+  // Brand (MU-072): one accent, deep emerald, on calm warm neutrals.
   primary: '#0B6E4F',
   primaryMuted: '#D5F0E3',
   onPrimary: '#FFFFFF',
   secondary: '#334155',
   secondaryMuted: '#EEF2EF',
   accent: '#9A5B00',
-  accentMuted: '#FBEFD3',
   background: '#F4F6F1',
   surface: '#FFFFFF',
   text: '#132019',
@@ -27,13 +26,9 @@ export const colors = {
   dangerMuted: '#FEE2E2',
   info: '#1D4ED8',
   infoMuted: '#DBEAFE',
-  // Revision's own colour (MU-072).
-  violet: '#6D28D9',
-  violetMuted: '#EDE5FE',
-  // The header bar and what is drawn on it.
-  header: '#0B5E44',
-  onHeader: '#FFFFFF',
-  shadow: '#0B2A1F',
+  // The header sits on the page (MU-072): no coloured bar.
+  header: '#F4F6F1',
+  onHeader: '#132019',
 } as const;
 
 export type ColorToken = keyof typeof colors;
@@ -47,7 +42,6 @@ export const darkColors: Palette = {
   secondary: '#CBD5CF',
   secondaryMuted: '#22332C',
   accent: '#FBBF24',
-  accentMuted: '#3B2A07',
   background: '#0B1411',
   surface: '#14211C',
   text: '#EEF4F1',
@@ -62,11 +56,8 @@ export const darkColors: Palette = {
   dangerMuted: '#4A1414',
   info: '#93C5FD',
   infoMuted: '#1E3260',
-  violet: '#C4B5FD',
-  violetMuted: '#2E2350',
-  header: '#123A2D',
+  header: '#0B1411',
   onHeader: '#EEF4F1',
-  shadow: '#000000',
 };
 
 export type ColorScheme = 'light' | 'dark';

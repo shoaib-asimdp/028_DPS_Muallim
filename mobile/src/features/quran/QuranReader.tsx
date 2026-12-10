@@ -261,7 +261,6 @@ export function QuranReader({
           <View style={styles.row}>
             <Button
               title={t('quran.use')}
-              icon="done"
               disabled={!picked}
               onPress={() => picked && onPick?.(picked)}
             />

@@ -1803,18 +1803,19 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 
 **Out of scope:** a new colour scheme or app logo.
 
-### MU-072 — A warmer, branded colour scheme
+### MU-072 — A calm, designed look
 **Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Could
 
-**Story:** As a Muallim, parent or student, I want the app in pleasant, consistent colours, so it looks professional and each part is recognisable at a glance.
+**Story:** As a Muallim, parent or student, I want the app to look like it was designed by a person, calm and consistent, so it feels professional and what matters stands out.
 
-**Business value:** A calm, branded look builds trust with families; colour per area (lessons, homework, mistakes, revision, attendance) speeds up reading the home screen.
+**Business value:** A restrained, consistent look builds trust with families; when colour and decoration are rare, the things that need attention are easy to see.
 
 **Acceptance criteria**
-1. **Palette:** deep emerald brand colour, warm gold accent and a soft warm background, in light and dark themes.
-2. **Headers:** the brand colour with light text; header buttons stay readable; the status bar matches.
-3. **Colour per area** on icon badges, home tiles and section headings: lessons emerald, homework blue, mistakes red, revision violet, attendance green, alerts and classes gold. Colour is never the only signal: the words and icons say the same.
-4. **Depth:** cards and tiles have a soft shadow.
-5. **Readable:** every text/background pair used together meets WCAG AA (4.5:1) in both themes; a test checks them.
+1. **Palette:** one accent (deep emerald) on calm warm neutrals, in light and dark themes. Status colours only where they mean something.
+2. **Headers:** sit on the page (no coloured bar) with an emerald back arrow; the Muallim's Home and sign-in have none.
+3. **Lists:** rows are grouped in one panel with hairline dividers under a small heading; people show as initials; an "Active" chip shows only for students who are not active.
+4. **Restraint:** no icon badges on rows, tiles or headings and no icons on buttons (except *Join class*); flat surfaces, no shadows; sign-in is a wordmark and the form.
+5. **Screens:** the student screen leads with the person (initials, name, status, enrolment), Edit and Progress report side by side, and Archive at the end as red words.
+6. **Readable:** every text/background pair used together meets WCAG AA (4.5:1) in both themes; a test checks them.
 
 **Out of scope:** a logo, custom fonts for English.

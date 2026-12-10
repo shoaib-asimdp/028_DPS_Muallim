@@ -69,7 +69,6 @@ export default function ParentsScreen() {
           <View style={styles.header}>
             <Button
               title={t('parents.new')}
-              icon="addPerson"
               fullWidth
               onPress={() => router.push('/muallim/parents/new')}
             />
@@ -99,7 +98,6 @@ export default function ParentsScreen() {
           const status = accountStatus(item);
           return (
             <ListRow
-              icon="parents"
               title={item.full_name}
               subtitle={`${item.login_id} · ${childrenLine(item)}`}
               accessory={<StatusChip label={status.label} tone={status.tone} />}

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon, IconBadge, toneOf, type IconName } from '@/components/ui';
-import { layout, radius, raised, spacing, useThemedStyles, type Palette } from '@/theme';
+import { AppText } from '@/components/ui';
+import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 type Props = {
   label: string;
@@ -12,20 +12,10 @@ type Props = {
   attention?: boolean;
   onPress?: () => void;
   testID?: string;
-  /** Beside the label (MU-071). */
-  icon?: IconName;
 };
 
 /** A number with its label; tapping opens the screen behind it. */
-export function StatTile({
-  label,
-  value,
-  detail,
-  attention = false,
-  onPress,
-  testID,
-  icon,
-}: Props) {
+export function StatTile({ label, value, detail, attention = false, onPress, testID }: Props) {
   const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
@@ -36,13 +26,12 @@ export function StatTile({
       disabled={!onPress}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
-      <View style={styles.head}>
-        {icon ? <IconBadge name={icon} size={32} tone={attention ? 'danger' : undefined} /> : null}
-        <AppText variant="label" color="textMuted" style={styles.label}>
-          {label}
-        </AppText>
-      </View>
-      <AppText variant="display">{String(value)}</AppText>
+      <AppText variant="bodySmall" color="textMuted">
+        {label}
+      </AppText>
+      <AppText variant="display" style={styles.value}>
+        {String(value)}
+      </AppText>
       {detail ? (
         <AppText variant="bodySmall" color={attention ? 'danger' : 'textMuted'}>
           {detail}
@@ -52,16 +41,13 @@ export function StatTile({
   );
 }
 
-/** A section heading with its icon (MU-071). */
-export function SectionTitle({ title, icon }: { title: string; icon: IconName }) {
+/** A quiet heading above a part of the screen. */
+export function SectionTitle({ title }: { title: string }) {
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={styles.section}>
-      <Icon name={icon} size={22} color={toneOf(icon)} />
-      <AppText variant="subtitle" role="heading">
-        {title}
-      </AppText>
-    </View>
+    <AppText variant="label" color="textMuted" role="heading" style={styles.section}>
+      {title}
+    </AppText>
   );
 }
 
@@ -81,19 +67,11 @@ const makeStyles = (colors: Palette) =>
       borderRadius: radius.card,
       flexBasis: '45%',
       flexGrow: 1,
-      gap: spacing.xs,
+      gap: 2,
       minHeight: 44,
       padding: spacing.md,
-      ...raised(colors),
     },
-    pressed: { opacity: 0.7 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-    section: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      marginTop: spacing.sm,
-      marginBottom: spacing.xs,
-    },
-    label: { flexShrink: 1 },
+    pressed: { backgroundColor: colors.secondaryMuted },
+    value: { fontWeight: '600' },
+    section: { marginTop: spacing.sm, paddingHorizontal: spacing.xs },
   });

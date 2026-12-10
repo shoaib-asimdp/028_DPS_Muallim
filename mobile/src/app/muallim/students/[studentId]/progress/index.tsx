@@ -44,7 +44,6 @@ export default function StudentProgress() {
           <View style={styles.header}>
             <Button
               title={t('lessons.record')}
-              icon="add"
               fullWidth
               onPress={() => router.push(`/muallim/students/${studentId}/progress/new`)}
             />

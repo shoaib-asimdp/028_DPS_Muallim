@@ -76,15 +76,10 @@ describe('theme tokens', () => {
     ['text', 'primaryMuted'],
     ['text', 'secondaryMuted'],
     ['textMuted', 'secondaryMuted'],
-    // MU-072: colour per area, header bar, accents on cards.
-    ['accent', 'accentMuted'],
-    ['violet', 'violetMuted'],
+    // MU-072: the header on the page, the accent on cards and the page.
     ['onHeader', 'header'],
     ['primary', 'primaryMuted'],
     ['accent', 'surface'],
-    ['violet', 'surface'],
-    ['info', 'surface'],
-    ['success', 'surface'],
     ['primary', 'background'],
   ] as const)('%s on %s meets WCAG AA contrast (4.5:1) in both themes', (fg, bg) => {
     for (const palette of Object.values(palettes)) {

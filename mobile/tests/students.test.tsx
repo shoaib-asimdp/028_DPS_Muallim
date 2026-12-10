@@ -233,7 +233,7 @@ describe('a student’s screen', () => {
     });
 
     expect(await screen.findByText('Needs help with makharij')).toBeOnTheScreen();
-    expect(screen.getByText('10 Jan 2026')).toBeOnTheScreen();
+    expect(screen.getByText('Enrolled 10 Jan 2026')).toBeOnTheScreen();
     expect(screen.getByText('Active')).toBeOnTheScreen();
   });
 

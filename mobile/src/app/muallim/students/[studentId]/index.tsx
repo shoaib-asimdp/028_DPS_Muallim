@@ -5,6 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { isApiError } from '@/api';
 import {
   AppText,
+  Avatar,
   Button,
   Card,
   EmptyState,
@@ -93,56 +94,52 @@ export default function StudentScreen() {
   return (
     <Screen testID="student-detail">
       <Stack.Screen options={{ title: data.full_name }} />
-      <Card>
-        <AppText variant="title">{data.full_name}</AppText>
-        <StatusChip label={statusLabel(data.status)} tone={STATUS_TONE[data.status]} />
-        <Field label={t('student.enrolledOn')} value={formatDate(data.enrolled_on)} />
-        {data.left_on ? (
-          <Field label={t('student.leftOn')} value={formatDate(data.left_on)} />
-        ) : null}
-        {data.muallim_notes ? (
-          <Field label={t('student.notes')} value={data.muallim_notes} />
-        ) : null}
-      </Card>
+      <View style={styles.profile}>
+        <Avatar name={data.full_name} size={56} />
+        <View style={styles.who}>
+          <AppText variant="title">{data.full_name}</AppText>
+          <View style={styles.meta}>
+            <StatusChip label={statusLabel(data.status)} tone={STATUS_TONE[data.status]} />
+            <AppText variant="bodySmall" color="textMuted">
+              {t('student.enrolled', { date: formatDate(data.enrolled_on) })}
+            </AppText>
+          </View>
+        </View>
+      </View>
+      {data.left_on || data.muallim_notes ? (
+        <Card>
+          {data.left_on ? (
+            <Field label={t('student.leftOn')} value={formatDate(data.left_on)} />
+          ) : null}
+          {data.muallim_notes ? (
+            <Field label={t('student.notes')} value={data.muallim_notes} />
+          ) : null}
+        </Card>
+      ) : null}
       {actionError ? (
         <AppText color="danger" role="alert">
           {actionError}
         </AppText>
       ) : null}
-      <Button
-        title={t('common.edit')}
-        icon="edit"
-        variant="secondary"
-        fullWidth
-        disabled={update.isPending}
-        onPress={() => router.push(`/muallim/students/${data.id}/edit`)}
-      />
-      <Button
-        title={t('report.open')}
-        icon="reports"
-        variant="secondary"
-        fullWidth
-        onPress={() => router.push(`/muallim/students/${data.id}/report`)}
-      />
-      {archived ? (
-        <Button
-          title={t('student.restore')}
-          icon="restore"
-          variant="secondary"
-          fullWidth
-          loading={update.isPending}
-          onPress={() => change({ status: 'active' })}
-        />
-      ) : (
-        <Button
-          title={t('student.archive')}
-          icon="archive"
-          variant="danger"
-          fullWidth
-          loading={update.isPending}
-          onPress={confirmArchive}
-        />
-      )}
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          <Button
+            title={t('common.edit')}
+            variant="secondary"
+            fullWidth
+            disabled={update.isPending}
+            onPress={() => router.push(`/muallim/students/${data.id}/edit`)}
+          />
+        </View>
+        <View style={styles.action}>
+          <Button
+            title={t('report.open')}
+            variant="secondary"
+            fullWidth
+            onPress={() => router.push(`/muallim/students/${data.id}/report`)}
+          />
+        </View>
+      </View>
       <StudentMeeting student={data} />
       <StudentLessons student={data} />
       <StudentAttendance student={data} />
@@ -151,10 +148,33 @@ export default function StudentScreen() {
       <StudentRevision student={data} />
       <StudentParents student={data} />
       <StudentLoginSection student={data} />
+      {/* Archiving is rare and has a confirmation: kept at the end, in quiet red words. */}
+      {archived ? (
+        <Button
+          title={t('student.restore')}
+          variant="secondary"
+          fullWidth
+          loading={update.isPending}
+          onPress={() => change({ status: 'active' })}
+        />
+      ) : (
+        <Button
+          title={t('student.archive')}
+          variant="dangerGhost"
+          fullWidth
+          loading={update.isPending}
+          onPress={confirmArchive}
+        />
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   field: { gap: spacing.xs },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  who: { flex: 1, gap: spacing.xs },
+  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
 });

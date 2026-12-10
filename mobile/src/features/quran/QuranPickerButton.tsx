@@ -46,7 +46,6 @@ export function QuranPickerButton({
     <>
       <Button
         title={label}
-        icon="quran"
         variant="secondary"
         disabled={disabled}
         accessibilityLabel={accessibilityName ? `${label}, ${accessibilityName}` : label}

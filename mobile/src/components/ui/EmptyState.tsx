@@ -2,8 +2,7 @@ import { View } from 'react-native';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
-import { type IconName } from './Icon';
-import { IconBadge } from './IconBadge';
+import { Icon, type IconName } from './Icon';
 import { stateStyles } from './stateStyles';
 
 export type EmptyStateProps = {
@@ -25,7 +24,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={stateStyles.container}>
-      <IconBadge name={icon} size={64} />
+      <Icon name={icon} size={40} color="borderStrong" />
       <AppText variant="subtitle" align="center">
         {title}
       </AppText>

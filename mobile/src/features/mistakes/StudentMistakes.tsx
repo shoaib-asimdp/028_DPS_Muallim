@@ -40,12 +40,7 @@ export function StudentMistakes({ student }: { student: Student }) {
         <MistakeRow key={item.id} item={item} onPress={() => router.push(`${base}/${item.id}`)} />
       ))}
       {student.status !== 'left' ? (
-        <Button
-          title={t('mistake.record')}
-          icon="add"
-          fullWidth
-          onPress={() => router.push(`${base}/new`)}
-        />
+        <Button title={t('mistake.record')} fullWidth onPress={() => router.push(`${base}/new`)} />
       ) : null}
       {total ? (
         <Button

@@ -4,10 +4,12 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
+  Avatar,
   Button,
   ChoiceChips,
   EmptyState,
   ErrorState,
+  ListGroupItem,
   ListRow,
   LoadingState,
   Screen,
@@ -44,7 +46,6 @@ export default function StudentsTab() {
     <View style={styles.header}>
       <Button
         title={t('students.new')}
-        icon="addPerson"
         fullWidth
         onPress={() => router.push('/muallim/students/new')}
       />
@@ -97,16 +98,20 @@ export default function StudentsTab() {
         ListEmptyComponent={body}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        renderItem={({ item }) => (
-          <ListRow
-            icon="profile"
-            title={item.full_name}
-            subtitle={t('student.enrolled', { date: formatDate(item.enrolled_on) })}
-            accessory={
-              <StatusChip label={statusLabel(item.status)} tone={STATUS_TONE[item.status]} />
-            }
-            onPress={() => router.push(`/muallim/students/${item.id}`)}
-          />
+        renderItem={({ item, index }) => (
+          <ListGroupItem index={index} count={items.length}>
+            <ListRow
+              title={item.full_name}
+              subtitle={t('student.enrolled', { date: formatDate(item.enrolled_on) })}
+              leading={<Avatar name={item.full_name} />}
+              accessory={
+                item.status === 'active' ? undefined : (
+                  <StatusChip label={statusLabel(item.status)} tone={STATUS_TONE[item.status]} />
+                )
+              }
+              onPress={() => router.push(`/muallim/students/${item.id}`)}
+            />
+          </ListGroupItem>
         )}
         ListFooterComponent={
           query.hasNextPage ? (
@@ -127,5 +132,5 @@ export default function StudentsTab() {
 
 const styles = StyleSheet.create({
   header: { gap: spacing.md, marginBottom: spacing.sm },
-  list: { gap: spacing.sm, paddingBottom: spacing.xl },
+  list: { paddingBottom: spacing.xl },
 });

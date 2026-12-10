@@ -159,7 +159,6 @@ export default function HomeworkItem() {
           />
           <Button
             title={t('common.edit')}
-            icon="edit"
             variant="secondary"
             fullWidth
             onPress={() => router.push(`${base}/edit`)}

@@ -1,6 +1,6 @@
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { layout, radius, raised, spacing, useThemedStyles, type Palette } from '@/theme';
+import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
 
 /** Surface container for grouped content. */
 export function Card({ style, ...rest }: ViewProps) {
@@ -17,6 +17,5 @@ const makeStyles = (colors: Palette) =>
       borderRadius: radius.card,
       padding: spacing.lg,
       gap: spacing.sm,
-      ...raised(colors),
     },
   });

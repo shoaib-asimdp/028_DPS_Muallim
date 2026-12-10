@@ -32,12 +32,7 @@ export function StudentHomework({ student }: { student: Student }) {
         <HomeworkRow key={item.id} item={item} onPress={() => router.push(`${base}/${item.id}`)} />
       ))}
       {student.status !== 'left' ? (
-        <Button
-          title={t('homework.assign')}
-          icon="add"
-          fullWidth
-          onPress={() => router.push(`${base}/new`)}
-        />
+        <Button title={t('homework.assign')} fullWidth onPress={() => router.push(`${base}/new`)} />
       ) : null}
       {total > items.length ? (
         <Button

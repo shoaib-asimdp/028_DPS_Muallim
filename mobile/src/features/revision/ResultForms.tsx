@@ -106,7 +106,6 @@ export function ResultForm({ item, onDone }: { item: Revision; onDone: () => voi
       <Problem text={formError} />
       <Button
         title={t('revision.saveResult')}
-        icon="save"
         fullWidth
         loading={update.isPending}
         onPress={() => void submit()}
@@ -188,7 +187,6 @@ export function RescheduleForm({
       <Problem text={formError} />
       <Button
         title={t('revision.reschedule')}
-        icon="clock"
         fullWidth
         loading={reschedule.isPending}
         onPress={() => void submit()}

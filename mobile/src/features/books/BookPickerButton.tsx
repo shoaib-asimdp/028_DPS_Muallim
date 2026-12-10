@@ -45,7 +45,6 @@ export function BookPickerButton({
     <>
       <Button
         title={label}
-        icon="books"
         variant="secondary"
         disabled={disabled}
         accessibilityLabel={accessibilityName ? `${label}, ${accessibilityName}` : label}

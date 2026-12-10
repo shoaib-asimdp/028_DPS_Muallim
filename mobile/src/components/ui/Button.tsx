@@ -5,7 +5,7 @@ import { layout, radius, spacing, useColors, type ColorToken, type Palette } fro
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'header';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost';
 
 export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
@@ -23,8 +23,8 @@ const variantStyles = (
   secondary: { background: colors.surface, border: colors.borderStrong, text: 'primary' },
   ghost: { background: 'transparent', border: 'transparent', text: 'primary' },
   danger: { background: colors.danger, border: colors.danger, text: 'onPrimary' },
-  // On the brand header bar (MU-072).
-  header: { background: 'transparent', border: 'transparent', text: 'onHeader' },
+  // A destructive action kept out of the way (MU-072): red words, no fill.
+  dangerGhost: { background: 'transparent', border: 'transparent', text: 'danger' },
 });
 
 /** Button with primary/secondary/ghost/danger variants. Ignores presses while loading or disabled. */

@@ -18,7 +18,6 @@ export function OpenInQuran({ portion }: { portion: Portion }) {
   return (
     <Button
       title={t('quran.open')}
-      icon="quran"
       variant="secondary"
       onPress={() =>
         router.push({

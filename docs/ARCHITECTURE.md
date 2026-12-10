@@ -253,21 +253,19 @@ Calm, readable, high-contrast; built for quick daily data entry by the Muallim a
 
 | Token | Value |
 |---|---|
-| `color.primary` | `#0B6E4F` (deep emerald, MU-072) — buttons, active tabs, lessons |
+| `color.primary` | `#0B6E4F` (deep emerald, MU-072) — the one accent: main buttons, active tabs, links, back arrows |
 | `color.primaryMuted` | `#D5F0E3` |
-| `color.accent` / `accentMuted` | `#9A5B00` / `#FBEFD3` (warm gold) — alerts, online classes, highlights |
+| `color.accent` | `#9A5B00` (warm gold) — rare highlights |
 | `color.bg` / `color.surface` | `#F4F6F1` (soft warm) / `#FFFFFF` |
 | `color.text` / `color.textMuted` | `#132019` / `#4A5A53` |
 | `color.border` | `#DCE4DE` |
-| `color.header` / `onHeader` | `#0B5E44` / `#FFFFFF` — the header bar; header buttons use the `header` button variant |
+| `color.header` / `onHeader` | the page background / `text` — the header sits on the page, no coloured bar |
 | `color.success` | `#15803D` — present, completed, corrected, attendance |
 | `color.warning` | `#B45309` — late, partial, improving |
 | `color.danger` | `#B91C1C` — absent, overdue, open/major mistake, mistakes |
 | `color.info` | `#1D4ED8` — pending, scheduled, homework |
-| `color.violet` / `violetMuted` | `#6D28D9` / `#EDE5FE` — revision |
-| `color.shadow` | `#0B2A1F` — the soft lift on cards, tiles and rows (`raised(colors)`) |
 
-Each area has a colour (`toneOf` in `IconBadge`): lessons emerald, homework blue, mistakes red, revision violet, attendance green, alerts and classes gold. Icon badges, home tiles and section headings use it; a tile that needs attention turns red. Colour is never the only signal. The dark palette has the same tokens (`#34D399` emerald on `#0B1411`). Every text/background pair used together meets WCAG AA in both themes (`tests/theme.test.ts`). Once signed in, the status bar is light over the header.
+**Design rules (MU-072):** one accent colour; everything else is calm neutrals. Status colours (success, warning, danger, info) appear only where they mean something: chips, and a red line for what needs attention ("2 overdue"); colour is never the only signal. Surfaces are flat with a 1-point border, no shadows. Lists are grouped: rows share one rounded panel with hairline dividers (`ListGroup`, or `ListGroupItem` in a `FlatList`) under a small muted heading. People show as initials (`Avatar`). A rare destructive action (archive) sits at the end of the screen as red words (`dangerGhost`). The dark palette has the same tokens (`#34D399` emerald on `#0B1411`). Every text/background pair used together meets WCAG AA in both themes (`tests/theme.test.ts`).
 
 | `space` | 4-point scale: 4, 8, 12, 16, 24, 32, 48 |
 | `radius` | 6 (inputs), 12 (cards), 999 (chips) |
@@ -310,7 +308,7 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
 ### 6.5 Icons (MU-071)
 
 - **One set, by meaning:** `Icon` (`src/components/ui/Icon.tsx`) maps names such as `lessons`, `homework`, `books` or `video` to an SF Symbol on iOS and a Material Symbol on Android and the web (`expo-symbols`). On Android the symbols are a font loaded with `expo-font`, so nothing beyond Expo Go is needed. A test checks every Android name exists. `@expo/vector-icons` isn't used (Expo is deprecating it).
-- **Where:** every tab has an icon above its label; main actions carry a leading icon (`Button icon=`); `ListRow icon=` shows it in a soft round badge (`IconBadge`) and adds a chevron when the row opens something; empty and error states show a large icon; home tiles and section headings have one; the Muallim's *More* tab is a menu of rows.
+- **Where (sparingly, MU-072):** every tab has an icon above its label; rows that open something end in a chevron; empty and error states show one quiet icon. Buttons, rows, tiles and headings carry words only. The one exception is *Join class* (`Button icon="video"`), which people look for at a glance.
 - **Rules:** icons are decorative and hidden from screen readers; the text beside them says the same, so button and row names don't change. They take theme colours (`useColors`). Arrows and chevrons are `directional` and mirror in right-to-left (Urdu) layout. While a button is busy its icon gives way to the spinner.
 
 ## 7. Validation and error-handling standards

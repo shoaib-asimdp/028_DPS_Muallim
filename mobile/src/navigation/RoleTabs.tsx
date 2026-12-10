@@ -59,8 +59,7 @@ function ProfileButton({ role }: { role: Exclude<Role, 'muallim'> }) {
   return (
     <Button
       title={t('profile.title')}
-      variant="header"
-      icon="profile"
+      variant="ghost"
       onPress={() => router.push(role === 'parent' ? '/parent/profile' : '/student/profile')}
     />
   );
@@ -98,8 +97,7 @@ function StudentHeader({ unread }: { unread: number | undefined }) {
     <>
       <Button
         title={unread ? t('alerts.withCount', { count: unread }) : t('tabs.alerts')}
-        variant="header"
-        icon="alerts"
+        variant="ghost"
         onPress={() => router.push('/student/notifications')}
       />
       <ProfileButton role="student" />
@@ -154,7 +152,15 @@ export function RoleTabs({ role }: { role: Role }) {
                     .filter(Boolean)
                     .join(', '),
                 }
-              : { title: t(tab.title), tabBarIcon: tabIcon(tab.name) }
+              : {
+                  title: t(tab.title),
+                  tabBarIcon: tabIcon(tab.name),
+                  // Home says so in its own large title; no second, smaller one above it. The
+                  // Muallim's has no header buttons, so no header at all.
+                  ...(tab.name === 'index'
+                    ? { headerTitle: '', headerShown: role !== 'muallim' }
+                    : {}),
+                }
           }
         />
       ))}

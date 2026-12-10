@@ -30,17 +30,11 @@ export function PushSetting() {
           {text}
         </AppText>
         {status === 'off' || status === 'failed' ? (
-          <Button
-            title={t('push.turnOn')}
-            icon="alerts"
-            variant="secondary"
-            onPress={() => void turnOn()}
-          />
+          <Button title={t('push.turnOn')} variant="secondary" onPress={() => void turnOn()} />
         ) : null}
         {status === 'blocked' ? (
           <Button
             title={t('push.openSettings')}
-            icon="settings"
             variant="secondary"
             onPress={() => void Linking.openSettings()}
           />
