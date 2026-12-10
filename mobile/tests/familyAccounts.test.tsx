@@ -46,6 +46,10 @@ const noLessons = {
     status: 200,
     body: { items: [], total: 0, limit: 3, offset: 0 },
   },
+  [`GET /students/${aisha.id}/revisions`]: {
+    status: 200,
+    body: { items: [], total: 0, limit: 3, offset: 0 },
+  },
   [`GET /students/${aisha.id}/mistakes`]: {
     status: 200,
     body: { items: [], total: 0, limit: 3, offset: 0 },

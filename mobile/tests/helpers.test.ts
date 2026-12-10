@@ -1,3 +1,12 @@
+import {
+  firstRescheduleDay,
+  spreadPages,
+  validatePlan,
+  validateReschedule,
+  validateResult,
+} from '@/features/revision/form';
+import { groupByDate, revisionState } from '@/features/revision/status';
+import type { Revision } from '@/features/revision/types';
 import { emptyMistakeForm, validateCheck, validateMistakeForm } from '@/features/mistakes/form';
 import { isOutstanding, mistakeHeading } from '@/features/mistakes/status';
 import { byDueDate, dueState, dueText } from '@/features/homework/due';
@@ -384,5 +393,89 @@ describe('mistake helpers', () => {
     expect(mistakeHeading({ severity: 'major', category: 'makharij' })).toBe('Major · Makharij');
     expect(isOutstanding({ status: 'improving' })).toBe(true);
     expect(isOutstanding({ status: 'corrected' })).toBe(false);
+  });
+});
+
+describe('revision helpers', () => {
+  it('spreads pages evenly, earlier days taking the extra page', () => {
+    expect(spreadPages(1, 20, 5, '2026-03-01').map((d) => [d.page_from, d.page_to])).toEqual([
+      [1, 4],
+      [5, 8],
+      [9, 12],
+      [13, 16],
+      [17, 20],
+    ]);
+    expect(spreadPages(1, 11, 3, '2026-03-30')).toEqual([
+      { scheduled_for: '2026-03-30', page_from: 1, page_to: 4 },
+      { scheduled_for: '2026-03-31', page_from: 5, page_to: 8 },
+      { scheduled_for: '2026-04-01', page_from: 9, page_to: 11 },
+    ]);
+    expect(spreadPages(7, 8, 5, '2026-03-01')).toHaveLength(2); // never more days than pages
+  });
+
+  it('checks the plan', () => {
+    const plan = { startOn: '2026-03-01', pageFrom: '5', pageTo: '4', days: '15', subjectId: '' };
+    const checked = validatePlan(plan);
+    expect(checked.ok ? {} : checked.errors).toEqual({
+      pageTo: 'The last page cannot come before the first.',
+      days: 'Enter 1 to 14 days.',
+    });
+  });
+
+  it('works out where a revision stands', () => {
+    const at = (scheduled_for: string, status: Revision['status'] = 'pending') =>
+      revisionState({ scheduled_for, status }, '2026-03-10');
+    expect(at('2026-03-09')).toBe('overdue');
+    expect(at('2026-03-10')).toBe('today');
+    expect(at('2026-03-11')).toBe('upcoming');
+    expect(at('2026-03-09', 'done')).toBe('done');
+  });
+
+  it('groups by date in order', () => {
+    const rows = [
+      { scheduled_for: '2026-03-01', n: 1 },
+      { scheduled_for: '2026-03-01', n: 2 },
+      { scheduled_for: '2026-03-03', n: 3 },
+    ];
+    expect(groupByDate(rows).map((g) => [g.date, g.items.map((i) => i.n)])).toEqual([
+      ['2026-03-01', [1, 2]],
+      ['2026-03-03', [3]],
+    ]);
+  });
+
+  it('checks results and reschedules', () => {
+    const done = validateResult(
+      { status: 'done', completedOn: '2026-03-10', rating: '3', remarks: '' },
+      '2026-03-09',
+      '2026-03-10',
+    );
+    expect(done).toEqual({
+      ok: true,
+      input: { status: 'done', completed_on: '2026-03-10', quality_rating: 3, remarks: null },
+    });
+    const cancelled = validateResult(
+      { status: 'cancelled', completedOn: '2026-03-10', rating: '3', remarks: ' Ill ' },
+      '2026-03-20',
+      '2026-03-10',
+    );
+    expect(cancelled).toEqual({ ok: true, input: { status: 'cancelled', remarks: 'Ill' } });
+    const future = validateResult(
+      { status: 'done', completedOn: '2026-03-11', rating: '', remarks: '' },
+      '2026-03-09',
+      '2026-03-10',
+    );
+    expect(future.ok ? {} : future.errors).toEqual({
+      completed_on: 'The day it was done cannot be in the future.',
+    });
+    expect(firstRescheduleDay('2026-03-05', '2026-03-10')).toBe('2026-03-10');
+    expect(firstRescheduleDay('2026-03-12', '2026-03-10')).toBe('2026-03-13');
+    const early = validateReschedule(
+      { scheduledFor: '2026-03-12', remarks: '' },
+      '2026-03-12',
+      '2026-03-10',
+    );
+    expect(early.ok ? {} : early.errors).toEqual({
+      scheduled_for: 'Choose a later day than the one it was scheduled for.',
+    });
   });
 });

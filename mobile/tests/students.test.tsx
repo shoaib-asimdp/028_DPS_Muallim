@@ -26,6 +26,10 @@ const noLessons = (id: string) => ({
     status: 200,
     body: { items: [], total: 0, limit: 3, offset: 0 },
   },
+  [`GET /students/${id}/revisions`]: {
+    status: 200,
+    body: { items: [], total: 0, limit: 3, offset: 0 },
+  },
   [`GET /students/${id}/mistakes`]: {
     status: 200,
     body: { items: [], total: 0, limit: 3, offset: 0 },

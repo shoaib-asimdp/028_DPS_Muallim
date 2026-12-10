@@ -17,6 +17,7 @@ from app.models.mistake import (
 )
 from app.models.progress import LessonOutcome, LessonType, ProgressEntry
 from app.models.refresh_token import RefreshToken
+from app.models.revision import RevisionItem, RevisionStatus
 from app.models.student import GuardianRelation, ParentStudentLink, Student, StudentStatus
 from app.models.subject import QuranSurah, Subject, SubjectKind
 from app.models.user import User, UserRole
@@ -41,6 +42,8 @@ __all__ = [
     "ProgressEntry",
     "QuranSurah",
     "RefreshToken",
+    "RevisionItem",
+    "RevisionStatus",
     "Student",
     "StudentStatus",
     "Subject",

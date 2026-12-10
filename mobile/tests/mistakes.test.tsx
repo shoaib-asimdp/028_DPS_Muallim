@@ -106,6 +106,10 @@ function fakeMistakes(initial: Item[]) {
     [`GET /students/${AISHA}/parents`]: { status: 200, body: [] },
     [`GET /students/${AISHA}/progress`]: page([]),
     [`GET /students/${AISHA}/progress/e1`]: { status: 200, body: lesson },
+    [`GET /students/${AISHA}/revisions`]: {
+      status: 200,
+      body: { items: [], total: 0, limit: 3, offset: 0 },
+    },
     [`GET /students/${AISHA}/homework`]: page([]),
     [`GET /students/${AISHA}/attendance`]: {
       status: 200,
