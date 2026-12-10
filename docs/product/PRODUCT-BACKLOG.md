@@ -56,8 +56,8 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-046 | Production deployment on a VPS | E11 | 6 | Muallim | Must | Backlog | — | — |
 | MU-047 | Automated backups and restore | E11 | 6 | Muallim | Must | Backlog | — | — |
 | MU-048 | Android and iOS builds with EAS | E11 | 6 | Muallim, Parent, Student | Must | Backlog | — | — |
-| MU-049 | Security review and dependency audit | E11 | 6 | Muallim | Must | Backlog | — | — |
-| MU-050 | Student data export and deletion on request | E11 | 6 | Muallim, Parent | Should | Backlog | — | — |
+| MU-049 | Security review and dependency audit | E11 | 6 | Muallim | Must | In Review (MU-061) | — | [#40](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/40) |
+| MU-050 | Student data export and deletion on request | E11 | 6 | Muallim, Parent | Should | In Review (MU-061) | — | [#40](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/40) |
 | MU-051 | Muallim manages students (combines MU-008, MU-009, MU-010, MU-011, MU-012, MU-017) | E2+E3 | 1–2 | Muallim, Parent, Student | Must | Done | [#17](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/17) | [#18](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/18) |
 | MU-052 | Muallim manages family accounts (combines MU-013, MU-014, MU-015, MU-016, MU-018, MU-019) | E3 | 2 | Muallim, Parent, Student | Must | Done | [#19](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/19) | [#20](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/20) |
 | MU-053 | Lesson progress (combines MU-020, MU-022, MU-024, MU-026, MU-027) | E4 | 3 | Muallim, Parent, Student | Must | Done | [#21](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/21) | [#22](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/22) |
@@ -68,6 +68,7 @@ Issues are created on GitHub when a phase is approved to start ([workflow §7](.
 | MU-058 | Notifications (combines MU-039, MU-040) | E9 | 5 | Muallim, Parent, Student | Must | Done | [#31](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/31) | [#32](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/32) |
 | MU-059 | Dashboards (combines MU-041, MU-042, MU-043) | E10 | 5 | Muallim, Parent, Student | Must | Done | [#33](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/33) | [#34](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/34) |
 | MU-060 | Reports (combines MU-044, MU-045) | E10 | 5 | Muallim, Parent, Student | Should | Done | [#35](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/35) | [#36](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/36) |
+| MU-061 | Security review and privacy requests (combines MU-049, MU-050) | E11 | 6 | Muallim, Parent | Must | In Review | [#39](https://github.com/shoaib-asimdp/028_DPS_Muallim/issues/39) | [#40](https://github.com/shoaib-asimdp/028_DPS_Muallim/pull/40) |
 
 ## Blocked by open questions
 

@@ -1,14 +1,23 @@
 """Server administration commands (there is no public sign-up).
 
     python -m app.cli create-muallim
+    python -m app.cli export-student STUDENT_ID --out FILE
+    python -m app.cli delete-student STUDENT_ID
 
-Creates the single Muallim account. Name and login ID are asked for, the password is
-read without echo and is never accepted as a command-line argument.
+``create-muallim`` creates the single Muallim account. Name and login ID are asked for, the
+password is read without echo and is never accepted as a command-line argument.
+
+``export-student`` and ``delete-student`` answer a family's privacy request (MU-061): the
+export is written owner-only and never over an existing file; the deletion lists what it
+removes and goes ahead only when the student's full name is typed back.
 """
 
 import argparse
 import getpass
+import json
+import os
 import sys
+import uuid
 from collections.abc import Callable, Sequence
 from typing import TextIO
 
@@ -20,6 +29,7 @@ from app.core.config import Settings, get_settings
 from app.core.passwords import PasswordPolicyError, validate_password
 from app.db.session import build_engine, build_session_factory
 from app.schemas.user import FullName, LoginId, MuallimCreate
+from app.services import privacy
 from app.services.users import (
     LoginIdTakenError,
     MuallimAlreadyExistsError,
@@ -142,6 +152,80 @@ def create_muallim_command(
         return EXIT_OK
 
 
+def export_student_command(
+    console: Console, session_factory: sessionmaker[Session], student_id: uuid.UUID, out: str
+) -> int:
+    with session_factory() as db:
+        try:
+            data = privacy.export_student(db, student_id)
+        except privacy.PrivacyStudentNotFoundError:
+            console.warn("No student has that ID; nothing was written.")
+            return EXIT_FAILED
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    counts = ", ".join(
+        f"{len(data[key])} {key}"
+        for key in ("lessons", "attendance", "homework", "mistakes", "revision")
+    )
+    if out == "-":
+        # To standard output, e.g. from Docker:  ... --out - > file  (with umask 077).
+        console.out.write(text)
+        console.warn(f"Exported {data['student']['full_name']} ({counts}).")
+        return EXIT_OK
+    try:
+        # Owner-only, and never replace a file that is already there.
+        handle = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        console.warn(f"{out} already exists; choose another file. Nothing was written.")
+        return EXIT_FAILED
+    except OSError as problem:
+        console.warn(f"Cannot create {out} ({problem.strerror}). Nothing was written.")
+        return EXIT_FAILED
+    with os.fdopen(handle, "w", encoding="utf-8") as file:
+        file.write(text)
+    console.say(f"Exported {data['student']['full_name']} to {out} ({counts}).")
+    console.say("The file holds personal data: hand it over securely, then delete it.")
+    return EXIT_OK
+
+
+def delete_student_command(
+    console: Console, session_factory: sessionmaker[Session], student_id: uuid.UUID
+) -> int:
+    with session_factory() as db:
+        try:
+            plan = privacy.plan_deletion(db, student_id)
+        except privacy.PrivacyStudentNotFoundError:
+            console.warn("No student has that ID; nothing was deleted.")
+            return EXIT_FAILED
+        name = plan.student.full_name
+        console.say(f"This permanently deletes {name} and everything recorded about them:")
+        for key, number in plan.counts.items():
+            console.say(f"  {key.replace('_', ' ')}: {number}")
+        if plan.account_logins:
+            console.say(f"  accounts removed: {', '.join(plan.account_logins)}")
+        if plan.parents_kept:
+            console.say(
+                f"  {plan.parents_kept} parent account(s) kept (linked to other children); "
+                "only the link is removed"
+            )
+        console.say(
+            "Notifications and audit history about them go too. It cannot be undone here; "
+            "backups keep the data until they expire."
+        )
+        typed = console.input(f"Type the student's full name ({name}) to delete: ").strip()
+        if typed != name:
+            console.warn("The name did not match; nothing was deleted.")
+            return EXIT_FAILED
+        try:
+            removed = privacy.delete_student(db, plan)
+            db.commit()
+        except Exception:
+            db.rollback()
+            console.warn("Deletion failed; nothing was deleted.")
+            raise
+        console.say(f"Deleted {name}: " + ", ".join(f"{k} {v}" for k, v in removed.items()))
+        return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
@@ -149,6 +233,18 @@ def build_parser() -> argparse.ArgumentParser:
         "create-muallim",
         help="create the single Muallim account (the password is asked for, never passed)",
     )
+    export = commands.add_parser(
+        "export-student", help="write one student's records to a JSON file (privacy request)"
+    )
+    export.add_argument("student_id", type=uuid.UUID, help="the student's ID")
+    export.add_argument(
+        "--out", required=True, help="file to create (must not exist), or - for standard output"
+    )
+    remove = commands.add_parser(
+        "delete-student",
+        help="permanently delete one student's data and accounts (asks for confirmation)",
+    )
+    remove.add_argument("student_id", type=uuid.UUID, help="the student's ID")
     return parser
 
 
@@ -169,12 +265,16 @@ def main(
     try:
         if args.command == "create-muallim":
             return create_muallim_command(console, session_factory, settings)
+        if args.command == "export-student":
+            return export_student_command(console, session_factory, args.student_id, args.out)
+        if args.command == "delete-student":
+            return delete_student_command(console, session_factory, args.student_id)
         raise AssertionError(args.command)  # pragma: no cover - argparse rejects others
     except CommandAbortedError as stop:
         console.warn(str(stop))
         return EXIT_FAILED
     except (KeyboardInterrupt, EOFError):
-        console.warn("\nCancelled; nothing was created.")
+        console.warn("\nCancelled; nothing was changed.")
         return EXIT_FAILED
     except OperationalError:
         # Never print the connection URL: it contains the database password.

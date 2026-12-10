@@ -15,6 +15,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.db.session import build_engine, build_session_factory
 
 API_PREFIX = "/api/v1"
@@ -61,6 +62,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             expose_headers=[REQUEST_ID_HEADER],
         )
     app.add_middleware(RequestIdMiddleware)
+    app.add_middleware(
+        SecurityHeadersMiddleware,
+        hsts=settings.is_deployed,
+        docs_path=f"{API_PREFIX}/docs" if docs else None,
+    )
 
     register_exception_handlers(app)
     app.include_router(api_router, prefix=API_PREFIX)

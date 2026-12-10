@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.request_id import REQUEST_ID_HEADER, get_request_id
+from app.core.security_headers import header_dict
 
 logger = logging.getLogger(__name__)
 
@@ -130,7 +131,16 @@ async def handle_unexpected_error(request: Request, exc: Exception) -> JSONRespo
         get_request_id(request),
         exc_info=exc,
     )
-    return error_response(request, 500, "INTERNAL_ERROR", "An unexpected error occurred.")
+    # Unhandled errors are answered outside the middleware stack, so add its headers here.
+    settings = getattr(request.app.state, "settings", None)
+    hsts = bool(settings and settings.is_deployed)
+    return error_response(
+        request,
+        500,
+        "INTERNAL_ERROR",
+        "An unexpected error occurred.",
+        headers=header_dict(hsts=hsts),
+    )
 
 
 def register_exception_handlers(app: FastAPI) -> None:

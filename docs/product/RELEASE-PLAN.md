@@ -5,12 +5,12 @@ Each phase is a release increment. A phase ends with a regression run, migration
 | Phase | Release | Goal | Stories | Tag on `main` | Status |
 |---|---|---|---|---|---|
 | 0 | Planning | Architecture, data model, API, permissions, process | MU-001 | `v0.0.0-plan` | Done |
-| 1 | Foundations | Backend + mobile skeleton, login for all roles, role-based navigation | MU-002 – MU-009 | `v0.1.0` | Done (not yet released to `main`) |
-| 2 | People | Students, parents, links, student logins, subjects | MU-010 – MU-019 | `v0.2.0` | Done (not yet released to `main`) |
-| 3 | Daily record | Lesson progress, Today screen, attendance, parent/student views | MU-020 – MU-027 | `v0.3.0` | Done (not yet released to `main`) |
-| 4 | Practice | Homework, mistakes + correction history, revision | MU-028 – MU-038 | `v0.4.0` | Done (not yet released to `main`) |
-| 5 | Insight | Notifications, three dashboards, reports | MU-039 – MU-045 | `v0.5.0` | Done (release PR to `main` open) |
-| 6 | Launch | Deployment, backups, EAS builds, security review, data requests | MU-046 – MU-050 | `v1.0.0` | Backlog |
+| 1 | Foundations | Backend + mobile skeleton, login for all roles, role-based navigation | MU-002 – MU-009 | — (in `v0.5.0`) | Released in `v0.5.0` |
+| 2 | People | Students, parents, links, student logins, subjects | MU-010 – MU-019 | — (in `v0.5.0`) | Released in `v0.5.0` |
+| 3 | Daily record | Lesson progress, Today screen, attendance, parent/student views | MU-020 – MU-027 | — (in `v0.5.0`) | Released in `v0.5.0` |
+| 4 | Practice | Homework, mistakes + correction history, revision | MU-028 – MU-038 | — (in `v0.5.0`) | Released in `v0.5.0` |
+| 5 | Insight | Notifications, three dashboards, reports | MU-039 – MU-045 | `v0.5.0` | Released (2026-12-10) |
+| 6 | Launch | Deployment, backups, EAS builds, security review, data requests | MU-046 – MU-050 | `v1.0.0` | In Progress |
 
 ## Suggested order within Phase 1
 
@@ -50,4 +50,4 @@ Phases 1–4 were finished on `develop` without a release to `main`, so this fir
   - Mobile: `tsc`, eslint `--max-warnings=0`; jest: 294 passed with no console warnings.
 - **Migrations:** on a new empty database, `upgrade head`, `downgrade base`, then `upgrade head` again: 11 steps each way, ending at `0011 (head)`.
 - **Not done:** a recorded manual device pass. The Phase 5 screens (alerts, dashboards, reports) have not been tried by hand on a phone.
-- **Tags:** to be created after the release PR is merged, with the owner's approval.
+- **Merged:** #38 on 2026-12-10. **Tags:** `v0.5.0` on the release merge commit; `v0.0.0-plan` on the Phase 0 commit. The phase tags `v0.1.0` – `v0.4.0` were not created, because those phases were released together in `v0.5.0`.

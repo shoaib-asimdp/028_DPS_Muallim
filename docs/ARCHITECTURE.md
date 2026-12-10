@@ -348,10 +348,10 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
 | SEC10 | Secrets only in environment / EAS secrets; never in Git, bundle, logs or errors | §4.3 |
 | SEC11 | Data minimisation (no DOB, email, photos, audio, video) | DATABASE-DESIGN §6 |
 | SEC12 | Private Muallim notes and voided records never returned to parents/students | ROLE-PERMISSIONS §3 |
-| SEC13 | Official records are never hard-deleted; all Muallim changes audited | DATABASE-DESIGN §5 |
+| SEC13 | Official records are never hard-deleted (except a family's deletion request, by CLI); all Muallim changes audited | DATABASE-DESIGN §5 |
 | SEC14 | Input validated strictly (`extra="forbid"`, lengths, enums); SQL only through SQLAlchemy parameters | §7 |
 | SEC15 | Error responses never leak stack traces, SQL or internal IDs of other students | §7.2 |
 | SEC16 | Nightly encrypted off-site backups; tested restore | §4.5 |
 | SEC17 | Student data export/deletion on request (CLI) | USER-STORIES MU-050 |
-| SEC18 | Dependency audit before release (`pip-audit`, `npm audit`) | USER-STORIES MU-049 |
+| SEC18 | Dependency audit before release (`pip-audit`, `npm audit`) | USER-STORIES MU-049; development/SECURITY-REVIEW.md |
 | SEC19 | Public repository: no real student data in fixtures, seeds, screenshots | development/DEVELOPMENT-WORKFLOW §6 |
