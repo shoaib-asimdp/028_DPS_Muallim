@@ -46,4 +46,4 @@ Pre-launch review for MU-049, run on 2026-12-10 against `develop` after the v0.5
 | R3 | Moderate npm advisories in build and test tooling | Accepted (§1); re-check before each release |
 | R4 | One JWT secret; changing it signs everyone out | Accepted; documented in `DEPLOYMENT.md` §4 |
 | R5 | A deleted student's data stays in backups until they expire | Accepted; the delete command says so, and backups are kept 30 days (MU-047) |
-| R6 | The Phase 5 screens have not had a manual check on a phone | Before launch, with the EAS preview build (MU-048) |
+| R6 | The Phase 5 screens have not had a manual check on a phone | Before launch, with the EAS preview build: the checklist is in `MOBILE-BUILDS.md` §5 |
