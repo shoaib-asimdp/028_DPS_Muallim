@@ -1242,3 +1242,49 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** D8 and the other CHECKs; transitions (409/422); multi-assign all-or-nothing; due list; PC and S isolation; audit.
 **E2E tests:** assign → review → the parent and student see the status (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-056 — Mistakes and corrections (combines MU-030, MU-031, MU-035, MU-037)
+**Epic:** E7 · **Phase:** 4 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As the Muallim, I want to record a student's mistakes (what, where, how serious) and each later check of whether it is corrected, so that we can work on them and see improvement or recurrence. Parents and students see the mistakes to work on and their history.
+
+**Business value:** Targeted teaching and focused practice at home.
+
+**Acceptance criteria**
+1. **Record (MU-030):** `POST /students/{id}/mistakes` takes:
+   - a category (Qur'an: tajweed, makharij, harakat, memorization, fluency; Arabic: grammar, vocabulary, writing; other) and a severity (minor or major);
+   - a description, the noticed date (not in the future), and an optional subject;
+   - an optional location: the same portion rules as lessons, but not required;
+   - an optional linked lesson entry, which must belong to the same student and not be voided (422 otherwise).
+2. **Read:**
+   - The list (filters `status`, `category`, `severity`; paged; newest noticed first) and detail are scoped and looked up by mistake **and** student (PC3).
+   - The detail includes the correction history, newest first.
+3. **Edit and void:**
+   - `PATCH` changes the description, category, severity, subject, noticed date, location and lesson link — never the status.
+   - Void works as for lessons; a voided mistake takes no more checks.
+   - Changes are audited.
+4. **Correction checks (MU-031):**
+   - `POST …/corrections` appends a check `{checked_on, result: not_corrected|improving|corrected, remarks}`. Checks can't be edited or deleted.
+   - The mistake's status follows the **latest** check by date (not corrected → open, improving → improving, corrected → corrected, with `corrected_on`), in the same transaction (V8).
+   - A *not corrected* check after a correction reopens the mistake, and the history shows the recurrence.
+   - A check's date can't be before the mistake was noticed or in the future.
+5. **Parent (MU-035):** a Mistakes screen (from the parent Home) shows the selected child's mistakes with status, location, description and correction history. Major and open mistakes are stated in words.
+6. **Student (MU-037):** the Mistakes tab shows the same view for the student.
+7. **Muallim screens:**
+   - a Mistakes section on the student screen (open count, latest, *Record mistake*, *All mistakes*);
+   - the list with status filter and voided toggle;
+   - record and edit, including a "Record a mistake" button on a lesson entry, which links the lesson and prefills the subject and location;
+   - the mistake screen with *Add check*, the check history, Edit, Void and the change history.
+
+**Backend tasks:** enums, `mistakes` and `mistake_corrections` (migration `0009`); mistakes service; routes.
+**Mobile tasks:** `features/mistakes`; Muallim section, list, record, edit, detail with checks; parent screen; student tab.
+**Database tasks:** migration `0009`:
+- `mistakes` CHECKs: D12; the location rules as for lessons, but optional; non-blank description; void reason.
+- `mistake_corrections`: append-only.
+- Indexes as in DATABASE-DESIGN §3.9–3.10.
+
+**Security considerations:** Muallim writes (403 matrix); scoped reads (PC1–PC3, PC7, S1, S2, S5); cross-student lesson links rejected; voided and `recorded_by` hidden from parents and students.
+**Unit tests:** status from checks; the mistake form.
+**Integration tests:** D12; V8 (status and check together, rollback); latest-by-date status and recurrence; cross-student link; isolation.
+**E2E tests:** record a mistake → add checks → the parent and student see the status and history (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.

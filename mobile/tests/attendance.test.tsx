@@ -335,6 +335,10 @@ describe('attendance by month (MU-023, MU-025)', () => {
         },
       },
       [`GET /students/${AISHA}/parents`]: { status: 200, body: [] },
+      [`GET /students/${AISHA}/mistakes`]: {
+        status: 200,
+        body: { items: [], total: 0, limit: 3, offset: 0 },
+      },
       [`GET /students/${AISHA}/homework`]: {
         status: 200,
         body: { items: [], total: 0, limit: 3, offset: 0 },

@@ -63,6 +63,7 @@ function fakeHomework(initial: Item[]) {
     [`GET /students/${AISHA}`]: { status: 200, body: student(AISHA, 'Aisha Khan') },
     [`GET /students/${AISHA}/parents`]: { status: 200, body: [] },
     [`GET /students/${AISHA}/progress`]: page([]),
+    [`GET /students/${AISHA}/mistakes`]: page([]),
     [`GET /students/${AISHA}/attendance`]: {
       status: 200,
       body: {

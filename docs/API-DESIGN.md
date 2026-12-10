@@ -96,12 +96,12 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Mistakes & corrections
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/mistakes` | S | `?status=&category=&severity=` |
-| POST | `/students/{student_id}/mistakes` | M | |
-| GET | `/students/{student_id}/mistakes/{mistake_id}` | S | includes `corrections[]` history |
-| PATCH | `/students/{student_id}/mistakes/{mistake_id}` | M | description/category/severity only (status changes go through corrections) |
-| POST | `/students/{student_id}/mistakes/{mistake_id}/void` | M | |
-| POST | `/students/{student_id}/mistakes/{mistake_id}/corrections` | M | `{checked_on, result, remarks}`; updates mistake status atomically |
+| GET | `/students/{student_id}/mistakes` | S | `?status=` (repeatable)`&category=&severity=&limit=&offset=`, most recently noticed first; Muallim may add `include_voided=true`. Parents and students never get `recorded_by`, `progress_entry_id`, void fields or voided mistakes (MU-056) |
+| POST | `/students/{student_id}/mistakes` | M | `{category, severity, description, noticed_on? (default today), subject_id?, progress_entry_id?, …location}`; the location uses the lesson portion rules but is optional; a linked lesson must be this student's and not voided |
+| GET | `/students/{student_id}/mistakes/{mistake_id}` | S | includes `corrections[]`, newest first; by mistake **and** student (PC3) |
+| PATCH | `/students/{student_id}/mistakes/{mistake_id}` | M | category, severity, description, noticed date (not after the first check), subject, lesson link and location; never the status (it is not an accepted field); audited |
+| POST | `/students/{student_id}/mistakes/{mistake_id}/void` | M | `{reason}`; voiding twice → 409; voided mistakes take no edits or checks |
+| POST | `/students/{student_id}/mistakes/{mistake_id}/corrections` | M | `{checked_on? (default today), result, remarks}`, append-only; returns the mistake. Its status follows the **latest check by date** (same day: the later entry), in the same transaction (V8); a check can't be before the noticed date or in the future |
 
 ### Revision schedule
 | Method | Path | Access | Notes |
