@@ -1,3 +1,4 @@
+import { activityText, overdueText, whenText } from '@/features/dashboard/text';
 import { badgeText, notificationTarget } from '@/features/notifications/target';
 import {
   firstRescheduleDay,
@@ -496,5 +497,50 @@ describe('notification helpers', () => {
     expect(notificationTarget('student', { type: 'revision_due' })).toBe('/student/revision');
     expect(notificationTarget('student', { type: 'absence_recorded' })).toBeNull();
     expect(notificationTarget('parent', { type: 'general' })).toBeNull();
+  });
+});
+
+describe('dashboard text (MU-059)', () => {
+  const at = (hours: number, day = 10) => new Date(2026, 11, day, hours, 5).toISOString();
+  const now = new Date(2026, 11, 10, 18, 0);
+  const line = (overrides: Record<string, unknown>) => ({
+    action: 'create',
+    entity_type: 'progress_entry',
+    entity_id: 'e1',
+    student_id: 's1',
+    student_name: 'Aisha Khan',
+    count: 1,
+    created_at: at(9),
+    ...overrides,
+  });
+
+  it('says overdue only when something is', () => {
+    expect(overdueText(0)).toBeUndefined();
+    expect(overdueText(2)).toBe('2 overdue');
+  });
+
+  it('gives the time today and the date before that', () => {
+    expect(whenText(at(9), now)).toBe('09:05');
+    expect(whenText(at(14, 9), now)).toBe('9 Dec 2026, 14:05');
+  });
+
+  it('describes each kind of work, merged repeats and unknown actions', () => {
+    expect(activityText(line({}), now)).toEqual({
+      title: 'Lesson recorded',
+      subtitle: 'Aisha Khan · 09:05',
+    });
+    expect(activityText(line({ entity_type: 'revision', count: 4 }), now).subtitle).toBe(
+      'Aisha Khan · ×4 · 09:05',
+    );
+    expect(
+      activityText(
+        line({ entity_type: 'attendance_record', count: 7, student_id: null, student_name: null }),
+        now,
+      ),
+    ).toEqual({ title: 'Attendance marked', subtitle: '7 students · 09:05' });
+    expect(activityText(line({ entity_type: 'mistake', action: 'check' }), now).title).toBe(
+      'Mistake checked',
+    );
+    expect(activityText(line({ action: 'archive' }), now).title).toBe('Record changed');
   });
 });

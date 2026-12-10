@@ -140,6 +140,37 @@ export async function openAccount(role: Role) {
   }
 }
 
+/** A dashboard with nothing in it, as a new class or child would have. */
+export function emptyDashboard(role: Role, studentId = 'c-1', name = 'Aisha Khan') {
+  const none = { present: 0, absent: 0, late: 0, excused: 0 };
+  if (role === 'muallim') {
+    return {
+      role,
+      on: '2026-12-10',
+      students: { active: 0, paused: 0 },
+      attendance: { expected: 0, marked: 0, ...none },
+      homework: { today: 0, overdue: 0 },
+      revision: { today: 0, overdue: 0 },
+      mistakes: { open: 0, open_major: 0 },
+      recent: [],
+    };
+  }
+  return {
+    role,
+    on: '2026-12-10',
+    student: { id: studentId, full_name: name, status: 'active' },
+    latest_lessons: [],
+    lessons_last_30: 0,
+    homework_pending: 0,
+    homework_overdue: 0,
+    next_homework: [],
+    mistakes: { open: 0, open_major: 0 },
+    attendance_month: { ...none, marked: 0, rate: null },
+    revision_overdue: 0,
+    next_revision: [],
+  };
+}
+
 /** Start the app already signed in as `role` (stored tokens + /auth/me) at `initialUrl`. */
 export async function openSignedIn(role: Role, initialUrl: string, routes: Record<string, Route>) {
   mockSecureStore.set(ACCESS_TOKEN_KEY, 'access-token-value');
@@ -148,6 +179,11 @@ export async function openSignedIn(role: Role, initialUrl: string, routes: Recor
     'GET /auth/me': { status: 200, body: user(role) },
     // Parents and students see the unread count in the tab bar or header (MU-058).
     'GET /notifications/unread-count': { status: 200, body: { count: 0 } },
+    // Every role lands on Home, which loads its dashboard (MU-059).
+    'GET /dashboard': (call) => ({
+      status: 200,
+      body: emptyDashboard(role, call.query.get('student_id') ?? undefined),
+    }),
     ...routes,
   });
   await renderRouter({ appDir: 'src/app', overrides: {} }, { initialUrl });

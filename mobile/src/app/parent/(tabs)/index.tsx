@@ -1,26 +1,33 @@
-import { useRouter } from 'expo-router';
-
 import {
   AppText,
-  Button,
-  Card,
   ChoiceChips,
   EmptyState,
+  ErrorState,
   LoadingState,
   Screen,
   StatusChip,
 } from '@/components/ui';
 import { useSelectedChild } from '@/features/children/SelectedChild';
+import { useChildDashboard } from '@/features/dashboard/api';
+import { ChildOverview } from '@/features/dashboard/ChildOverview';
 import { STATUS_TONE, statusLabel } from '@/features/students/status';
 import { t } from '@/i18n';
 
-/** Parent home (MU-018): the chosen child, with a switcher when there are several. */
+/** Parent home (MU-018, MU-059): the chosen child's picture, with a switcher for several. */
 export default function ParentHome() {
   const { children, selected, select, isLoading, refreshing, refresh } = useSelectedChild();
-  const router = useRouter();
+  const dashboard = useChildDashboard(selected?.id, Boolean(selected));
+  const data = dashboard.data?.student.id === selected?.id ? dashboard.data : undefined;
 
   return (
-    <Screen testID="parent-home" refreshing={refreshing} onRefresh={refresh}>
+    <Screen
+      testID="parent-home"
+      refreshing={refreshing || dashboard.isRefetching}
+      onRefresh={() => {
+        refresh();
+        void dashboard.refetch();
+      }}
+    >
       <AppText variant="title">{t('home.parent.title')}</AppText>
       {children.length === 0 && isLoading ? <LoadingState /> : null}
       {children.length === 0 && !isLoading ? (
@@ -35,32 +42,20 @@ export default function ParentHome() {
         />
       ) : null}
       {selected ? (
-        <Card>
+        <>
           <AppText variant="subtitle" testID="selected-child">
             {selected.full_name}
           </AppText>
-          <StatusChip label={statusLabel(selected.status)} tone={STATUS_TONE[selected.status]} />
-          <AppText color="textMuted">
-            {t('children.comingSoon', { name: selected.full_name })}
-          </AppText>
-        </Card>
+          {selected.status !== 'active' ? (
+            <StatusChip label={statusLabel(selected.status)} tone={STATUS_TONE[selected.status]} />
+          ) : null}
+        </>
       ) : null}
-      {selected ? (
-        <Button
-          title={t('mistake.parentLink')}
-          variant="secondary"
-          fullWidth
-          onPress={() => router.push('/parent/mistakes')}
-        />
+      {selected && dashboard.isLoading ? <LoadingState /> : null}
+      {selected && dashboard.isError && !data ? (
+        <ErrorState onRetry={() => void dashboard.refetch()} />
       ) : null}
-      {selected ? (
-        <Button
-          title={t('revision.parentLink')}
-          variant="secondary"
-          fullWidth
-          onPress={() => router.push('/parent/revision')}
-        />
-      ) : null}
+      {data ? <ChildOverview data={data} reader="parent" /> : null}
     </Screen>
   );
 }

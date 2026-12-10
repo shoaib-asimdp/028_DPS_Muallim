@@ -64,10 +64,6 @@ describe('initial route', () => {
     expect(await screen.findByTestId(`${role}-home`)).toBeOnTheScreen();
     expect(screen).toHavePathname(path);
     expect(screen.getByText(title)).toBeOnTheScreen();
-    // Muallim and student homes are placeholders until their dashboards (MU-041, MU-043).
-    if (role !== 'parent') {
-      expect(screen.getByText('Coming soon')).toBeOnTheScreen();
-    }
   });
 });
 

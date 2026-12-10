@@ -362,7 +362,7 @@ describe('parent and student mistakes (MU-035, MU-037)', () => {
       },
     });
     const person = userEvent.setup();
-    await person.press(await screen.findByRole('button', { name: 'Mistakes to work on' }));
+    await person.press(await screen.findByRole('button', { name: /^Mistakes to work on/ }));
 
     expect(await screen.findByRole('heading', { name: 'To work on (1)' })).toBeOnTheScreen();
     const open = screen.getByTestId('mistake-m1');

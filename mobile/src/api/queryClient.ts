@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryClient } from '@tanstack/react-query';
 
 import { isApiError } from './errors';
 
@@ -15,10 +15,15 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
 
 /** Server-data cache (ARCHITECTURE A9). One per signed-in session; cleared on sign-out. */
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    // Dashboards sum up everything, so any saved change makes them stale (MU-059).
+    mutationCache: new MutationCache({
+      onSuccess: () => void client.invalidateQueries({ queryKey: ['dashboard'] }),
+    }),
     defaultOptions: {
       queries: { retry: shouldRetry, staleTime: 30_000 },
       mutations: { retry: false },
     },
   });
+  return client;
 }
