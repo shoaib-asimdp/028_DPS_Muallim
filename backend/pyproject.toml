@@ -26,6 +26,7 @@ dev = [
     "httpx2>=2.18,<2.19",  # HTTP client for FastAPI/Starlette TestClient
     "ruff>=0.17,<0.18",
     "mypy>=2.4,<2.5",
+    "pip-audit>=2.10,<2.11",  # dependency audit before release (MU-061)
 ]
 
 [tool.setuptools.packages.find]

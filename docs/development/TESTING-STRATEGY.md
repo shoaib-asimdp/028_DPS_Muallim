@@ -217,6 +217,27 @@ MU-060 status:
   - `helpers.test.ts`: periods (including across the year end), percentage and rating text, attention thresholds, row summaries.
   - Mutation-checked: the attendance threshold, *No lessons* for paused students, subject lines for a single subject, and marking reports stale after a save.
 
+MU-061 status:
+- **Backend:**
+  - `test_read_scope.py`:
+    - every GET route is discovered and must be classified;
+    - Muallim-only reads → 403 for parents and students;
+    - every read needs sign-in (401);
+    - every student-scoped read, including item routes, is 200 for the linked parent and the student, and 404 for an unlinked parent and for another child.
+  - `test_privacy.py`:
+    - the export holds only that student's data, nothing secret, owner-only, never overwrites;
+    - export to standard output keeps the summary off the JSON; an unwritable path fails cleanly;
+    - a wrong name deletes nothing;
+    - deletion removes every row, account and audit entry about the student (no name left in the audit or notification text), leaves the other child and the Muallim untouched, and stops old sign-ins;
+    - a parent with another child is kept;
+    - no HTTP delete route.
+  - Live run in Docker against the test database: export to standard output (owner-only file), a wrong name refused, deletion removed only that student; the image sends no `server` header.
+  - `tests/unit/test_security_headers.py`: headers on 404/401/422/500, HSTS and hidden docs when deployed, a docs page without CSP in development, and the access-log query filter.
+  - Mutation-checked:
+    - keeping sign-in audit rows of deleted accounts, deleting parents who have other children, exporting `recorded_by`;
+    - accepting any confirmation, writing the export over an existing file or world-readable;
+    - dropping `Cache-Control`, keeping query strings in the access log, and skipping the access check on homework reads.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

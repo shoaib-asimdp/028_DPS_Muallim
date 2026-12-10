@@ -228,7 +228,7 @@ Indexes: (`recipient_user_id`, `created_at` DESC); partial (`recipient_user_id`)
 `id UUID PK`, `user_id FK NOT NULL`, `token_hash CHAR(64) UNIQUE NOT NULL` (SHA-256 of the opaque token — raw token never stored), `expires_at`, `revoked_at NULL`, `replaced_by_id NULL FK self`, `created_at`. Index (`user_id`). Reuse of a revoked token revokes the whole family (bump `token_version`).
 
 ### 3.15 `audit_logs`
-`id BIGINT GENERATED ALWAYS AS IDENTITY PK`, `actor_user_id UUID FK NULL` (`ON DELETE RESTRICT`; NULL for server commands such as `create-muallim`), `action VARCHAR(40)` (`create`, `update`, `void`, `link`, `unlink`, `login`, `password_change`, …), `entity_type VARCHAR(40)`, `entity_id UUID NULL`, `changes JSONB NULL` (before/after of changed fields only; never password hashes), `created_at`. Indexes (`entity_type`, `entity_id`), (`created_at`). Insert-only; the app has no update/delete path for it.
+`id BIGINT GENERATED ALWAYS AS IDENTITY PK`, `actor_user_id UUID FK NULL` (`ON DELETE RESTRICT`; NULL for server commands such as `create-muallim`), `action VARCHAR(40)` (`create`, `update`, `void`, `link`, `unlink`, `login`, `password_change`, …), `entity_type VARCHAR(40)`, `entity_id UUID NULL`, `changes JSONB NULL` (before/after of changed fields only; never password hashes), `created_at`. Indexes (`entity_type`, `entity_id`), (`created_at`). Insert-only; the app has no update/delete path for it, except the `delete-student` command for a family's deletion request (§5).
 
 ## 4. Enum types
 
@@ -242,6 +242,7 @@ Adding enum values later requires an Alembic migration (`ALTER TYPE … ADD VALU
 2. Every create/update/void/link/unlink by the Muallim writes an `audit_logs` row in the same transaction.
 3. Students are archived (`left`), parent accounts deactivated (`is_active = false`); FKs use `RESTRICT` so accidental deletes fail.
 4. Edits to a progress entry are allowed (typo fixes) but audited with before/after values.
+5. **The one exception: a family's deletion request** (MU-061). The `delete-student` server command removes one student's rows from every table, their accounts, parent accounts with no other child, and the audit rows about them, in foreign-key order and in one transaction. It writes a `delete_student_data` audit row holding counts only. There is no HTTP route for it.
 
 ## 6. Data privacy and minimisation
 

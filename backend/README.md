@@ -64,6 +64,48 @@ docker compose run --rm api python -m app.cli create-muallim
 - Running the command again fails without asking anything: the database allows only one Muallim.
 - Each creation writes an `audit_logs` row (role and login ID only).
 
+## Privacy requests: export or delete a student's data (MU-061)
+
+A family can ask for a copy of their child's data, or for it to be deleted. Both are server commands; there is no screen or API for them. Find the student's ID with `docker compose exec db psql -U <user> -d <db> -c "SELECT id, full_name, status FROM students WHERE full_name ILIKE '%<name>%'"`.
+
+```bash
+# 1. Export (always do this first, so the family can have a copy).
+#    In Docker, write to standard output; umask 077 makes the file owner-only.
+(umask 077; docker compose run --rm -T api \
+  python -m app.cli export-student <STUDENT_ID> --out - > <file>.json)
+
+# 2. Delete: lists what will go, then asks you to type the student's full name
+docker compose run --rm api python -m app.cli delete-student <STUDENT_ID>
+```
+
+**Export:**
+- Writes JSON with:
+  - the student, including the Muallim's notes;
+  - their login ID and linked parents;
+  - lessons, including voided ones with the reason;
+  - attendance, homework, mistakes with their checks, revision, notifications.
+- It never contains password hashes, tokens, internal user IDs or other students' data.
+- With a file path (`--out file.json`, outside Docker), the file is created readable only by its owner and an existing file is never overwritten. With `--out -` the JSON goes to standard output and the summary to standard error.
+- Hand it over securely, then delete it from the server.
+
+**Delete:**
+- In one transaction it removes:
+  - the student's records and notifications;
+  - their parent links;
+  - their login account;
+  - parent accounts that have no other child (parents with other children keep their accounts);
+  - all audit history about these, including the accounts' sign-ins.
+- One audit entry, `delete_student_data`, records the counts only.
+- Typing anything other than the exact full name cancels with nothing changed.
+- **Backups still hold the data until they expire** (30 days, MU-047). Tell the family so. Never restore an older backup without deleting the student again.
+- Archiving (`status = left`) is the normal way to stop teaching a student. Delete only when asked.
+
+## Security checks
+
+- `.venv/bin/pip-audit --local` (backend) and `npm audit` (mobile) before each release.
+- Findings and accepted risks: [SECURITY-REVIEW.md](../docs/development/SECURITY-REVIEW.md).
+- Every response carries security headers (`app/core/security_headers.py`), and the access log drops query strings (`app/core/logging.py`).
+
 ## Sign-in API (MU-005 to MU-007)
 
 | Endpoint | Notes |

@@ -5,10 +5,10 @@ Each phase is a release increment. A phase ends with a regression run, migration
 | Phase | Release | Goal | Stories | Tag on `main` | Status |
 |---|---|---|---|---|---|
 | 0 | Planning | Architecture, data model, API, permissions, process | MU-001 | `v0.0.0-plan` | Done |
-| 1 | Foundations | Backend + mobile skeleton, login for all roles, role-based navigation | MU-002 – MU-009 | `v0.1.0` | Released in `v0.5.0` |
-| 2 | People | Students, parents, links, student logins, subjects | MU-010 – MU-019 | `v0.2.0` | Released in `v0.5.0` |
-| 3 | Daily record | Lesson progress, Today screen, attendance, parent/student views | MU-020 – MU-027 | `v0.3.0` | Released in `v0.5.0` |
-| 4 | Practice | Homework, mistakes + correction history, revision | MU-028 – MU-038 | `v0.4.0` | Released in `v0.5.0` |
+| 1 | Foundations | Backend + mobile skeleton, login for all roles, role-based navigation | MU-002 – MU-009 | — (in `v0.5.0`) | Released in `v0.5.0` |
+| 2 | People | Students, parents, links, student logins, subjects | MU-010 – MU-019 | — (in `v0.5.0`) | Released in `v0.5.0` |
+| 3 | Daily record | Lesson progress, Today screen, attendance, parent/student views | MU-020 – MU-027 | — (in `v0.5.0`) | Released in `v0.5.0` |
+| 4 | Practice | Homework, mistakes + correction history, revision | MU-028 – MU-038 | — (in `v0.5.0`) | Released in `v0.5.0` |
 | 5 | Insight | Notifications, three dashboards, reports | MU-039 – MU-045 | `v0.5.0` | Released (2026-12-10) |
 | 6 | Launch | Deployment, backups, EAS builds, security review, data requests | MU-046 – MU-050 | `v1.0.0` | In Progress |
 
