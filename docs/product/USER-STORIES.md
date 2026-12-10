@@ -1887,3 +1887,21 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 6. *Send invitation* without opening the meeting stays available.
 
 **Out of scope:** creating Zoom or Meet meetings through their APIs (the Muallim pastes the student's link once); recording.
+
+### MU-077 — Join the class inside the app
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim (also Student, Parent) · **Priority:** Should
+
+**Story:** As a Muallim, I want *Start meeting* to open the class inside Muallim rather than switching to another app, with one tap to come back.
+
+**Business value:** The Muallim stays in one app during class, and coming back to record the lesson is one tap.
+
+**Acceptance criteria**
+1. *Start Zoom/Google Meet meeting*, the list's logo button and the family's *Join class* open the meeting in an in-app browser: Safari View Controller on iPhone, or a Custom Tab in Muallim's own task on Android. *Done* or Back returns to Muallim.
+2. **Zoom:** a meeting link (`…zoom.us/j/<id>?pwd=…`) opens Zoom's join-from-browser page (`…/wc/join/<id>?pwd=…`), so the class runs in the panel instead of the Zoom app. Personal links open as they are.
+3. **Google Meet:** the link opens as it is.
+4. If no in-app browser is available, the link opens the usual way (the Zoom or Meet app, or the phone's browser).
+5. Works in Expo Go; no new native module.
+
+**Limits:** Google offers no way to embed Meet in another app, so Meet runs as its mobile web page, and a phone may still offer its Meet app. Zoom in a phone browser has fewer features than the Zoom app. A meeting truly built into the app would need an embeddable video service (e.g. Jitsi) and a custom build; that is a later story.
+
+**Out of scope:** embedding Zoom's Meeting SDK; switching video services.

@@ -713,7 +713,8 @@ export const en = {
   'meeting.id': 'Meeting ID {id}',
   'meeting.personal': 'Personal link {id}',
   'meeting.code': 'Meeting code {id}',
-  'meeting.startHint': "Opens {name}'s own meeting and invites them for {minutes} min.",
+  'meeting.startHint':
+    "Opens {name}'s own meeting here in Muallim and invites them for {minutes} min. Tap Done to come back.",
   'meeting.startFor': 'Start {provider} meeting for {name}',
   'meeting.startNotInvited': 'The meeting opened, but {name} was not invited: {reason}',
   'meeting.startFailed': "Couldn't open the meeting: {reason}",

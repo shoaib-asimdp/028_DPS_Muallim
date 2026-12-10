@@ -713,7 +713,8 @@ export const ur: Record<StringKey, string> = {
   'meeting.id': 'میٹنگ آئی ڈی {id}',
   'meeting.personal': 'ذاتی لنک {id}',
   'meeting.code': 'میٹنگ کوڈ {id}',
-  'meeting.startHint': '{name} کی اپنی میٹنگ کھولتا ہے اور {minutes} منٹ کے لیے دعوت دیتا ہے۔',
+  'meeting.startHint':
+    '{name} کی اپنی میٹنگ یہیں ایپ میں کھولتا ہے اور {minutes} منٹ کے لیے دعوت دیتا ہے۔ واپس آنے کے لیے Done دبائیں۔',
   'meeting.startFor': '{name} کے لیے {provider} میٹنگ شروع کریں',
   'meeting.startNotInvited': 'میٹنگ کھل گئی، مگر {name} کو دعوت نہیں گئی: {reason}',
   'meeting.startFailed': 'میٹنگ نہیں کھل سکی: {reason}',

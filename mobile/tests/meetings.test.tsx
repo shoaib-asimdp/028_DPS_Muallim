@@ -1,9 +1,10 @@
 /** MU-069: each student's meeting link, invitations, and joining from the family's home. */
 import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { Alert } from 'react-native';
 
-import { meetingId, timeOf } from '@/features/meetings/format';
+import { inAppMeetingUrl, meetingId, timeOf } from '@/features/meetings/format';
 import { notificationTarget } from '@/features/notifications/target';
 
 import { openSignedIn, user, type Call, type Route } from './appHarness';
@@ -13,11 +14,23 @@ jest.mock('expo-linking', () => ({
   ...jest.requireActual<object>('expo-linking'),
   openURL: jest.fn(() => Promise.resolve(true)),
 }));
+jest.mock('expo-web-browser', () => ({
+  ...jest.requireActual<object>('expo-web-browser'),
+  openBrowserAsync: jest.fn(() => Promise.resolve({ type: 'dismiss' })),
+}));
 const openURL = jest.mocked(Linking.openURL);
-beforeEach(() => openURL.mockClear());
+const openBrowser = jest.mocked(WebBrowser.openBrowserAsync);
+beforeEach(() => {
+  openURL.mockClear();
+  openBrowser.mockClear();
+});
+/** Meetings open inside the app, in Muallim's own task on Android (MU-077). */
+const IN_APP = expect.objectContaining({ createTask: false, showInRecents: false });
 
 const AISHA = '11111111-1111-4111-8111-111111111111';
 const ZOOM_LINK = 'https://us02web.zoom.us/j/81234567890?pwd=AbC123';
+/** Zoom's join-from-browser page for ZOOM_LINK, so the class stays in the app. */
+const ZOOM_IN_APP = 'https://us02web.zoom.us/wc/join/81234567890?pwd=AbC123';
 const MEET_LINK = 'https://meet.google.com/abc-defg-hij';
 const student = (status = 'active') => ({
   id: AISHA,
@@ -149,7 +162,7 @@ describe("the Muallim and a student's online class (MU-069)", () => {
     expect(within(section).queryByRole('button', { name: /Send invitation/ })).toBeNull();
 
     await person.press(within(section).getByRole('button', { name: 'Start Zoom meeting' }));
-    expect(openURL).toHaveBeenCalledWith(ZOOM_LINK);
+    expect(openBrowser).toHaveBeenCalledWith(ZOOM_IN_APP, IN_APP);
     await person.press(within(section).getByRole('button', { name: 'End invitation' }));
     expect(
       await within(section).findByRole('button', { name: 'Send invitation to Aisha Khan' }),
@@ -215,7 +228,7 @@ describe('joining from home (MU-069)', () => {
     await userEvent
       .setup()
       .press(within(card).getByRole('button', { name: 'Join class for Aisha Khan' }));
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(ZOOM_IN_APP, IN_APP));
     const joinedAt = calls.findIndex((c) => c.method === 'POST');
     expect(calls[joinedAt].path).toBe(`/students/${AISHA}/meeting-invitations/inv-1/joined`);
   });
@@ -261,7 +274,7 @@ describe('joining from home (MU-069)', () => {
     const card = await screen.findByTestId(`class-${AISHA}`);
     await userEvent.setup().press(within(card).getByRole('button', { name: /^Join class/ }));
     expect(await within(card).findByText('This class invitation has ended.')).toBeOnTheScreen();
-    expect(openURL).not.toHaveBeenCalled();
+    expect(openBrowser).not.toHaveBeenCalled();
   });
 
   it('opens home from a class notification', () => {
@@ -295,14 +308,16 @@ describe('starting class in one tap (MU-076)', () => {
     );
     await person.press(within(section).getByRole('radio', { name: '90 min' }));
     expect(
-      within(section).getByText("Opens Aisha Khan's own meeting and invites them for 90 min."),
+      within(section).getByText(
+        "Opens Aisha Khan's own meeting here in Muallim and invites them for 90 min. Tap Done to come back.",
+      ),
     ).toBeOnTheScreen();
     const start = within(section).getByRole('button', { name: 'Start Zoom meeting' });
     expect(within(start).getByTestId('brand-zoom', { includeHiddenElements: true })).toBeTruthy();
 
     await person.press(start);
 
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(ZOOM_IN_APP, IN_APP));
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ minutes: 90 }]);
     expect(await within(section).findByText('Invitation open')).toBeOnTheScreen();
   });
@@ -312,7 +327,7 @@ describe('starting class in one tap (MU-076)', () => {
     const { calls, section, person } = await openStudent(fake);
     await within(section).findByText('Invitation open');
     await person.press(within(section).getByRole('button', { name: 'Start Zoom meeting' }));
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(ZOOM_IN_APP, IN_APP));
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 
@@ -324,7 +339,7 @@ describe('starting class in one tap (MU-076)', () => {
     };
     const { section, person } = await openStudent(fake);
     await person.press(await within(section).findByRole('button', { name: 'Start Zoom meeting' }));
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(ZOOM_IN_APP, IN_APP));
     expect(await within(section).findByRole('alert')).toHaveTextContent(
       'The meeting opened, but Aisha Khan was not invited: Try again in a moment.',
     );
@@ -376,7 +391,38 @@ describe('starting class in one tap (MU-076)', () => {
 
     await userEvent.setup().press(start);
 
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(ZOOM_IN_APP, IN_APP));
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.body)).toEqual([{ minutes: 60 }]);
+  });
+});
+
+describe('the meeting opens inside the app (MU-077)', () => {
+  it.each([
+    [ZOOM_LINK, ZOOM_IN_APP],
+    ['https://zoom.us/j/8123456789', 'https://zoom.us/wc/join/8123456789'],
+    ['https://zoom.us/my/ustad.aisha', 'https://zoom.us/my/ustad.aisha'],
+    [MEET_LINK, MEET_LINK],
+    ['https://example.com/j/81234567890', 'https://example.com/j/81234567890'],
+    ['not a link', 'not a link'],
+  ])('opens %s as %s', (url, expected) => {
+    expect(inAppMeetingUrl(url)).toBe(expected);
+  });
+
+  it('opens Google Meet in the in-app browser as it is', async () => {
+    const fake = fakeMeeting({ room: room('google_meet', MEET_LINK) });
+    const { section, person } = await openStudent(fake);
+    await person.press(
+      await within(section).findByRole('button', { name: 'Start Google Meet meeting' }),
+    );
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(MEET_LINK, IN_APP));
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it('falls back to opening the link outside when there is no in-app browser', async () => {
+    openBrowser.mockRejectedValueOnce(new Error('no browser'));
+    const fake = fakeMeeting({ room: room() });
+    const { section, person } = await openStudent(fake);
+    await person.press(await within(section).findByRole('button', { name: 'Start Zoom meeting' }));
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(ZOOM_LINK));
   });
 });
