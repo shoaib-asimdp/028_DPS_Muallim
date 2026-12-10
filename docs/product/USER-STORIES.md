@@ -25,6 +25,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 | E9 | Notifications | MU-039, MU-040, MU-065 |
 | E10 | Dashboards & reports | MU-041 – MU-045, MU-066 |
 | E11 | Release & operations | MU-046 – MU-050 |
+| E12 | Online classes | MU-069 |
 
 ---
 
@@ -1692,4 +1693,32 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Unit tests:** Urdu keys and placeholders match English; dark palette contrast; language resolution; dates in Urdu.
 **Integration tests:** choose Urdu (text, saved, right to left); opens in saved language; follows phone language; Arabic phone stays English; dark follows the phone and can be changed; themed components.
 **Definition of Done:** Standard DoD; Urdu text reviewed by a native speaker before release.
+
+### MU-069 — Online classes with a private meeting link per student
+**Epic:** E12 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Should
+
+**Story:** As a Muallim teaching online, I want each student to have their own Zoom or Google Meet link, and to invite one student at a time, so that only the student I call joins the class.
+
+**Business value:** Classes can be held online without sharing one public link with the whole class; the student joins with one tap from the app.
+
+**Acceptance criteria**
+1. **Each student's link:** on a student's screen, the Muallim saves a meeting link and chooses Zoom or Google Meet.
+   - Only real meeting links are accepted: `https://…zoom.us/j/…` (or `/my/…`) for Zoom, `https://meet.google.com/abc-defg-hij` for Meet.
+   - A link can belong to one student only: the same link on a second student is refused and names nobody.
+   - The link can be changed or removed. Changes are audited.
+2. **Invitation:** *Send invitation* opens the class for that student for 15–180 minutes (60 by default).
+   - The student's login and linked parents get an in-app notification and a push: "Online class for <name>", naming Zoom or Google Meet. The link itself is never in a notification.
+   - A new invitation replaces an open one. Archived students and students without a link can't be invited.
+3. **Joining:** while an invitation is open, the student (and their linked parents) see *Join class* on their home screen; it opens the meeting in Zoom or Meet. The first join is recorded and the Muallim sees "Joined".
+   - No one else sees the link: other students, other families and expired or ended invitations get nothing.
+4. **Muallim:** the student's screen shows the open invitation (until when, joined or not), *Start meeting* (opens the link) and *End invitation*.
+5. **Limits, said in the app:** the app keeps each link private to one student, but Zoom and Meet decide who gets in. The Muallim is told to keep the waiting room on (Zoom) or admit people (Meet).
+
+**Backend tasks:** `meeting_rooms` and `meeting_invitations` tables; room, invitation, end and joined routes; notification type `meeting_invitation`; audit.
+**Mobile tasks:** student meeting section and link screen (Muallim); *Join class* card for student and parent homes; notification label; strings in English and Urdu.
+**Database tasks:** migration 0013 (two tables, a unique link, one open invitation per student, a notification type).
+**Security considerations:** the link is returned only to the Muallim and, while an invitation is open, to that student and their linked parents; never in notifications, pushes or logs; links are scoped through the student (404 outside scope).
+**Unit tests:** link checks for both providers.
+**Integration tests:** save, change, remove, duplicate link; invite, replace, end, expire; who sees the link; joined; notifications without the link; permission matrix; app flows for Muallim, student and parent.
+**Definition of Done:** Standard DoD; checked with a real Zoom and Meet link on a phone.
 
