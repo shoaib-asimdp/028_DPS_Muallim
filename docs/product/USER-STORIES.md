@@ -1385,3 +1385,40 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** each event and its recipients; unlinked parent and archived student receive nothing; rollback removes the notification; withdrawal on void; S4; read-all only affects own.
 **E2E tests:** a lesson is recorded → the parent sees the badge, opens the notification and lands on the child's lessons (component tests through the real router plus a live API run; device run manual).
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-059 — Dashboards (combines MU-041, MU-042, MU-043)
+**Epic:** E10 · **Phase:** 5 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As the Muallim, I want a home screen of today's work, and as a parent or student a home screen of the child's latest lessons, homework, mistakes, attendance and revision, so that everyone knows at a glance what needs attention.
+
+**Business value:** Daily planning for the Muallim; a quick check-in for families.
+
+**Acceptance criteria**
+1. **`GET /dashboard`** returns one payload per role, told apart by `role`. `?on=` is the caller's today (default: the server's).
+2. **Muallim (MU-041):**
+   - active and paused students;
+   - today's register (expected, marked, and present/absent/late/excused);
+   - homework due today and overdue;
+   - revision due today and overdue;
+   - open and open-major mistakes.
+   - All of these leave out archived students.
+   - Recent work: up to 8 lines, newest first. Repeats for one student (a scheduled week) and a marked class are merged with a count.
+3. **Parent (MU-042):**
+   - `?student_id=` for a linked child (404 otherwise, PC5); the default is the first child by name.
+   - The payload has the latest 3 lessons and the lessons in the last 30 days; pending and overdue homework with the next 3 by due date; open and major mistakes; attendance this month; overdue revision with the next 3.
+   - No voided records and no private fields.
+4. **Student (MU-043):** the same view for themself; another `student_id` → 404.
+5. **Mobile:**
+   - **Muallim Home:** tiles for students, today's attendance, homework, revision and major mistakes, each opening its screen. Attention is stated in words (e.g. "2 overdue"). Then the recent work list.
+   - **Parent Home:** the child switcher, then that child's tiles and lists, each leading to the detailed tab or screen.
+   - **Student Home:** the same for themself.
+   - Loading, error (retry), empty and pull-to-refresh states.
+
+**Backend tasks:** dashboard service (aggregate queries reusing the due lists and register); `GET /dashboard`.
+**Mobile tasks:** `features/dashboard` (stat tiles, sections); the three Home tabs.
+**Database tasks:** None (existing indexes).
+**Security considerations:** PC5; S-series; public schemas only for parents and students.
+**Unit tests:** stat tile text; activity lines.
+**Integration tests:** counts against fixtures; PC5; student cannot pass another `student_id`; voided and archived left out; activity merging.
+**E2E tests:** each role's Home loads and leads to the detail screens (component tests through the real router plus a live API run; device run manual).
+**Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
