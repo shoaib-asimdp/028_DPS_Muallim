@@ -7,6 +7,7 @@ from app.api.v1 import (
     health,
     homework,
     mistakes,
+    notifications,
     parents,
     progress,
     revision,
@@ -31,3 +32,4 @@ api_router.include_router(homework.router)
 api_router.include_router(mistakes.router)
 api_router.include_router(revision.due_router)
 api_router.include_router(revision.router)
+api_router.include_router(notifications.router)

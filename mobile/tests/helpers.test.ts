@@ -1,3 +1,4 @@
+import { badgeText, notificationTarget } from '@/features/notifications/target';
 import {
   firstRescheduleDay,
   spreadPages,
@@ -477,5 +478,23 @@ describe('revision helpers', () => {
     expect(early.ok ? {} : early.errors).toEqual({
       scheduled_for: 'Choose a later day than the one it was scheduled for.',
     });
+  });
+});
+
+describe('notification helpers', () => {
+  it('shows a badge only for unread notifications, capped at 99+', () => {
+    expect(badgeText(undefined)).toBeUndefined();
+    expect(badgeText(0)).toBeUndefined();
+    expect(badgeText(7)).toBe('7');
+    expect(badgeText(150)).toBe('99+');
+  });
+
+  it("opens each kind on the reader's screen", () => {
+    expect(notificationTarget('parent', { type: 'absence_recorded' })).toBe('/parent/attendance');
+    expect(notificationTarget('parent', { type: 'mistake_corrected' })).toBe('/parent/mistakes');
+    expect(notificationTarget('student', { type: 'progress_recorded' })).toBe('/student/lessons');
+    expect(notificationTarget('student', { type: 'revision_due' })).toBe('/student/revision');
+    expect(notificationTarget('student', { type: 'absence_recorded' })).toBeNull();
+    expect(notificationTarget('parent', { type: 'general' })).toBeNull();
   });
 });

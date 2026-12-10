@@ -33,12 +33,12 @@ describe('N2: each role lands on its own tabs', () => {
 });
 
 it('placeholder tabs say what is coming', async () => {
-  await openSignedIn('parent', '/', {});
-  await screen.findByTestId('parent-home');
+  await openSignedIn('muallim', '/', {});
+  await screen.findByTestId('muallim-home');
 
-  await userEvent.setup().press(screen.getByLabelText(/^Alerts, tab/));
+  await userEvent.setup().press(screen.getByLabelText(/^Reports, tab/));
 
-  expect(await screen.findByText('Notifications will appear here.')).toBeOnTheScreen();
+  expect(await screen.findByText('Student and class reports will appear here.')).toBeOnTheScreen();
 });
 
 it('N3: a parent opening a Muallim URL lands on their own home', async () => {

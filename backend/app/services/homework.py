@@ -15,6 +15,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Homework, HomeworkStatus, Student, StudentStatus, Subject, User, UserRole
+from app.services import notifications
 from app.services.audit import record_audit
 from app.services.progress import changed_values
 
@@ -124,6 +125,7 @@ def _add(db: Session, actor: User, student: Student, data: dict[str, Any]) -> Ho
     db.add(item)
     db.flush()
     _audit(db, actor, item, "create", {"after": _audit_values(item)})
+    notifications.homework_assigned(db, student, item)
     return item
 
 
@@ -276,6 +278,7 @@ def update(db: Session, actor: User, item: Homework, changes: dict[str, Any]) ->
         raise HomeworkRuleError(problems)
 
     before = _audit_values(item)
+    first_review = item.status is HomeworkStatus.ASSIGNED and status is not HomeworkStatus.ASSIGNED
     for field in CONTENT_FIELDS:
         if field in changes:
             setattr(item, field, changes[field])
@@ -284,6 +287,10 @@ def update(db: Session, actor: User, item: Homework, changes: dict[str, Any]) ->
     diff = changed_values(before, _audit_values(item))
     if diff:
         _audit(db, actor, item, "update", diff)
+    if first_review:
+        student = db.get(Student, item.student_id)
+        if student is not None:
+            notifications.homework_reviewed(db, student, item)
     db.flush()
     db.refresh(item)
     return item
@@ -295,6 +302,7 @@ def void(db: Session, actor: User, item: Homework, *, reason: str) -> Homework:
     item.voided_at = datetime.now(UTC)
     item.void_reason = reason
     _audit(db, actor, item, "void", {"after": {"void_reason": reason}})
+    notifications.withdraw(db, "homework", item.id)
     db.flush()
     db.refresh(item)
     return item

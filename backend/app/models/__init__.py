@@ -15,6 +15,7 @@ from app.models.mistake import (
     MistakeSeverity,
     MistakeStatus,
 )
+from app.models.notification import Notification, NotificationType
 from app.models.progress import LessonOutcome, LessonType, ProgressEntry
 from app.models.refresh_token import RefreshToken
 from app.models.revision import RevisionItem, RevisionStatus
@@ -38,6 +39,8 @@ __all__ = [
     "MistakeCorrection",
     "MistakeSeverity",
     "MistakeStatus",
+    "Notification",
+    "NotificationType",
     "ParentStudentLink",
     "ProgressEntry",
     "QuranSurah",

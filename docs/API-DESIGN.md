@@ -129,10 +129,10 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 ### Notifications
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/notifications` | A | own only; `?unread=true` |
-| GET | `/notifications/unread-count` | A | |
-| POST | `/notifications/{notification_id}/read` | A | 404 if not own |
-| POST | `/notifications/read-all` | A | |
+| GET | `/notifications` | A | own only, newest first; `?unread=true&limit=&offset=` (MU-058) |
+| GET | `/notifications/unread-count` | A | `{count}` |
+| POST | `/notifications/{notification_id}/read` | A | 404 if not own (S4); reading again keeps the first `read_at`. Self-service: allowed for parents and students |
+| POST | `/notifications/read-all` | A | `{updated}`; only your own |
 
 ### Audit
 | Method | Path | Access | Notes |
@@ -162,11 +162,13 @@ Content-Type: application/json
 
 | Event | Recipients |
 |---|---|
-| Progress entry created | linked parents + student login |
-| Homework assigned / reviewed | linked parents + student |
-| Mistake recorded (major) / corrected | linked parents + student |
-| Absence recorded | linked parents |
-| Revision items scheduled | student |
+| Progress entry created (single or Today bulk) | linked parents + student login |
+| Homework assigned (one or several students) / first review | linked parents + student |
+| Mistake recorded (major only) / a check moves it to corrected | linked parents + student |
+| Attendance newly marked absent | linked parents |
+| Revision items scheduled (one per batch) | student |
+
+Recipients are **active** accounts only; archived students generate none. Text names the child and the record, never private notes. Voiding a lesson, homework or mistake deletes its notifications (MU-058).
 
 In-app only in v1. Expo push (via a `push_tokens` table and the Expo push API, sent after commit) is a later phase.
 

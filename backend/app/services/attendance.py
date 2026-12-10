@@ -14,6 +14,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import AttendanceRecord, AttendanceStatus, Student, StudentStatus, User
+from app.services import notifications
 from app.services.audit import record_audit
 
 
@@ -87,6 +88,7 @@ def mark_day(
     saved = []
     for mark in marks:
         record = existing.get(mark["student_id"])
+        was_absent = record is not None and record.status is AttendanceStatus.ABSENT
         after = {"status": mark["status"].value, "remarks": mark.get("remarks")}
         if record is None:
             record = AttendanceRecord(
@@ -124,6 +126,8 @@ def mark_day(
                 entity_id=record.id,
                 changes=changes,
             )
+        if mark["status"] is AttendanceStatus.ABSENT and not was_absent:
+            notifications.absence_recorded(db, students[mark["student_id"]], record)
         saved.append(record)
     db.flush()
     return saved

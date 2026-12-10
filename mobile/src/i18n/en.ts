@@ -485,6 +485,16 @@ export const en = {
   'history.field.completed_on': 'day done',
   'history.field.rescheduled_to': 'moved to',
   'history.field.rescheduled_from': 'moved from',
+  'alerts.none': 'No notifications yet',
+  'alerts.noneHelp.parent':
+    'You will be told here when lessons, homework, mistakes or absences are recorded.',
+  'alerts.noneHelp.student':
+    'You will be told here when lessons, homework, mistakes or revision are recorded.',
+  'alerts.unreadCount': '{count} unread',
+  'alerts.allRead': 'All read',
+  'alerts.markAll': 'Mark all as read',
+  'alerts.new': 'New',
+  'alerts.withCount': 'Alerts ({count})',
 } as const;
 
 export type StringKey = keyof typeof en;
