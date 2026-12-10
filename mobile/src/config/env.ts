@@ -66,6 +66,14 @@ export function parseConfig(publicEnv: PublicEnv): AppConfig {
   return { env, apiUrl };
 }
 
+/**
+ * The privacy policy page (MU-063), served by the same server as the API: the API address
+ * without its /api/v1 prefix, plus /privacy. Store listings link to the same page.
+ */
+export function privacyPolicyUrl(apiUrl: string): string {
+  return `${apiUrl.slice(0, apiUrl.length - API_PREFIX.length)}/privacy`;
+}
+
 /** Read the EXPO_PUBLIC_* variables (static references so Expo can inline them). */
 export function readPublicEnv(): PublicEnv {
   return {

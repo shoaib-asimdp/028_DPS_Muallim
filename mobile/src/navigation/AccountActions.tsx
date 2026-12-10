@@ -5,7 +5,9 @@ import { useAuth } from '@/auth';
 import { Button } from '@/components/ui';
 import { t } from '@/i18n';
 
-/** Change password and sign out; shown on the Muallim's More tab and the parent/student Profile. */
+import { PrivacyPolicyLink } from './PrivacyPolicyLink';
+
+/** Change password, sign out and the privacy policy; shown on the Muallim's More tab and the parent/student Profile. */
 export function AccountActions() {
   const { signOut } = useAuth();
   const router = useRouter();
@@ -40,6 +42,7 @@ export function AccountActions() {
         disabled={signingOut}
         onPress={() => handleSignOut(true)}
       />
+      <PrivacyPolicyLink />
     </>
   );
 }

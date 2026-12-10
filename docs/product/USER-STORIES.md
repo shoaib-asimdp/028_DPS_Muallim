@@ -1531,3 +1531,28 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 **Integration tests:** 429 after the limit; addresses counted separately; the limit resets.
 **E2E tests:** local production stack smoke test and backup/restore round trip (recorded); staging host smoke test after the owner provides one.
 **Definition of Done:** Standard DoD, plus each covered story marked Done in the backlog.
+
+### MU-063 — Privacy policy and store privacy details
+**Epic:** E11 · **Phase:** 6 · **Role:** Muallim, Parent, Student · **Priority:** Must
+
+**Story:** As a parent, I want to read how my child's data is used, from the app and from its store page, so that I can trust the app with it.
+
+**Business value:** Both app stores require a privacy policy; families get a clear answer.
+
+**Acceptance criteria**
+1. **The page:** Caddy serves a privacy policy page at `/privacy` on the API domain.
+   - It covers what is collected, why, who can see it, retention (records, backups, logs), children, requests (export, correction, deletion), security and contact.
+   - The operator's name and contact come from `deploy/.env.prod`, and the stack refuses to start without them.
+2. **In the app:** a *Privacy policy* link on the sign-in screen and in the account section of each role opens `<API origin>/privacy`.
+3. **Store answers:** `docs/product/STORE-PRIVACY.md` gives the answers for App Store *App Privacy*, Google Play *Data safety*, age rating and the children's-data notes.
+4. **Log retention:** container logs rotate by size, so server logs are kept for a bounded time.
+5. **Verification:** the page is checked on the local production stack, with its headers and a missing setting refused.
+
+**Backend tasks:** none (Caddy and compose only).
+**Mobile tasks:** privacy link and the URL helper.
+**Database tasks:** none.
+**Security considerations:** the page sends no scripts (strict CSP); no personal details in the repository.
+**Unit tests:** privacy URL from the API URL.
+**Integration tests:** the link opens the right URL on the sign-in screen and in the account section.
+**E2E tests:** the page on the local production stack.
+**Definition of Done:** Standard DoD; the owner reviews the policy text before launch.

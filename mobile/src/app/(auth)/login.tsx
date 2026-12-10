@@ -5,6 +5,7 @@ import { isApiError } from '@/api';
 import { useAuth, validateLoginForm, type LoginFormErrors } from '@/auth';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { t } from '@/i18n';
+import { PrivacyPolicyLink } from '@/navigation/PrivacyPolicyLink';
 import { SecureStorageError } from '@/services/secureStorage';
 
 /** Maps the API's field names onto this form's fields. */
@@ -110,6 +111,7 @@ export default function LoginScreen() {
           onPress={() => void submit()}
         />
       </Card>
+      <PrivacyPolicyLink />
     </Screen>
   );
 }

@@ -11,8 +11,27 @@
 	# Do not announce the server software.
 	header -Server
 
-	reverse_proxy api:8000 {
-		header_down -Server
+	# The privacy policy (MU-063): a static page with the operator's name and contact filled
+	# in from the environment. It runs no scripts.
+	handle /privacy {
+		rewrite * /privacy.html
+		templates
+		header {
+			Content-Type "text/html; charset=utf-8"
+			Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+		}
+		file_server {
+			root /srv/site
+		}
+	}
+
+	handle {
+		reverse_proxy api:8000 {
+			header_down -Server
+		}
 	}
 
 	# Access log on stdout (docker logs). Query strings can carry personal data (a name
