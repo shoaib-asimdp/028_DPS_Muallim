@@ -26,9 +26,9 @@ function contrast(foreground: string, background: string): number {
 
 describe('theme tokens', () => {
   it('exposes the documented palette as 6-digit hex colours', () => {
-    expect(colors.primary).toBe('#0B6E4F');
-    expect(colors.background).toBe('#F4F6F1');
-    expect(colors.text).toBe('#132019');
+    expect(colors.primary).toBe('#2155D6');
+    expect(colors.background).toBe('#F3F6FB');
+    expect(colors.text).toBe('#0F172A');
     for (const value of Object.values(colors)) {
       expect(value).toMatch(/^#[0-9A-F]{6}$/);
     }
@@ -41,7 +41,7 @@ describe('theme tokens', () => {
   });
 
   it('defines radii, layout constants and a 44pt minimum touch target', () => {
-    expect(radius).toEqual({ input: 6, card: 12, pill: 999 });
+    expect(radius).toEqual({ input: 10, card: 16, pill: 999 });
     expect(layout.minTouchTarget).toBeGreaterThanOrEqual(44);
     expect(layout.screenPadding).toBe(spacing.lg);
   });
@@ -78,6 +78,11 @@ describe('theme tokens', () => {
     ['textMuted', 'secondaryMuted'],
     // MU-072: the header on the page, the accent on cards and the page.
     ['onHeader', 'header'],
+    // MU-074: the blue welcome card, at both ends of its gradient.
+    ['onHero', 'hero'],
+    ['onHero', 'heroEnd'],
+    ['onHeroMuted', 'hero'],
+    ['onHeroMuted', 'heroEnd'],
     ['primary', 'primaryMuted'],
     ['accent', 'surface'],
     ['primary', 'background'],

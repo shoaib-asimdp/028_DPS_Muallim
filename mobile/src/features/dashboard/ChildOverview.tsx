@@ -60,12 +60,14 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
       <TileGrid>
         <StatTile
           testID="tile-lessons"
+          icon="lessons"
           label={t('dash.lessons30')}
           value={data.lessons_last_30}
           onPress={() => router.push(go.lessons)}
         />
         <StatTile
           testID="tile-homework"
+          icon="homework"
           label={t('dash.homeworkToDo')}
           value={data.homework_pending}
           detail={overdueText(data.homework_overdue)}
@@ -74,6 +76,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
         />
         <StatTile
           testID="tile-mistakes"
+          icon="mistakes"
           label={t('dash.mistakesOpen')}
           value={data.mistakes.open}
           detail={
@@ -86,6 +89,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
         />
         <StatTile
           testID="tile-attendance"
+          icon="attendance"
           label={t('dash.attendanceMonth')}
           value={month.rate === null ? t('dash.noneYet') : `${month.rate}%`}
           detail={month.absent ? t('dash.absent', { count: month.absent }) : undefined}
@@ -94,6 +98,7 @@ export function ChildOverview({ data, reader }: { data: ChildDashboard; reader: 
         />
         <StatTile
           testID="tile-revision"
+          icon="revision"
           label={t('dash.revisionOverdue')}
           value={data.revision_overdue}
           detail={

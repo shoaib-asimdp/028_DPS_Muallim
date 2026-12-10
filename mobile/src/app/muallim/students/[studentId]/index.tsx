@@ -8,11 +8,11 @@ import {
   Avatar,
   Button,
   Card,
+  HomeHero,
   EmptyState,
   ErrorState,
   LoadingState,
   Screen,
-  StatusChip,
 } from '@/components/ui';
 import { StudentLoginSection, StudentParents } from '@/features/accounts/StudentAccounts';
 import { StudentAttendance } from '@/features/attendance/StudentAttendance';
@@ -22,7 +22,7 @@ import { StudentMistakes } from '@/features/mistakes/StudentMistakes';
 import { StudentRevision } from '@/features/revision/StudentRevision';
 import { StudentLessons } from '@/features/progress/StudentLessons';
 import { useStudent, useUpdateStudent } from '@/features/students/api';
-import { STATUS_TONE, statusLabel } from '@/features/students/status';
+import { statusLabel } from '@/features/students/status';
 import { t } from '@/i18n';
 import { spacing } from '@/theme';
 import { formatDate, todayIso } from '@/utils/dates';
@@ -94,18 +94,13 @@ export default function StudentScreen() {
   return (
     <Screen testID="student-detail">
       <Stack.Screen options={{ title: data.full_name }} />
-      <View style={styles.profile}>
-        <Avatar name={data.full_name} size={56} />
-        <View style={styles.who}>
-          <AppText variant="title">{data.full_name}</AppText>
-          <View style={styles.meta}>
-            <StatusChip label={statusLabel(data.status)} tone={STATUS_TONE[data.status]} />
-            <AppText variant="bodySmall" color="textMuted">
-              {t('student.enrolled', { date: formatDate(data.enrolled_on) })}
-            </AppText>
-          </View>
-        </View>
-      </View>
+      <HomeHero
+        testID="student-hero"
+        leading={<Avatar name={data.full_name} size={60} />}
+        eyebrow={statusLabel(data.status)}
+        title={data.full_name}
+        subtitle={t('student.enrolled', { date: formatDate(data.enrolled_on) })}
+      />
       {data.left_on || data.muallim_notes ? (
         <Card>
           {data.left_on ? (
@@ -172,9 +167,6 @@ export default function StudentScreen() {
 
 const styles = StyleSheet.create({
   field: { gap: spacing.xs },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  who: { flex: 1, gap: spacing.xs },
-  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
 });

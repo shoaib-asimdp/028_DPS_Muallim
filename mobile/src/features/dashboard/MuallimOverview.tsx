@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 
-import { AppText, ListGroup, ListRow } from '@/components/ui';
+import { AppText, IconSquare, ListGroup, ListRow } from '@/components/ui';
 import { t } from '@/i18n';
 
-import { StatTile, TileGrid } from './StatTile';
-import { activityText, dueDetail } from './text';
+import { QuickActions } from './QuickActions';
+import { SectionTitle, StatTile, TileGrid } from './StatTile';
+import { activityIcon, activityText, dueDetail } from './text';
 import type { MuallimDashboard } from './types';
 
 /** The Muallim's day: class counts that open their screens, then recent work (MU-041). */
@@ -13,9 +14,12 @@ export function MuallimOverview({ data }: { data: MuallimDashboard }) {
   const { students, attendance, homework, revision, mistakes } = data;
   return (
     <>
+      <QuickActions />
+      <SectionTitle title={t('dash.today')} />
       <TileGrid>
         <StatTile
           testID="tile-students"
+          icon="students"
           label={t('dash.students')}
           value={students.active}
           detail={students.paused ? t('dash.paused', { count: students.paused }) : undefined}
@@ -23,6 +27,7 @@ export function MuallimOverview({ data }: { data: MuallimDashboard }) {
         />
         <StatTile
           testID="tile-attendance"
+          icon="attendance"
           label={t('dash.attendanceToday')}
           value={t('dash.ofTotal', { count: attendance.marked, total: attendance.expected })}
           detail={
@@ -37,6 +42,7 @@ export function MuallimOverview({ data }: { data: MuallimDashboard }) {
         />
         <StatTile
           testID="tile-homework"
+          icon="homework"
           label={t('dash.homeworkDue')}
           value={homework.today}
           detail={dueDetail(homework)}
@@ -45,6 +51,7 @@ export function MuallimOverview({ data }: { data: MuallimDashboard }) {
         />
         <StatTile
           testID="tile-revision"
+          icon="revision"
           label={t('dash.revisionDue')}
           value={revision.today}
           detail={dueDetail(revision)}
@@ -53,6 +60,7 @@ export function MuallimOverview({ data }: { data: MuallimDashboard }) {
         />
         <StatTile
           testID="tile-mistakes"
+          icon="mistakes"
           label={t('dash.majorMistakes')}
           value={mistakes.open_major}
           detail={t('dash.openAll', { count: mistakes.open })}
@@ -69,6 +77,7 @@ export function MuallimOverview({ data }: { data: MuallimDashboard }) {
               testID={`activity-${index}`}
               title={text.title}
               subtitle={text.subtitle}
+              leading={<IconSquare name={activityIcon(item.entity_type)} />}
               onPress={
                 studentId
                   ? () =>

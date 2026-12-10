@@ -13,8 +13,8 @@ export type SpacingToken = keyof typeof spacing;
 
 /** Corner radii: inputs, cards, pills/chips. */
 export const radius = {
-  input: 6,
-  card: 12,
+  input: 10,
+  card: 16,
   pill: 999,
 } as const;
 

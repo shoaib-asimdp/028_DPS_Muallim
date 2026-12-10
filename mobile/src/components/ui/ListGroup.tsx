@@ -1,7 +1,7 @@
 import { Children, createContext, isValidElement, useContext, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
+import { layout, radius, raised, spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -41,14 +41,16 @@ export function ListGroup({ title, action, children, testID }: Props) {
         </View>
       ) : null}
       {rows.length ? (
-        <View style={styles.group}>
-          <InGroup.Provider value>
-            {rows.map((row, index) => (
-              <View key={row.key ?? index} style={index > 0 ? styles.divided : undefined}>
-                {row}
-              </View>
-            ))}
-          </InGroup.Provider>
+        <View style={styles.lifted}>
+          <View style={styles.group}>
+            <InGroup.Provider value>
+              {rows.map((row, index) => (
+                <View key={row.key ?? index} style={index > 0 ? styles.divided : undefined}>
+                  {row}
+                </View>
+              ))}
+            </InGroup.Provider>
+          </View>
         </View>
       ) : null}
     </View>
@@ -99,6 +101,7 @@ const makeStyles = (colors: Palette) =>
       borderColor: colors.border,
       overflow: 'hidden',
     },
+    lifted: { borderRadius: radius.card, backgroundColor: colors.surface, ...raised(colors) },
     divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
     item: {
       backgroundColor: colors.surface,
