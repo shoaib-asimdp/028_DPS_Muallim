@@ -248,6 +248,18 @@ MU-062 status:
   - The production stack and a backup → restore round trip were run locally; the record is in `DEPLOYMENT.md` §8.
   - The check on a real server is still to do.
 
+MU-048 status:
+- **Mobile:**
+  - `tests/appConfig.test.ts`: name and store ID per variant, shared settings kept from `app.json`, no special encryption, unknown variant or mismatched `EXPO_PUBLIC_ENV` refused.
+  - The same `tests/appConfig.test.ts` checks that build and start-up accept and refuse the same API addresses.
+  - Mutation-checked: allowing `http`, and one name for every variant.
+- **Build checks:**
+  - `expo-doctor`: 20/20 passed.
+  - `expo prebuild` in a throwaway copy: IDs, iOS encryption flag and HTTPS-only setting, Android permissions.
+  - The production JavaScript bundle holds the API address and no private backend values.
+  - The record is in `MOBILE-BUILDS.md` §7.
+- **To do:** cloud builds and the phone check of `MOBILE-BUILDS.md` §5 on one Android phone and one iPhone. They need the owner's accounts and the production server.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.
