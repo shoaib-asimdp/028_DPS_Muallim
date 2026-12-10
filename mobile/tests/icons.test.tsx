@@ -4,26 +4,47 @@ import { I18nManager, StyleSheet } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Icon, ICONS, ListRow } from '@/components/ui';
 
+import { colors } from '@/theme';
+
 import { openSignedIn } from './appHarness';
 
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
-// Every Material Symbol name expo-symbols can draw (its own list, read by path).
-const androidSymbols = new Set(
-  Object.keys(
-    jest.requireActual<Record<string, unknown>>(
-      '../node_modules/expo-symbols/build/android/symbols.json',
-    ),
-  ),
-);
+// MU-073: the icons are Lucide SVGs, downloaded into assets/icons/lucide with their licence.
+declare const __dirname: string;
+const fs = jest.requireActual<{
+  readFileSync: (file: string, encoding: 'utf8') => string;
+  existsSync: (file: string) => boolean;
+}>('fs');
+const lucide = `${__dirname}/../assets/icons/lucide`;
 
-it('uses only Material Symbols that exist, so no icon is blank on Android', () => {
-  const missing = Object.entries(ICONS)
-    .filter(([, symbol]) => !androidSymbols.has(symbol.android))
-    .map(([name]) => name);
-  expect(missing).toEqual([]);
+it('draws every icon from a downloaded Lucide SVG, licence included', () => {
+  const listed = fs
+    .readFileSync(`${lucide}/icons.txt`, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((row: string) => row.split(' '));
+  expect(listed.map(([name]) => name).sort()).toEqual(Object.keys(ICONS).sort());
+  for (const [, file] of listed) {
+    expect(fs.existsSync(`${lucide}/${file}.svg`)).toBe(true);
+  }
+  expect(fs.readFileSync(`${lucide}/LICENSE`, 'utf8')).toContain('ISC License');
+  for (const shapes of Object.values(ICONS)) expect(shapes.length).toBeGreaterThan(0);
+});
+
+it('draws in the theme colour, or the tint it is given', async () => {
+  await render(
+    <>
+      <Icon name="books" color="primary" />
+      <Icon name="home" tint="#123456" />
+    </>,
+  );
+  const books = screen.getByTestId('icon-books', { includeHiddenElements: true });
+  const home = screen.getByTestId('icon-home', { includeHiddenElements: true });
+  expect(books.props.stroke).toBe(colors.primary);
+  expect(home.props.stroke).toBe('#123456');
 });
 
 it('hides icons from screen readers: the text beside them says the same', async () => {
