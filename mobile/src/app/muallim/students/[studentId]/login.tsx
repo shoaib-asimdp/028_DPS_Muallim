@@ -74,7 +74,6 @@ export default function CreateStudentLogin() {
           ) : null}
           <Button
             title={t('student.login.create')}
-            icon="password"
             loading={create.isPending}
             fullWidth
             onPress={() => void submit()}

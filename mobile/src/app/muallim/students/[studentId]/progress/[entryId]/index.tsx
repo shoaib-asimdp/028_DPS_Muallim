@@ -153,14 +153,12 @@ export default function LessonEntry() {
         <>
           <Button
             title={t('common.edit')}
-            icon="edit"
             variant="secondary"
             fullWidth
             onPress={() => router.push(`/muallim/students/${studentId}/progress/${entryId}/edit`)}
           />
           <Button
             title={t('mistake.fromThisLesson')}
-            icon="mistakes"
             variant="secondary"
             fullWidth
             onPress={() =>

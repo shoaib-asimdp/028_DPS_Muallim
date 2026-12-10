@@ -51,7 +51,6 @@ export function OutboxPanel() {
           ))}
           <Button
             title={t('offline.sendNow')}
-            icon="send"
             variant="secondary"
             loading={sending}
             onPress={() => void sendNow()}

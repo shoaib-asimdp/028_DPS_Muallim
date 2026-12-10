@@ -7,7 +7,6 @@ import {
   EmptyState,
   ErrorState,
   ListRow,
-  type IconName,
   LoadingState,
   StatusChip,
 } from '@/components/ui';
@@ -23,7 +22,7 @@ import {
   useUnreadCount,
 } from './api';
 import { notificationTarget } from './target';
-import type { AppNotification, NotificationType } from './types';
+import type { AppNotification } from './types';
 
 type Props = {
   reader: 'parent' | 'student';
@@ -34,17 +33,6 @@ type Props = {
 /** Your notifications, newest first; tap one to read it and open its screen (MU-040). */
 
 /** Each kind of notification's icon (MU-071). */
-const NOTIFICATION_ICONS: Record<NotificationType, IconName> = {
-  homework_assigned: 'homework',
-  homework_reviewed: 'done',
-  progress_recorded: 'lessons',
-  mistake_recorded: 'mistakes',
-  mistake_corrected: 'done',
-  absence_recorded: 'attendance',
-  revision_due: 'revision',
-  meeting_invitation: 'video',
-  general: 'alerts',
-};
 export function NotificationList({ reader, beforeOpen }: Props) {
   const router = useRouter();
   const list = useNotifications();
@@ -83,7 +71,6 @@ export function NotificationList({ reader, beforeOpen }: Props) {
         {unread.data ? (
           <Button
             title={t('alerts.markAll')}
-            icon="done"
             variant="ghost"
             loading={markAll.isPending}
             onPress={() => markAll.mutate()}
@@ -94,7 +81,6 @@ export function NotificationList({ reader, beforeOpen }: Props) {
         <ListRow
           key={item.id}
           testID={`notification-${item.id}`}
-          icon={NOTIFICATION_ICONS[item.type]}
           title={item.title}
           subtitle={`${item.body} · ${formatDate(todayIso(new Date(item.created_at)))}`}
           accessory={item.read_at ? undefined : <StatusChip label={t('alerts.new')} tone="info" />}

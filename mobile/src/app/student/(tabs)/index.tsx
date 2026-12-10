@@ -19,7 +19,6 @@ export default function StudentHome() {
       {data ? <ChildOverview data={data} reader="student" /> : null}
       <Button
         title={t('report.open')}
-        icon="reports"
         variant="secondary"
         fullWidth
         onPress={() => router.push('/student/report')}

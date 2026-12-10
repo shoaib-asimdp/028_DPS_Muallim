@@ -26,9 +26,9 @@ function contrast(foreground: string, background: string): number {
 
 describe('theme tokens', () => {
   it('exposes the documented palette as 6-digit hex colours', () => {
-    expect(colors.primary).toBe('#0F766E');
-    expect(colors.background).toBe('#F8FAF9');
-    expect(colors.text).toBe('#0F172A');
+    expect(colors.primary).toBe('#0B6E4F');
+    expect(colors.background).toBe('#F4F6F1');
+    expect(colors.text).toBe('#132019');
     for (const value of Object.values(colors)) {
       expect(value).toMatch(/^#[0-9A-F]{6}$/);
     }
@@ -76,6 +76,11 @@ describe('theme tokens', () => {
     ['text', 'primaryMuted'],
     ['text', 'secondaryMuted'],
     ['textMuted', 'secondaryMuted'],
+    // MU-072: the header on the page, the accent on cards and the page.
+    ['onHeader', 'header'],
+    ['primary', 'primaryMuted'],
+    ['accent', 'surface'],
+    ['primary', 'background'],
   ] as const)('%s on %s meets WCAG AA contrast (4.5:1) in both themes', (fg, bg) => {
     for (const palette of Object.values(palettes)) {
       expect(contrast(palette[fg], palette[bg])).toBeGreaterThanOrEqual(4.5);

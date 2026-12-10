@@ -73,7 +73,6 @@ export default function LinkParent() {
       ) : null}
       {candidates.map((parent) => (
         <ListRow
-          icon="parents"
           key={parent.id}
           title={parent.full_name}
           subtitle={parent.login_id}
@@ -95,7 +94,6 @@ export default function LinkParent() {
       ))}
       <Button
         title={t('parents.new')}
-        icon="addPerson"
         variant="ghost"
         fullWidth
         onPress={() => router.push('/muallim/parents/new')}

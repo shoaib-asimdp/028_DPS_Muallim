@@ -94,7 +94,6 @@ export default function LessonsTab() {
       {total > 0 ? (
         <Button
           title={t('history.open')}
-          icon="history"
           variant="secondary"
           fullWidth
           onPress={() => router.push('/student/history')}

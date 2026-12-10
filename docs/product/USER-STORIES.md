@@ -14,7 +14,7 @@ Traceable list of all Muallim user stories. IDs are permanent and never reused. 
 | Epic | Name | Stories |
 |---|---|---|
 | E0 | Project process & documentation | MU-001 |
-| E1 | Platform foundation | MU-002, MU-003, MU-067, MU-071 |
+| E1 | Platform foundation | MU-002, MU-003, MU-067, MU-071, MU-072 |
 | E2 | Authentication & access | MU-004 – MU-009 |
 | E3 | Student & account management | MU-010 – MU-019 |
 | E4 | Learning progress | MU-020 – MU-022, MU-024, MU-026, MU-027, MU-064, MU-068, MU-070 |
@@ -1802,3 +1802,20 @@ From MU-051 on, related stories can be delivered together as one larger, end-to-
 4. **Theme and access:** icons follow light and dark themes and are hidden from screen readers (the labels stay). They work in Expo Go: Material Symbols on Android, SF Symbols on iOS (`expo-symbols`).
 
 **Out of scope:** a new colour scheme or app logo.
+
+### MU-072 — A calm, designed look
+**Epic:** E1 · **Phase:** Later (optional) · **Role:** Muallim, Parent, Student · **Priority:** Could
+
+**Story:** As a Muallim, parent or student, I want the app to look like it was designed by a person, calm and consistent, so it feels professional and what matters stands out.
+
+**Business value:** A restrained, consistent look builds trust with families; when colour and decoration are rare, the things that need attention are easy to see.
+
+**Acceptance criteria**
+1. **Palette:** one accent (deep emerald) on calm warm neutrals, in light and dark themes. Status colours only where they mean something.
+2. **Headers:** sit on the page (no coloured bar) with an emerald back arrow; the Muallim's Home and sign-in have none.
+3. **Lists:** rows are grouped in one panel with hairline dividers under a small heading; people show as initials; an "Active" chip shows only for students who are not active.
+4. **Restraint:** no icon badges on rows, tiles or headings and no icons on buttons (except *Join class*); flat surfaces, no shadows; sign-in is a wordmark and the form.
+5. **Screens:** the student screen leads with the person (initials, name, status, enrolment), Edit and Progress report side by side, and Archive at the end as red words.
+6. **Readable:** every text/background pair used together meets WCAG AA (4.5:1) in both themes; a test checks them.
+
+**Out of scope:** a logo, custom fonts for English.

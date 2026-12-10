@@ -32,7 +32,6 @@ export function StudentParents({ student }: { student: Student }) {
       {parents.data?.map((parent) => (
         <View key={parent.id} style={styles.parent}>
           <ListRow
-            icon="parents"
             title={parent.full_name}
             subtitle={`${t(`relationship.${parent.relationship}`)} · ${parent.login_id}`}
             onPress={() => router.push(`/muallim/parents/${parent.id}`)}
@@ -66,7 +65,6 @@ export function StudentParents({ student }: { student: Student }) {
       ) : null}
       <Button
         title={t('student.linkParent')}
-        icon="link"
         variant="secondary"
         fullWidth
         onPress={() => router.push(`/muallim/students/${student.id}/link-parent`)}
@@ -100,7 +98,6 @@ export function StudentLoginSection({ student }: { student: Student }) {
           <AppText color="textMuted">{t('student.login.none')}</AppText>
           <Button
             title={t('student.login.create')}
-            icon="password"
             variant="secondary"
             fullWidth
             disabled={student.status === 'left'}

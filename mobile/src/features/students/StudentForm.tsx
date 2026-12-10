@@ -98,13 +98,7 @@ export function StudentForm({ initial, submitLabel, onSubmit, onCancel }: Props)
           {formError}
         </AppText>
       ) : null}
-      <Button
-        title={submitLabel}
-        icon="save"
-        loading={saving}
-        fullWidth
-        onPress={() => void submit()}
-      />
+      <Button title={submitLabel} loading={saving} fullWidth onPress={() => void submit()} />
       <Button
         title={t('common.cancel')}
         variant="ghost"

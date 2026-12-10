@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
-import type { TextInputInstance } from 'react-native';
+import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { isApiError } from '@/api';
 import { useAuth, validateLoginForm, type LoginFormErrors } from '@/auth';
-import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Screen, TextField } from '@/components/ui';
 import { t } from '@/i18n';
 import { PrivacyPolicyLink } from '@/navigation/PrivacyPolicyLink';
 import { SecureStorageError } from '@/services/secureStorage';
+import { spacing } from '@/theme';
 
 /** Maps the API's field names onto this form's fields. */
 const SERVER_FIELDS: Record<string, keyof LoginFormErrors> = {
@@ -66,10 +67,15 @@ export default function LoginScreen() {
   }
 
   return (
-    <Screen testID="login-screen">
-      <AppText variant="display">{t('app.name')}</AppText>
-      <Card>
+    <Screen testID="login-screen" edges={['top', 'bottom', 'left', 'right']}>
+      {/* The app's name as a wordmark, then the form straight on the page (MU-072). */}
+      <View style={styles.brand}>
+        <AppText variant="display" color="primary">
+          {t('app.name')}
+        </AppText>
         <AppText color="textMuted">{t('auth.subtitle')}</AppText>
+      </View>
+      <View style={styles.form}>
         <TextField
           label={t('auth.loginId')}
           value={loginId}
@@ -110,8 +116,13 @@ export default function LoginScreen() {
           fullWidth
           onPress={() => void submit()}
         />
-      </Card>
+      </View>
       <PrivacyPolicyLink />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  brand: { gap: spacing.xs, marginTop: spacing.xl, marginBottom: spacing.md },
+  form: { gap: spacing.md },
+});

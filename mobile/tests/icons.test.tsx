@@ -50,15 +50,14 @@ it('shows no icon while a button is busy, only the spinner', async () => {
 });
 
 describe('list rows', () => {
-  it('show their icon, and a chevron only when they open something', async () => {
+  it('show a chevron only when they open something', async () => {
     await render(
       <>
-        <ListRow testID="opens" title="Books" icon="books" onPress={() => undefined} />
-        <ListRow testID="still" title="Plain" icon="lessons" />
+        <ListRow testID="opens" title="Books" onPress={() => undefined} />
+        <ListRow testID="still" title="Plain" />
       </>,
     );
     const opens = screen.getByTestId('opens');
-    expect(within(opens).getByTestId('icon-books', { includeHiddenElements: true })).toBeTruthy();
     expect(within(opens).getByTestId('icon-chevron', { includeHiddenElements: true })).toBeTruthy();
     expect(
       within(screen.getByTestId('still')).queryByTestId('icon-chevron', {
@@ -77,7 +76,7 @@ describe('list rows', () => {
   });
 });
 
-it('marks empty and failed screens with an icon', async () => {
+it('marks empty and failed screens with a quiet icon, and retries in words', async () => {
   await render(
     <>
       <EmptyState title="No books yet" />
@@ -85,12 +84,12 @@ it('marks empty and failed screens with an icon', async () => {
     </>,
   );
   expect(screen.getByTestId('icon-inbox', { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByTestId('icon-error', { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByTestId('icon-offline', { includeHiddenElements: true })).toBeTruthy();
   expect(
-    within(screen.getByRole('button', { name: 'Try again' })).getByTestId('icon-history', {
+    within(screen.getByRole('button', { name: 'Try again' })).queryByTestId('icon-history', {
       includeHiddenElements: true,
     }),
-  ).toBeTruthy();
+  ).toBeNull();
 });
 
 describe('in the app', () => {
@@ -110,13 +109,13 @@ describe('in the app', () => {
     }
   });
 
-  it("makes the Muallim's More tab a menu with icons", async () => {
+  it("makes the Muallim's More tab a plain menu", async () => {
     await openSignedIn('muallim', '/muallim/more', {
       'GET /books': { status: 200, body: [] },
       'GET /subjects': { status: 200, body: [] },
     });
     const books = await screen.findByRole('button', { name: 'Books' });
-    expect(within(books).getByTestId('icon-books', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(books).queryByTestId('icon-books', { includeHiddenElements: true })).toBeNull();
     expect(within(books).getByTestId('icon-chevron', { includeHiddenElements: true })).toBeTruthy();
     for (const name of ['Homework due', 'Revision due', 'Parents', 'Subjects']) {
       expect(screen.getByRole('button', { name })).toBeOnTheScreen();

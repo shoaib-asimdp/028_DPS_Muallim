@@ -9,6 +9,8 @@ import { t, type StringKey } from '@/i18n';
 import type { Role } from '@/session';
 import { useColors, useThemedStyles, type Palette } from '@/theme';
 
+import { useHeaderOptions } from './headerOptions';
+
 export type TabSpec = { name: string; title: StringKey };
 
 /** Each tab's icon (MU-071). */
@@ -58,7 +60,6 @@ function ProfileButton({ role }: { role: Exclude<Role, 'muallim'> }) {
     <Button
       title={t('profile.title')}
       variant="ghost"
-      icon="profile"
       onPress={() => router.push(role === 'parent' ? '/parent/profile' : '/student/profile')}
     />
   );
@@ -97,7 +98,6 @@ function StudentHeader({ unread }: { unread: number | undefined }) {
       <Button
         title={unread ? t('alerts.withCount', { count: unread }) : t('tabs.alerts')}
         variant="ghost"
-        icon="alerts"
         onPress={() => router.push('/student/notifications')}
       />
       <ProfileButton role="student" />
@@ -112,6 +112,7 @@ function StudentHeader({ unread }: { unread: number | undefined }) {
  */
 export function RoleTabs({ role }: { role: Role }) {
   const colors = useColors();
+  const header = useHeaderOptions();
   const unread = useUnreadCount(role !== 'muallim').data;
   let headerRight: (() => React.JSX.Element) | undefined;
   if (role === 'student') {
@@ -122,6 +123,7 @@ export function RoleTabs({ role }: { role: Role }) {
   return (
     <Tabs
       screenOptions={{
+        ...header,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
@@ -150,7 +152,15 @@ export function RoleTabs({ role }: { role: Role }) {
                     .filter(Boolean)
                     .join(', '),
                 }
-              : { title: t(tab.title), tabBarIcon: tabIcon(tab.name) }
+              : {
+                  title: t(tab.title),
+                  tabBarIcon: tabIcon(tab.name),
+                  // Home says so in its own large title; no second, smaller one above it. The
+                  // Muallim's has no header buttons, so no header at all.
+                  ...(tab.name === 'index'
+                    ? { headerTitle: '', headerShown: role !== 'muallim' }
+                    : {}),
+                }
           }
         />
       ))}

@@ -45,7 +45,6 @@ export function ClassReportView() {
         const reasons = attentionReasons(row);
         return (
           <ListRow
-            icon="profile"
             key={row.student_id}
             testID={`class-row-${row.student_id}`}
             title={row.full_name}

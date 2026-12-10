@@ -100,7 +100,6 @@ function LinkForm({
       ) : null}
       <Button
         title={t('common.save')}
-        icon="save"
         fullWidth
         loading={save.isPending}
         disabled={busy}

@@ -75,7 +75,6 @@ export function RevisionRow({
   const today = todayIso();
   return (
     <ListRow
-      icon="revision"
       testID={`revision-${item.id}`}
       title={[prefix, formatPortion(item, surahs)].filter(Boolean).join(' · ')}
       subtitle={[formatDate(item.scheduled_for), item.subject?.name, movedText(item)]

@@ -21,7 +21,7 @@ export type TextVariant = 'display' | 'title' | 'subtitle' | 'body' | 'bodySmall
 /** Ready-made text styles; line heights ~1.4x keep text readable when scaled. */
 export const textVariants: Record<TextVariant, TextStyle> = {
   display: { fontSize: fontSize.display, lineHeight: 36, fontWeight: fontWeight.bold },
-  title: { fontSize: fontSize.title, lineHeight: 30, fontWeight: fontWeight.bold },
+  title: { fontSize: fontSize.title, lineHeight: 30, fontWeight: fontWeight.semibold },
   subtitle: { fontSize: fontSize.subtitle, lineHeight: 26, fontWeight: fontWeight.semibold },
   body: { fontSize: fontSize.body, lineHeight: 24, fontWeight: fontWeight.regular },
   bodySmall: { fontSize: fontSize.bodySmall, lineHeight: 20, fontWeight: fontWeight.regular },

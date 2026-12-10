@@ -58,7 +58,6 @@ export function StudentMeeting({ student }: { student: Student }) {
           {!archived ? (
             <Button
               title={t('meeting.addLink')}
-              icon="link"
               fullWidth
               onPress={() => router.push(linkScreen)}
             />
@@ -122,7 +121,6 @@ export function StudentMeeting({ student }: { student: Student }) {
               />
               <Button
                 title={t('meeting.invite')}
-                icon="send"
                 accessibilityLabel={t('meeting.inviteLabel', { name: student.full_name })}
                 fullWidth
                 loading={send.isPending}
@@ -137,7 +135,6 @@ export function StudentMeeting({ student }: { student: Student }) {
           {!archived ? (
             <Button
               title={t('meeting.changeLink')}
-              icon="edit"
               variant="ghost"
               fullWidth
               onPress={() => router.push(linkScreen)}
