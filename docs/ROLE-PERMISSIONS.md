@@ -82,4 +82,18 @@ Legend: **RW** read+write · **R** read · **R(own)** student's own data · **R(
 
 ## 6. Required permission tests
 
-See [TESTING-STRATEGY.md](TESTING-STRATEGY.md) §4. Every endpoint is covered by a parametrised matrix test: (endpoint × role × own/other student) → expected status.
+See [development/TESTING-STRATEGY.md](development/TESTING-STRATEGY.md) §5–7. Every endpoint is covered by a parametrised matrix test: (endpoint × role × own/other student) → expected status.
+
+## 7. Business rules: enforcement and tests
+
+| Rule (PROJECT-OVERVIEW §6) | Backend enforcement | Tests (development/TESTING-STRATEGY.md) |
+|---|---|---|
+| BR1 One Muallim | `uq_users_single_muallim`; no HTTP route creates a Muallim | D1, MU-004 CLI test |
+| BR2 Parent ↔ several children | `parent_student_links` (composite PK) | D4, D5 |
+| BR3 One login ↔ one student profile | `students.user_id` UNIQUE; service checks target role | D3 |
+| BR4 Parent sees linked children only | `get_accessible_student`, scoped list queries, record lookups by `id AND student_id` | PC1–PC7 |
+| BR5 Student sees own data only | same dependency | S1–S6 |
+| BR6 Only Muallim modifies progress, homework evaluations, mistake evaluations | `require_muallim` on every write route; route-discovering matrix test | §5 matrix, P1–P3 |
+| BR7 History preserved | No delete routes for learning records; void + reason; `audit_logs`; FK `RESTRICT` | D6, D10, V10 |
+| BR8 Minimal personal data | Schema has no DOB/email/photo; `extra="forbid"` | V1, schema snapshot test |
+

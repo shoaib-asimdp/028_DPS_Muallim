@@ -1,0 +1,18 @@
+// Safe-area insets for tests: the library's own Jest mock (its exports live on `default`).
+jest.mock(
+  'react-native-safe-area-context',
+  () =>
+    (
+      jest.requireActual('react-native-safe-area-context/jest/mock') as {
+        default: Record<string, unknown>;
+      }
+    ).default,
+);
+
+// In-memory stand-in for the native Keychain/Keystore. Tests can inspect or seed it via
+// `mockSecureStore` from tests/secureStoreMock.ts; it is cleared before every test.
+jest.mock('expo-secure-store', () => jest.requireActual('./secureStoreMock').secureStoreModule);
+
+beforeEach(() => {
+  (jest.requireActual('./secureStoreMock') as typeof import('./secureStoreMock')).mockSecureStore.clear();
+});

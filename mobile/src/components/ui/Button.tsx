@@ -1,0 +1,81 @@
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+
+import { colors, layout, radius, spacing, type ColorToken } from '@/theme';
+
+import { AppText } from './AppText';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+
+export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
+  title: string;
+  variant?: ButtonVariant;
+  loading?: boolean;
+  fullWidth?: boolean;
+};
+
+const variantStyles: Record<
+  ButtonVariant,
+  { background: string; border: string; text: ColorToken }
+> = {
+  primary: { background: colors.primary, border: colors.primary, text: 'onPrimary' },
+  secondary: { background: colors.surface, border: colors.borderStrong, text: 'primary' },
+  ghost: { background: 'transparent', border: 'transparent', text: 'primary' },
+  danger: { background: colors.danger, border: colors.danger, text: 'onPrimary' },
+};
+
+/** Button with primary/secondary/ghost/danger variants. Ignores presses while loading or disabled. */
+export function Button({
+  title,
+  variant = 'primary',
+  loading = false,
+  disabled = false,
+  fullWidth = false,
+  onPress,
+  ...rest
+}: ButtonProps) {
+  const inactive = Boolean(disabled) || loading;
+  const look = variantStyles[variant];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      disabled={inactive}
+      onPress={inactive ? undefined : onPress}
+      style={({ pressed }) => [
+        styles.base,
+        { backgroundColor: look.background, borderColor: look.border },
+        fullWidth && styles.fullWidth,
+        pressed && styles.pressed,
+        inactive && styles.inactive,
+      ]}
+      {...rest}
+    >
+      <View style={styles.content}>
+        {loading ? (
+          <ActivityIndicator testID="button-spinner" color={colors[look.text]} />
+        ) : null}
+        <AppText variant="label" color={look.text}>
+          {title}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    minHeight: layout.minTouchTarget,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.input,
+    borderWidth: layout.borderWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-start',
+  },
+  fullWidth: { alignSelf: 'stretch' },
+  content: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  pressed: { opacity: 0.85 },
+  inactive: { opacity: 0.5 },
+});

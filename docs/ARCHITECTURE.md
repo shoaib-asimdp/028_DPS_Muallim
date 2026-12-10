@@ -4,7 +4,7 @@
 
 | Path | Found | Action |
 |---|---|---|
-| `mobile/` | Expo **SDK 58** "tabs" template, untouched (React 19.3, RN 0.88.2, expo-router 58, TypeScript 6, `typedRoutes` on). Routes live in `mobile/app/`. No Jest / RNTL installed. `app.json` name/slug/scheme = `mobile`. | Keep. In Phase 1: move routes to `mobile/src/app/` (matches `mobile/AGENTS.md`), rename app, remove template screens, add test tooling. |
+| `mobile/` | Expo **SDK 58** app (React 19.3, RN 0.88.1, expo-router 58, TypeScript 6, `typedRoutes` on). Started from the "tabs" template; MU-003 moved routes to `mobile/src/app/`, removed the template screens, renamed the app to Muallim and added Jest + RNTL, ESLint, the design system, API client and SecureStore wrapper. | See [mobile/README.md](../mobile/README.md). |
 | `mobile/AGENTS.md` | Expo agent rules: use `npx expo install`, verify APIs against versioned docs (v58), run lint + `tsc` before done. | Follow. |
 | `backend/venv/` | Python **3.10.12** venv with fastapi 0.162, sqlalchemy 2.0.59, alembic 1.20, pydantic 2.14, pydantic-settings, psycopg 3.3, python-jose 3.5, passlib 1.9.6, bcrypt 5.1, uvicorn. **No** pytest, httpx. | Recreate with **Python 3.12** (3.10 reached end-of-life Oct 2026; 3.12 is installed on this machine). Replace python-jose and passlib (see §4.4). |
 | `backend/app/` | Empty | Scaffold in Phase 1. |
@@ -90,17 +90,21 @@ muallim/
 │       ├── db/                   # constraint & relationship tests
 │       └── api/                  # endpoint, auth, permission, isolation tests
 └── mobile/
-    ├── app.json / package.json / tsconfig.json / eas.json
-    ├── jest.config.js
-    └── src/
-        ├── app/                  # Expo Router routes ONLY (see §5)
-        ├── api/                  # typed fetch client, endpoint functions, query keys
-        ├── auth/                 # AuthProvider, token storage (expo-secure-store)
-        ├── components/           # design-system components (ui/) + feature components
-        ├── features/             # per-module hooks/components (students, homework, ...)
-        ├── theme/                # tokens: colors, spacing, typography, radii
-        ├── utils/                # dates, formatting, validation schemas (zod)
-        └── __tests__/            # or co-located *.test.tsx
+    ├── app.json / package.json / tsconfig.json / eslint.config.js / .env.example
+    ├── src/
+    │   ├── app/                  # Expo Router routes ONLY (see §5)
+    │   ├── api/                  # typed fetch client, ApiError; endpoint functions and query keys later
+    │   ├── components/ui/        # design-system components (§6.2)
+    │   ├── config/               # EXPO_PUBLIC_* configuration, validated
+    │   ├── i18n/                 # t() and English strings
+    │   ├── navigation/           # root navigator with role guards, shared role layouts
+    │   ├── services/             # device services: secureStorage (expo-secure-store)
+    │   ├── session/              # session shape, roles, SessionProvider (filled in by MU-005)
+    │   ├── theme/                # tokens: colors, spacing, radii, layout, typography
+    │   ├── features/             # per-module hooks/components (students, homework, ...), from Phase 2
+    │   └── utils/                # dates, formatting, validation schemas (zod), when first needed
+    ├── tests/                    # Jest + React Native Testing Library (*.test.ts[x])
+    └── eas.json                  # build profiles (MU-048)
 ```
 
 ## 4. Backend design
@@ -118,38 +122,81 @@ muallim/
 5. Service runs inside one DB transaction: writes record + audit row + notifications, then commits.
 6. Response serialised through an audience-specific schema.
 
-### 4.3 Configuration and secrets
+### 4.3 Environment configuration and secrets
 
-- All config from environment via `pydantic-settings` (`DATABASE_URL`, `JWT_SECRET`, `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS`, `CORS_ORIGINS`, `ENV`).
-- App **refuses to start** in `prod` if `JWT_SECRET` is missing or shorter than 32 bytes.
-- `.env` is git-ignored; only `.env.example` is committed. Mobile only receives the public API base URL (`EXPO_PUBLIC_API_URL`); no secrets in the app bundle.
+**Environments**
 
-### 4.4 Library choices to correct in Phase 1
+| Environment | Backend | Database | Mobile build |
+|---|---|---|---|
+| `dev` | local uvicorn with reload | Docker Postgres `muallim_dev` on host port 5434 | Expo dev build / Expo Go, API on LAN IP |
+| `test` | pytest (TestClient) | Docker Postgres `muallim_test` on 5434 | Jest (API mocked) |
+| `staging` | Docker on VPS | Docker Postgres (not published) | EAS `preview` profile |
+| `prod` | Docker on VPS behind Caddy | Docker Postgres (not published) | EAS `production` profile |
+
+**Backend variables** (read by `pydantic-settings`; documented in `.env.example` with placeholder values only)
+
+| Variable | Example / default | Required | Notes |
+|---|---|---|---|
+| `ENV` | `dev` | yes | `dev` \| `test` \| `staging` \| `prod` |
+| `DATABASE_URL` | `postgresql+psycopg://muallim:<password>@localhost:5434/muallim_dev` | yes | |
+| `TEST_DATABASE_URL` | `…/muallim_test` | tests | database name must end in `_test`; the suite refuses anything else |
+| `JWT_SECRET` | — | yes | ≥ 32 random bytes; startup fails in `staging`/`prod` if missing or short. In `dev`/`test`, if unset, a random per-process secret is used and a warning is logged (MU-005) |
+| `DB_CONNECT_TIMEOUT_SECONDS` | `5` | no | keeps health checks fast when the DB is down |
+| `ACCESS_TOKEN_MINUTES` | `15` | no | added with MU-005; 1–60 |
+| `REFRESH_TOKEN_DAYS` | `30` | no | added with MU-005; 1–90 |
+| `BCRYPT_ROUNDS` | `12` | no | added with MU-004; 4–16; values below 12 are refused unless `ENV=test` (tests use 4 for speed) |
+| `LOGIN_MAX_ATTEMPTS` / `LOGIN_LOCK_MINUTES` | `5` / `15` | no | added with MU-008 |
+| `CORS_ORIGINS` | empty | no | mobile apps don't need CORS; only for a web build |
+| `LOG_LEVEL` | `INFO` | no | |
+| `ENABLE_DOCS` | `true` in dev, `false` in prod | no | Swagger UI / OpenAPI |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `POSTGRES_TEST_DB` | — | compose | used by the Postgres container; the init script creates the test DB |
+| `DB_HOST_PORT` / `API_HOST_PORT` | `5434` / `8010` | compose | host ports, bound to `127.0.0.1` only |
+
+**Mobile variables** (embedded in the app bundle, therefore **never secret**)
+
+| Variable | Notes |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | Base URL per EAS profile, e.g. `https://api.example.org/api/v1` |
+| `EXPO_PUBLIC_ENV` | `dev` / `preview` / `production`, for display and diagnostics only |
+
+**Rules:** `.env` is git-ignored and only `.env.example` is committed; production secrets live only on the server (file readable by the deploy user) and EAS secrets; secrets never appear in logs, error responses, the mobile bundle or test fixtures.
+
+### 4.4 Library choices (resolved in MU-002)
 
 | Installed | Problem | Replacement |
 |---|---|---|
 | `python-jose` | Slow maintenance, past CVEs, unneeded JOSE features | **PyJWT** (HS256 only) |
 | `passlib` + `bcrypt 5` | passlib is unmaintained and has known incompatibilities with bcrypt ≥ 4.1 | Use **`bcrypt`** directly (cost 12). Reject passwords > 72 bytes in validation. |
-| — | Missing test deps | `pytest`, `httpx` (for FastAPI `TestClient`), `ruff` |
+| `httpx` (test client) | Starlette 1.10 deprecates `httpx` for `TestClient` | **`httpx2`** |
+| — | Missing dev tools | `pytest`, `ruff`, `mypy` (strict) |
+
+The local virtual environment is `backend/.venv` (Python 3.12). The older `backend/venv` (Python 3.10) is unused and git-ignored. Exact versions: `backend/pyproject.toml`.
 
 ### 4.5 Deployment
 
 - `docker-compose.prod.yml`: `api` (python:3.12-slim, non-root user, uvicorn 2 workers), `db` (postgres:16, volume, **not** published to the internet), `caddy` (automatic HTTPS).
-- Migrations run as a one-off `alembic upgrade head` before the API starts.
+- Migrations run as an explicit one-off `alembic upgrade head` (`docker compose run --rm api alembic upgrade head`) before the new API version starts. The API image's default command starts Uvicorn only; it never applies migrations on startup, in any environment (dev included), so a schema change is always a deliberate step and several workers or replicas never race to migrate.
 - Nightly `pg_dump` to a file kept off the VPS (cron + rsync/object storage). Restore tested once per phase.
 - Mobile builds via **EAS Build** (`development`, `preview`, `production` profiles); API URL per profile through `EXPO_PUBLIC_API_URL`.
 
 ## 5. Mobile navigation
 
-Expo Router with role-based route groups. The root layout reads auth state and **only mounts the route group for the signed-in role** (use Expo Router's protected-route guards — verify exact API against SDK 58 docs before implementing, as required by `mobile/AGENTS.md`). The server still enforces every permission; client guards are only UX.
+Expo Router with one area per role. The root navigator (`src/navigation/RootNavigator.tsx`) wraps each area in `Stack.Protected` so **only the signed-in role's area is mounted**; any other role's URL (typed or deep-linked) falls back to the anchor route `index`, which redirects to the user's own home. Signed-out users only have `(auth)`. Verified against the SDK 58 protected-routes docs and covered by tests in MU-003. The server still enforces every permission; client guards are only UX.
+
+**Each role has its own URL prefix** (`/muallim`, `/parent`, `/student`) instead of a pathless `(muallim)` group. With pathless groups, `(muallim)/index`, `(parent)/index` and `(student)/index` would all be `/`, and screens such as `(parent)/homework` and `(student)/homework` would share `/homework`, so URLs and deep links would be ambiguous. Only `(auth)` stays pathless (`/login`). `change-password.tsx` sits outside `(auth)` because `(auth)` is only mounted for signed-out users, while changing a password needs a signed-in one (MU-007).
+
+MU-003 built the areas with placeholder homes and the guard driven by a session that is always signed out. MU-005 supplies the real session; MU-051 (covering MU-009) added each role's tab layout from `expo-router/js-tabs` (labels only, no icon set yet), with later stories' tabs as placeholders. The parent and student Profile is reached from a header button. Target tree:
 
 ```
 src/app/
-├── _layout.tsx                  # providers (Query, Auth, Theme) + role guard
+├── _layout.tsx                  # providers (Theme, Session; Query later) + RootNavigator (role guard)
+├── index.tsx                    # redirects to /login or the role's home
+├── +not-found.tsx
 ├── (auth)/
-│   ├── login.tsx
-│   └── change-password.tsx      # forced when must_change_password = true
-├── (muallim)/
+│   └── login.tsx                # signed-out users only
+├── change-password.tsx          # /change-password: any signed-in user; the only screen while
+│                                # must_change_password = true (MU-007)
+├── muallim/                     # /muallim
 │   ├── (tabs)/
 │   │   ├── _layout.tsx          # Tabs: Home · Students · Today · Reports · More
 │   │   ├── index.tsx            # Dashboard: today's attendance, homework due, open mistakes, revisions due
@@ -172,7 +219,7 @@ src/app/
 │   ├── parents/index.tsx, parents/new.tsx, parents/[parentId].tsx
 │   ├── subjects.tsx
 │   └── notifications.tsx
-├── (parent)/
+├── parent/                      # /parent
 │   ├── (tabs)/
 │   │   ├── _layout.tsx          # Tabs: Home · Progress · Homework · Attendance · Alerts
 │   │   ├── index.tsx            # Dashboard; child switcher if >1 child
@@ -182,7 +229,7 @@ src/app/
 │   │   └── notifications.tsx
 │   ├── mistakes.tsx             # mistakes + correction status (from Progress)
 │   └── profile.tsx
-└── (student)/
+└── student/                     # /student
     ├── (tabs)/
     │   ├── _layout.tsx          # Tabs: Home · Lessons · Homework · Mistakes · Revision
     │   ├── index.tsx            # Dashboard
@@ -196,7 +243,7 @@ src/app/
     └── profile.tsx
 ```
 
-Parent "selected child" is held in the Auth context and persisted (non-secret) so the app reopens on the same child.
+Parent "selected child" is held by `SelectedChildProvider` (`src/features/children`, wrapping the parent area) and persisted as `<parent id>:<child id>` (non-secret), so the app reopens on the same child for that parent only. It is stored with the existing secure-storage wrapper so no extra storage library is needed. The server still checks access on every request.
 
 ## 6. Design system
 
@@ -225,7 +272,7 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
 
 ### 6.2 Core components (`src/components/ui/`)
 
-`Screen` (safe area + scroll + pull-to-refresh) · `AppText` (typography variants) · `Button` (primary/secondary/ghost/danger, loading state) · `TextField` (label, helper, error) · `Select` · `DateField` · `RatingInput` (1–5) · `Card` · `ListItem` · `StatusChip` · `EmptyState` · `ErrorState` (retry) · `LoadingState` (skeleton) · `ConfirmDialog` · `Toast` · `SectionHeader` · `StatTile`.
+`Screen` (safe area + scroll + pull-to-refresh) · `AppText` (typography variants) · `Button` (primary/secondary/ghost/danger, loading state) · `TextField` (label, helper, error) · `Select` · `DateField` · `RatingInput` (1–5) · `Card` · `ListItem` · `StatusChip` · `EmptyState` · `ErrorState` (retry) · `LoadingState` (skeleton) · `ConfirmDialog` · `Toast` · `SectionHeader` · `StatTile` · `ArabicText` · `SurahPicker` · `PortionInput` (Qur'an range / page range / lesson number / text).
 
 ### 6.3 Rules
 
@@ -234,6 +281,7 @@ All text/background pairs must meet **WCAG AA (4.5:1)**; status is always shown 
 - Dates displayed in the device locale; stored and sent as ISO-8601 (`YYYY-MM-DD` for dates).
 - Every destructive or "void" action requires confirmation and a reason.
 - All user-facing strings go through one `t()` helper (English only in v1) so Urdu/RTL can be added later.
+- **Arabic content:** the UI is English/LTR, but Arabic content (surah names, Arabic remarks, Arabic vocabulary) is rendered with an `ArabicText` component: right-to-left writing direction, right alignment, a bundled Arabic-script font with full diacritic (harakat) support, and larger line height (≥ 1.6×) so marks don't clip. Mixed English/Arabic remarks rely on the platform bidi algorithm. Implemented in MU-053: `ArabicText` (`src/components/ui`) with Noto Naskh Arabic (`@expo-google-fonts/noto-naskh-arabic`, OFL), loaded in the root layout before the splash screen hides; the paragraph direction follows the first letter.
 - Accessibility labels on all icon-only buttons.
 
 ## 7. Validation and error-handling standards
@@ -283,3 +331,27 @@ Rules: never return stack traces, SQL, or secrets; DB `IntegrityError` is mapped
 - `403 PASSWORD_CHANGE_REQUIRED` → route to change-password.
 - `422` → map `details[].field` onto form fields.
 - Other errors → `ErrorState` with retry, or toast for mutations. A root error boundary catches render crashes.
+
+## 8. Privacy and security requirements
+
+| # | Requirement | Where designed |
+|---|---|---|
+| SEC1 | All endpoints except login/refresh/health require a valid access token | ROLE-PERMISSIONS §2 |
+| SEC2 | Every permission enforced on the backend; mobile guards are UX only | ROLE-PERMISSIONS §3, §5 |
+| SEC3 | Parent sees only linked children; student only self; outside scope returns 404 | ROLE-PERMISSIONS §3 |
+| SEC4 | Only the Muallim writes official records; parents/students are read-only | ROLE-PERMISSIONS §4 |
+| SEC5 | Passwords hashed with bcrypt (cost 12); 10–72 bytes; forced change of temporary passwords | ROLE-PERMISSIONS §1–2 |
+| SEC6 | Short-lived access tokens, rotating hashed refresh tokens, reuse detection, revocation via `token_version` | ROLE-PERMISSIONS §2 |
+| SEC7 | Brute-force lockout (5 attempts / 15 min) and identical errors for unknown user vs wrong password | ROLE-PERMISSIONS §2 |
+| SEC8 | Tokens stored only in Expo SecureStore; never logged | §5, ROLE-PERMISSIONS §2 |
+| SEC9 | HTTPS only in staging/prod; DB port never published | §4.5 |
+| SEC10 | Secrets only in environment / EAS secrets; never in Git, bundle, logs or errors | §4.3 |
+| SEC11 | Data minimisation (no DOB, email, photos, audio, video) | DATABASE-DESIGN §6 |
+| SEC12 | Private Muallim notes and voided records never returned to parents/students | ROLE-PERMISSIONS §3 |
+| SEC13 | Official records are never hard-deleted; all Muallim changes audited | DATABASE-DESIGN §5 |
+| SEC14 | Input validated strictly (`extra="forbid"`, lengths, enums); SQL only through SQLAlchemy parameters | §7 |
+| SEC15 | Error responses never leak stack traces, SQL or internal IDs of other students | §7.2 |
+| SEC16 | Nightly encrypted off-site backups; tested restore | §4.5 |
+| SEC17 | Student data export/deletion on request (CLI) | USER-STORIES MU-050 |
+| SEC18 | Dependency audit before release (`pip-audit`, `npm audit`) | USER-STORIES MU-049 |
+| SEC19 | Public repository: no real student data in fixtures, seeds, screenshots | development/DEVELOPMENT-WORKFLOW §6 |

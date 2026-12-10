@@ -29,34 +29,35 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | POST | `/auth/login` | public | `{login_id, password}` → `{access_token, refresh_token, token_type, expires_in, user}` |
 | POST | `/auth/refresh` | public (refresh token) | `{refresh_token}` → new pair (rotation) |
 | POST | `/auth/logout` | A | `{refresh_token}`; `?all=true` bumps token_version |
-| GET | `/auth/me` | A | user + role + `must_change_password`; for parent: linked children summary; for student: own student id |
+| GET | `/auth/me` | A | `id, role, login_id, full_name, must_change_password`, plus `children` (parent: linked children `{id, full_name, status}`, sorted by name; `null` for other roles) and `student_id` (student: own record; otherwise `null`) (MU-052). The login, refresh and change-password responses carry the same `user` |
 | POST | `/auth/change-password` | A | `{current_password, new_password}` |
 
 ### Dashboard
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/dashboard` | A | Role-specific payload. **Muallim:** counts of active students, today's attendance status, homework due/overdue, open major mistakes, revisions due today, recent activity. **Parent:** `?student_id=` (must be linked; defaults to first child) — latest lessons, pending homework, open mistakes, attendance this month. **Student:** same shape for self. |
+| GET | `/dashboard` | A | Role-specific payload, told apart by `role`; `?on=` is the caller's today (MU-059). **Muallim:** active/paused students; today's register (expected, marked, by status); homework and revision due today and overdue; open and open-major mistakes (archived students left out); `recent`: up to 8 lines of teaching work from the audit log, repeats for one student and a marked class merged with `count`. **Parent:** `?student_id=` (must be linked, 404 otherwise, PC5; defaults to the first child by name): latest 3 lessons, lessons in the last 30 days, pending/overdue homework with the next 3, open/major mistakes, attendance this month, overdue revision with the next 3; public fields only, no voided records. **Student:** the same for self; another `student_id` → 404. |
 
 ### Students
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students` | A (scoped) | `?status=&q=` — Muallim all; parent children; student self |
-| POST | `/students` | M | create record (optionally with login: `{create_login: true, login_id, temp_password}`) |
+| GET | `/students` | A (scoped) | `?status=current\|active\|paused\|left\|all&q=&limit=&offset=` — Muallim all (default `current` hides archived); parent children; student self (default `all`) |
+| POST | `/students` | M | create record `{full_name, enrolled_on, muallim_notes?}` (MU-051). Creating a login with it (`{create_login: true, login_id, temp_password}`) comes with MU-015 |
 | GET | `/students/{student_id}` | S | Muallim schema includes `muallim_notes` |
 | PATCH | `/students/{student_id}` | M | incl. archive via `status=left, left_on` |
-| POST | `/students/{student_id}/login` | M | create login for an existing student |
-| GET | `/students/{student_id}/parents` | M | linked parents |
-| POST | `/students/{student_id}/parents` | M | `{parent_user_id, relationship}` |
+| POST | `/students/{student_id}/login` | M | `{login_id}` → `{login, temporary_password}` (generated, shown once, `Cache-Control: no-store`). One per student (409); not for archived students (422) |
+| GET | `/students/{student_id}/parents` | M | linked parents `{id, full_name, login_id, phone, is_active, relationship}` |
+| POST | `/students/{student_id}/parents` | M | `{parent_id, relationship}`; non-parent or switched-off account → 422; already linked → 409 |
 | DELETE | `/students/{student_id}/parents/{parent_user_id}` | M | unlink (audited; link rows are not learning records) |
 
 ### Parents (accounts)
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/parents` | M | `?q=&is_active=` |
-| POST | `/parents` | M | `{full_name, login_id, phone?, email?, temp_password}` |
+| GET | `/parents` | M | `?q=` (name or login ID) `&active=true\|false&limit=&offset=`; each parent includes linked `children` |
+| POST | `/parents` | M | `{full_name, login_id, phone?}` → `{parent, temporary_password}`. The server generates the temporary password (MU-052): returned only here, `Cache-Control: no-store`, only its hash stored |
 | GET | `/parents/{user_id}` | M | incl. linked children |
-| PATCH | `/parents/{user_id}` | M | name/phone/email/is_active |
-| POST | `/users/{user_id}/reset-password` | M | parent or student users only; returns nothing secret except the temp password the Muallim entered |
+| PATCH | `/parents/{user_id}` | M | `{full_name?, phone?}` (login ID is fixed; switch off with `PATCH /users/{id}`) |
+| POST | `/users/{user_id}/reset-password` | M | parent or student users only (Muallim → 422) → `{temporary_password}` (generated, shown once); ends every session of that user |
+| PATCH | `/users/{user_id}` | M | `{is_active}`; switching off refuses sign-in and ends every session; parent or student users only |
 
 ### Subjects
 | Method | Path | Access | Notes |
@@ -65,69 +66,78 @@ Access column: **M** = Muallim only; **S** = scoped via `get_accessible_student`
 | POST | `/subjects` | M | |
 | PATCH | `/subjects/{subject_id}` | M | rename, reorder, deactivate |
 
+### Reference data
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| GET | `/quran/surahs` | A | 114 surahs: `id`, `name_en`, `name_ar`, `ayah_count` (cacheable; used by portion pickers) |
+
 ### Learning progress (lessons)
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/progress` | S | `?from=&to=&subject_id=&lesson_type=&limit=&offset=`; Muallim may add `include_voided=true` |
-| POST | `/students/{student_id}/progress` | M | create entry; creates parent/student notification |
-| GET | `/students/{student_id}/progress/{entry_id}` | S | |
-| PATCH | `/students/{student_id}/progress/{entry_id}` | M | audited |
-| POST | `/students/{student_id}/progress/{entry_id}/void` | M | `{reason}` |
-| POST | `/progress/bulk` | M | "Today" screen: list of entries for several students in one transaction (all-or-nothing) |
+| GET | `/students/{student_id}/progress` | S | `?from=&to=&subject_id=&lesson_type=&limit=&offset=`, newest first; Muallim may add `include_voided=true` (ignored for others). Parents and students never get `recorded_by`, void fields or voided entries |
+| GET | `/students/{student_id}/progress/summary` | S | MU-053: per subject with entries, `{subject, latest, entries_last_30_days, average_rating_last_30_days}` in teaching order |
+| POST | `/students/{student_id}/progress` | M | create entry (MU-053); the parent/student notification comes with MU-039. 422 details name each failing portion field |
+| GET | `/students/{student_id}/progress/{entry_id}` | S | looked up by entry **and** student (PC3); voided → 404 for parents and students |
+| PATCH | `/students/{student_id}/progress/{entry_id}` | M | audited (before/after of changed fields); the portion is re-checked as a whole; voided entries cannot be edited (422) |
+| POST | `/students/{student_id}/progress/{entry_id}/void` | M | `{reason}` (1–300); voiding twice → 409 |
+| POST | `/progress/bulk` | M | Today screen (MU-054): `{entries:[{student_id, …lesson}]}` (1–100) in one transaction, same rules as a single entry; one bad row saves nothing and every problem is named `entries.<n>.<field>` |
 
 ### Homework
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/homework` | S | `?status=&from=&to=` |
-| POST | `/students/{student_id}/homework` | M | |
-| GET | `/students/{student_id}/homework/{homework_id}` | S | |
-| PATCH | `/students/{student_id}/homework/{homework_id}` | M | edit or review (`status`, `reviewed_on`, `quality_rating`, `review_remarks`) |
-| POST | `/students/{student_id}/homework/{homework_id}/void` | M | |
-| GET | `/homework/due` | M | across students: `?on=YYYY-MM-DD&overdue=true` |
+| GET | `/students/{student_id}/homework` | S | `?status=` (repeatable)`&limit=&offset=`, latest due date first; Muallim may add `include_voided=true`. Parents and students never get `recorded_by`, void fields or voided items (MU-055) |
+| POST | `/students/{student_id}/homework` | M | `{title, instructions?, subject_id?, assigned_on? (default today), due_on}`; due ≥ assigned, assigned not in the future, active subject, student not archived |
+| GET | `/students/{student_id}/homework/{homework_id}` | S | by homework **and** student (PC3); voided → 404 for parents and students |
+| PATCH | `/students/{student_id}/homework/{homework_id}` | M | edit and/or review (`status`, `reviewed_on` (default today), `quality_rating`, `review_remarks`); audited. Reviewed → `assigned` is 409; review fields without a review status, a rating on excused homework, or a review date before assigned or in the future are 422 |
+| POST | `/students/{student_id}/homework/{homework_id}/void` | M | `{reason}`; voiding twice → 409; voided homework cannot be changed |
+| GET | `/homework/due` | M | across students: `?on=YYYY-MM-DD` (default today)`&overdue=true`; unreviewed, not voided, students who have not left; oldest due first, with `student_name` |
+| POST | `/homework` | M | MU-055: the same homework for several students `{…homework, student_ids: [1–200]}`; one problem assigns nothing, students named `student_ids.<n>` |
 
 ### Mistakes & corrections
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/mistakes` | S | `?status=&category=&severity=` |
-| POST | `/students/{student_id}/mistakes` | M | |
-| GET | `/students/{student_id}/mistakes/{mistake_id}` | S | includes `corrections[]` history |
-| PATCH | `/students/{student_id}/mistakes/{mistake_id}` | M | description/category/severity only (status changes go through corrections) |
-| POST | `/students/{student_id}/mistakes/{mistake_id}/void` | M | |
-| POST | `/students/{student_id}/mistakes/{mistake_id}/corrections` | M | `{checked_on, result, remarks}`; updates mistake status atomically |
+| GET | `/students/{student_id}/mistakes` | S | `?status=` (repeatable)`&category=&severity=&limit=&offset=`, most recently noticed first; Muallim may add `include_voided=true`. Parents and students never get `recorded_by`, `progress_entry_id`, void fields or voided mistakes (MU-056) |
+| POST | `/students/{student_id}/mistakes` | M | `{category, severity, description, noticed_on? (default today), subject_id?, progress_entry_id?, …location}`; the location uses the lesson portion rules but is optional; a linked lesson must be this student's and not voided |
+| GET | `/students/{student_id}/mistakes/{mistake_id}` | S | includes `corrections[]`, newest first; by mistake **and** student (PC3) |
+| PATCH | `/students/{student_id}/mistakes/{mistake_id}` | M | category, severity, description, noticed date (not after the first check), subject, lesson link and location; never the status (it is not an accepted field); audited |
+| POST | `/students/{student_id}/mistakes/{mistake_id}/void` | M | `{reason}`; voiding twice → 409; voided mistakes take no edits or checks |
+| POST | `/students/{student_id}/mistakes/{mistake_id}/corrections` | M | `{checked_on? (default today), result, remarks}`, append-only; returns the mistake. Its status follows the **latest check by date** (same day: the later entry), in the same transaction (V8); a check can't be before the noticed date or in the future |
 
 ### Revision schedule
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/revisions` | S | `?from=&to=&status=` |
-| POST | `/students/{student_id}/revisions` | M | single item or `{items:[…]}` |
-| PATCH | `/students/{student_id}/revisions/{revision_id}` | M | mark done/missed/cancelled with result |
-| GET | `/revisions/due` | M | across students for a date |
+| GET | `/students/{student_id}/revisions` | S | `?from=&to=&status=` (repeatable)`&newest_first=&limit=&offset=`; earliest first unless `newest_first`. Each item carries `rescheduled_from` / `rescheduled_to` (`{id, scheduled_for}`); parents and students don't get `recorded_by` (MU-057) |
+| POST | `/students/{student_id}/revisions` | M | `{items: [{scheduled_for, subject_id?, …portion}]}`, 1–31 items, all-or-nothing; problems named `items.<n>.<field>`. The portion is required (lesson rules); at most a year ahead; not for archived students. Returns `{items}` |
+| GET | `/students/{student_id}/revisions/{revision_id}` | S | by revision **and** student (PC3) |
+| PATCH | `/students/{student_id}/revisions/{revision_id}` | M | Result: `status` done (`completed_on` default today, not future; optional `quality_rating`), missed (only once its day has come) or cancelled; `remarks`. A result never goes back to pending (409) and a rescheduled item keeps its result (409). While pending, `scheduled_for`, subject and portion can change. Audited |
+| POST | `/students/{student_id}/revisions/{revision_id}/reschedule` | M | `{scheduled_for, mark_as?: missed\|cancelled, remarks?}` → 201 with the new pending item (same subject and portion, `rescheduled_from`). A pending original becomes missed (its day has come) or cancelled. New day after the original's and not in the past; done or already-rescheduled items → 409 |
+| GET | `/revisions/due` | M | `?on=` (default today)`&overdue=`: pending revision scheduled up to that day, across students who have not left, oldest first, with `student_name` |
 
 ### Attendance
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/attendance` | S | `?from=&to=` + summary counts |
-| GET | `/attendance?date=YYYY-MM-DD` | M | whole class for a day (unmarked students included) |
-| PUT | `/attendance?date=YYYY-MM-DD` | M | bulk upsert `{records:[{student_id, status, remarks}]}`; idempotent; absence notifies parents |
+| GET | `/students/{student_id}/attendance` | S | `?from=&to=` (default: the current month, at most a year) → `{days, summary:{present, absent, late, excused, marked, rate}}`; `rate` = present + late as % of marked days (MU-054) |
+| GET | `/attendance?date=YYYY-MM-DD` | M | whole class for a day: active students plus anyone already marked that day, `status` null when unmarked (MU-054) |
+| PUT | `/attendance?date=YYYY-MM-DD` | M | bulk upsert `{records:[{student_id, status, remarks}]}` (1–200), one session per day; idempotent (unchanged rows are not audited); one bad row (unknown or archived student, repeated student, future day) saves nothing, details name `records.<n>.student_id` (V9). Absence notifications come with MU-039 |
 
 ### Reports
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/students/{student_id}/report` | S | `?from=&to=` — lessons by type/subject, average ratings, homework completion %, mistakes opened/corrected, attendance %, revision completion %. Parent/student get the same figures without private fields. |
-| GET | `/reports/class` | M | `?from=&to=` per-student summary table |
+| GET | `/students/{student_id}/report` | S | `?from=&to=` (inclusive; default this month; at most a year, else 422) — lessons (total, average rating, outcomes, by type and by subject), homework due in the period (completion % = completed ÷ completed + incomplete), mistakes (noticed, major, corrected in the period, still open), attendance (% = present + late ÷ marked), revision scheduled in the period (completion % = done ÷ done + missed; rescheduled items counted as `moved`). Percentages are `null` when nothing counts. Voided records left out. Parent/student get the same figures for their own scope; anyone else 404 (MU-060). |
+| GET | `/reports/class` | M | `?from=&to=` as above. One row per active or paused student, by name: lessons, average rating, homework %, mistakes still open, attendance %, revision %, with the counts behind each % (MU-060). |
 
 ### Notifications
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/notifications` | A | own only; `?unread=true` |
-| GET | `/notifications/unread-count` | A | |
-| POST | `/notifications/{notification_id}/read` | A | 404 if not own |
-| POST | `/notifications/read-all` | A | |
+| GET | `/notifications` | A | own only, newest first; `?unread=true&limit=&offset=` (MU-058) |
+| GET | `/notifications/unread-count` | A | `{count}` |
+| POST | `/notifications/{notification_id}/read` | A | 404 if not own (S4); reading again keeps the first `read_at`. Self-service: allowed for parents and students |
+| POST | `/notifications/read-all` | A | `{updated}`; only your own |
 
 ### Audit
 | Method | Path | Access | Notes |
 |---|---|---|---|
-| GET | `/audit-logs` | M | `?entity_type=&entity_id=` |
+| GET | `/audit-logs` | M | `?entity_type=&entity_id=&limit=` newest first, with `actor_name` (MU-053) |
 
 ## 3. Example: create progress entry
 
@@ -152,11 +162,13 @@ Content-Type: application/json
 
 | Event | Recipients |
 |---|---|
-| Progress entry created | linked parents + student login |
-| Homework assigned / reviewed | linked parents + student |
-| Mistake recorded (major) / corrected | linked parents + student |
-| Absence recorded | linked parents |
-| Revision items scheduled | student |
+| Progress entry created (single or Today bulk) | linked parents + student login |
+| Homework assigned (one or several students) / first review | linked parents + student |
+| Mistake recorded (major only) / a check moves it to corrected | linked parents + student |
+| Attendance newly marked absent | linked parents |
+| Revision items scheduled (one per batch) | student |
+
+Recipients are **active** accounts only; archived students generate none. Text names the child and the record, never private notes. Voiding a lesson, homework or mistake deletes its notifications (MU-058).
 
 In-app only in v1. Expo push (via a `push_tokens` table and the Expo push API, sent after commit) is a later phase.
 
