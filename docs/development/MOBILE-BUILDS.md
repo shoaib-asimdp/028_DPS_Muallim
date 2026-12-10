@@ -84,11 +84,16 @@ Before the first store release, install the preview build on one Android phone a
 
 Record the result in `docs/development/TESTING-STRATEGY.md` (MU-048). This check also closes risk R6 in `SECURITY-REVIEW.md`.
 
-## 6. Icons
+## 6. Store listings
+
+- **Privacy policy URL:** `https://<DOMAIN>/privacy`, served by the API server (`DEPLOYMENT.md` §3). The app links to it from the sign-in screen and each account section.
+- The answers for App Store *App Privacy* and Google Play *Data safety*, the age rating, the category, and the review accounts are in `docs/product/STORE-PRIVACY.md`.
+
+## 7. Icons
 
 The icon, Android adaptive icon (foreground, background, monochrome), splash and favicon are drawn by `mobile/scripts/make_icons.py`: an open book with a bookmark, in the app's teal and amber. To change them, edit the script and run `python3 scripts/make_icons.py assets/images`; it needs ImageMagick.
 
-## 7. Verification record
+## 8. Verification record
 
 **2026-12-10, on a development machine, without an Expo account:**
 - `npx expo config` gives the right name and ID for each profile. Preview and production builds stop without an `https` address ending in `/api/v1`.

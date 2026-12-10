@@ -18,6 +18,8 @@ export const en = {
   'auth.submit': 'Sign in',
   'auth.signOut': 'Sign out',
   'auth.signOutEverywhere': 'Sign out on all devices',
+  'privacy.link': 'Privacy policy',
+  'privacy.hint': 'Opens in your browser',
   'auth.changePassword': 'Change password',
   'auth.changePassword.forcedTitle': 'Choose your own password',
   'auth.changePassword.forcedHelp':

@@ -260,6 +260,14 @@ MU-048 status:
   - The record is in `MOBILE-BUILDS.md` §7.
 - **To do:** cloud builds and the phone check of `MOBILE-BUILDS.md` §5 on one Android phone and one iPhone. They need the owner's accounts and the production server.
 
+MU-063 status:
+- **Mobile:** `tests/privacyLink.test.tsx`:
+  - the privacy URL comes from the API address;
+  - the link opens it from the sign-in screen and from the Muallim, parent and student account sections;
+  - nothing happens when no browser can open it.
+  - Mutation-checked: no link in the account sections, and a wrong URL.
+- **Deployment:** the page, its headers, escaping, the required settings and log rotation were checked on the local production stack (`DEPLOYMENT.md` §8).
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

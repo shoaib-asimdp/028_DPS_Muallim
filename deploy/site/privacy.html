@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muallim privacy policy</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.55;
+         color: #1F2937; background: #F8FAF9; margin: 0; padding: 1.5rem 1rem 3rem; }
+  main { max-width: 42rem; margin: 0 auto; }
+  h1 { color: #0F766E; font-size: 1.75rem; margin-bottom: 0.25rem; }
+  h2 { color: #0F766E; font-size: 1.15rem; margin-top: 2rem; }
+  .muted { color: #4B5563; }
+  li { margin-bottom: 0.35rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Muallim privacy policy</h1>
+<p class="muted">Last updated 10 December 2026</p>
+
+<p>Muallim is an app a teacher (the Muallim) uses to record their students' lessons and to share
+that record with each student and their parents. This policy explains what the app stores, why,
+who can see it and how long it is kept.</p>
+
+<p><strong>Who is responsible:</strong> {{env "OPERATOR_NAME" | html}}, who runs this Muallim server.
+<strong>Contact:</strong> {{env "PRIVACY_CONTACT" | html}}.</p>
+
+<h2>What is stored</h2>
+<ul>
+  <li><strong>Accounts:</strong> full name, login ID, an optional phone number, and the password
+    in a one-way protected form (it cannot be read back). Also the time of the last sign-in and
+    failed sign-in attempts, to protect accounts.</li>
+  <li><strong>Students:</strong> full name, enrolment date, status (studying, paused, left), which
+    parent is linked to which child and how (for example mother or father), and the Muallim's
+    private notes.</li>
+  <li><strong>Learning record:</strong> lessons and what was covered, attendance, homework,
+    mistakes and their corrections, revision, and remarks and ratings the Muallim adds.</li>
+  <li><strong>Notifications</strong> shown in the app to parents and students.</li>
+  <li><strong>A history of changes:</strong> who changed which record and when, and sign-ins, so
+    mistakes can be traced and corrected.</li>
+  <li><strong>Server logs:</strong> the network (IP) address and device type of each request, the
+    page asked for (never what was typed into search) and the time. They do not contain
+    passwords or the content of records.</li>
+  <li><strong>On the phone:</strong> the sign-in keys, in the phone's secure storage, and the child
+    a parent last looked at.</li>
+</ul>
+
+<h2>Why it is stored</h2>
+<p>Only to run the app: so the Muallim can keep and review each student's progress, so parents
+and students can see their own record, and to keep accounts secure. Nothing is used for
+advertising or sold, and the app contains no advertising, analytics or tracking.</p>
+
+<h2>Who can see it</h2>
+<ul>
+  <li><strong>The Muallim</strong> sees all students' records.</li>
+  <li><strong>A parent</strong> sees only their own linked children; <strong>a student</strong>
+    sees only their own record. Neither sees the Muallim's private notes or any other child.</li>
+  <li><strong>Service providers:</strong> the company hosting the server stores the data on our
+    behalf. Backups are encrypted before they leave the server, so the backup storage provider
+    cannot read them.</li>
+  <li>Nobody else, unless the law requires it.</li>
+</ul>
+
+<h2>How long it is kept</h2>
+<ul>
+  <li><strong>Records</strong> are kept while the student studies with the Muallim, and afterwards
+    until the family or the Muallim asks for them to be deleted.</li>
+  <li><strong>Backups</strong> are kept for 30 days, so deleted information disappears from them
+    within 30 days.</li>
+  <li><strong>Server logs</strong> are overwritten automatically once they reach a small, fixed
+    size, normally within a few weeks.</li>
+</ul>
+
+<h2>Children</h2>
+<p>Most students are children. Their accounts are created by the Muallim with the parent's
+agreement, and a child's record is shared only with the child, their linked parents and the
+Muallim. Children cannot create accounts themselves.</p>
+
+<h2 id="requests">Your choices and requests</h2>
+<p>A parent (or an adult student) can ask the Muallim, using the contact above, to:</p>
+<ul>
+  <li>receive a copy of everything stored about the child, as a file;</li>
+  <li>correct something that is wrong;</li>
+  <li>delete the child's record and accounts. This removes the record, the child's sign-in, the
+    linked parent's sign-in when they have no other child studying, notifications and the history
+    of changes about them. Backups still hold it for up to 30 days.</li>
+</ul>
+<p>Requests are answered within 30 days. Accounts are created and removed by the Muallim, so
+deletion is requested from the Muallim rather than done inside the app.</p>
+
+<h2>Security</h2>
+<p>All traffic uses an encrypted connection (HTTPS). Passwords are stored only in protected form,
+repeated wrong passwords lock the account for a while, and each person can see only what their
+role allows. The database is not reachable from the internet, and backups are encrypted.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version is published here with a new date.</p>
+</main>
+</body>
+</html>

@@ -4,7 +4,7 @@ How to run Muallim's API on a server (MU-062, covering MU-046 and MU-047). The s
 
 | Service | What it does | Reachable from |
 |---|---|---|
-| `caddy` | HTTPS (automatic Let's Encrypt certificate), 1 MB request limit, access log without query strings | the internet, ports 80 and 443 |
+| `caddy` | HTTPS (automatic Let's Encrypt certificate), 1 MB request limit, access log without query strings, the privacy policy page at `/privacy` | the internet, ports 80 and 443 |
 | `api` | The FastAPI image (non-root, `ENV=prod`, API docs off, one process) | Caddy only |
 | `migrate` | Runs `alembic upgrade head` once; the API starts only if it succeeds | — |
 | `db` | PostgreSQL 16 on the `pgdata` volume | the API and `migrate` only; its network has no internet access |
@@ -59,7 +59,7 @@ git clone https://github.com/shoaib-asimdp/028_DPS_Muallim.git .
 git checkout main
 
 (umask 077; cp deploy/env.prod.example deploy/.env.prod)
-nano deploy/.env.prod   # DOMAIN, POSTGRES_PASSWORD and JWT_SECRET; the file explains each
+nano deploy/.env.prod   # DOMAIN, OPERATOR_NAME, PRIVACY_CONTACT, POSTGRES_PASSWORD, JWT_SECRET
 alias dc='docker compose -f docker-compose.prod.yml --env-file deploy/.env.prod'
 dc up -d --build
 dc ps -a                # migrate "Exited (0)"; db and api "healthy"; caddy "Up"
@@ -80,7 +80,10 @@ curl -sS https://api.example.org/api/v1/health                        # {"status
 curl -sSI https://api.example.org/api/v1/health | grep -i strict-transport
 curl -s -o /dev/null -w '%{http_code}\n' https://api.example.org/api/v1/docs   # 404
 nc -zv -w 3 api.example.org 5432                                     # must fail
+curl -sS https://api.example.org/privacy | grep -A1 'Who is responsible'  # your name and contact
 ```
+
+The privacy policy (`deploy/site/privacy.html`) is a draft: read it before launch. `docs/product/STORE-PRIVACY.md` has the store answers that go with it.
 
 Then sign in from the app. The mobile build points at `https://api.example.org/api/v1` through `EXPO_PUBLIC_API_URL` (MU-048).
 
@@ -96,7 +99,7 @@ dc ps -a; dc logs --tail 50 api
 - If a migration fails, `migrate` exits non-zero and the old API keeps running. Read `dc logs migrate`, then fix and run `dc up -d` again.
 - Take a backup first for anything with a database change: `deploy/backup/backup.sh`.
 
-**Logs:** `dc logs -f caddy api`. The logs hold no tokens, no passwords and no query strings.
+**Logs:** `dc logs -f caddy api`. The logs hold no tokens, no passwords and no query strings. They do hold client IP addresses, so each container's log rotates at 10 MB, keeping 5 files at most; the privacy policy says logs are overwritten.
 
 **Secrets:**
 - Changing `JWT_SECRET` (then `dc up -d`) signs everyone out; they sign in again with their passwords.
@@ -220,4 +223,9 @@ dc exec api python -m app.cli delete-student <STUDENT_ID>
     - old copies were pruned: 10 days old locally, 40 days old off-site; newer ones were kept.
   - `restore-check.sh` restored it: migration 0011, 1 Muallim, 114 surahs.
   - The §5.5 restore on a live server has not been run yet.
+- **2026-12-10, privacy page (MU-063), same local set-up:**
+  - The stack refused to start without `PRIVACY_CONTACT`.
+  - `/privacy` returned 200 `text/html`, with the operator name and contact filled in and HTML in them escaped. It had a strict CSP (no scripts), HSTS, `nosniff` and `no-referrer`, and no `Server` header.
+  - `/privacy.html` itself isn't served, and API routes still reach the API.
+  - Every container uses `json-file` logs with `max-size 10m`, `max-file 5`.
 - **On the real server:** to be recorded after the first deployment.
