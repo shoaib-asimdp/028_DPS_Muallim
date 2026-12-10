@@ -171,6 +171,24 @@ MU-057 status:
     - Mutation-checked: the planner's extra-page rule, the client missed-day rule, and hiding *Correct result* after a move.
   - `helpers.test.ts`: the page planner, plan checks, revision state, grouping by date, result and reschedule checks.
 
+MU-058 status:
+- **Backend:**
+  - `test_notifications.py`:
+    - each event and its recipients (lesson incl. Today bulk, homework one/several and first review only, major mistakes and corrections, absence once and parents only, revision once per batch to the student);
+    - unlinked parents, the Muallim, inactive accounts and archived students get nothing; no private notes in the text;
+    - a failed save leaves no notification; voiding withdraws them;
+    - unread count, mark one (idempotent), mark all (only your own), S4 for every other user, 401 signed out.
+  - `tests/unit/test_notification_text.py`: portion text as the app writes it, clipping and dates.
+  - The permission matrix treats the two notification writes as self-service.
+  - Mutation-checked: dropping the link filter on recipients, the recipient filter on mark-read (S4), the absent-once rule, the first-review rule or withdrawal on void makes tests fail.
+- **Mobile:**
+  - `notifications.test.tsx`:
+    - the parent's Alerts tab shows the unread count (drawn in the label, with the count in its accessibility label) and lists notifications with *New*;
+    - opening one marks it read, switches to that child and lands on their Lessons;
+    - *Mark all as read*; the empty state; the student's header *Alerts (n)* leading to Homework, with the count going down; the Muallim makes no notification requests.
+  - Mutation-checked: the child switch, mark-read on open and the header count.
+  - `helpers.test.ts`: the badge text and where each kind opens.
+
 ## 5. Role-based permission tests (matrix)
 
 A single parametrised test iterates over **every write route** (discovered from `app.routes` so new routes cannot be forgotten) × {parent, student} and asserts **403**. A companion test asserts the route table has no write route missing from the matrix.

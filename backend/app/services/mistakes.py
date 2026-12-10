@@ -28,6 +28,7 @@ from app.models import (
     UserRole,
 )
 from app.schemas.progress import PORTION_FIELDS
+from app.services import notifications
 from app.services import progress as progress_service
 from app.services.audit import record_audit
 from app.services.progress import changed_values
@@ -156,6 +157,7 @@ def record(db: Session, actor: User, student: Student, data: dict[str, Any]) -> 
     db.add(item)
     db.flush()
     _audit(db, actor, item, "create", {"after": _audit_values(item)})
+    notifications.mistake_recorded(db, student, item)
     db.flush()
     db.refresh(item)
     return item
@@ -307,6 +309,10 @@ def add_check(db: Session, actor: User, item: Mistake, data: dict[str, Any]) -> 
             },
         },
     )
+    if status is MistakeStatus.CORRECTED and before["status"] != MistakeStatus.CORRECTED.value:
+        student = db.get(Student, item.student_id)
+        if student is not None:
+            notifications.mistake_corrected(db, student, item)
     db.flush()
     db.refresh(item)
     return check
@@ -318,6 +324,7 @@ def void(db: Session, actor: User, item: Mistake, *, reason: str) -> Mistake:
     item.voided_at = datetime.now(UTC)
     item.void_reason = reason
     _audit(db, actor, item, "void", {"after": {"void_reason": reason}})
+    notifications.withdraw(db, "mistake", item.id)
     db.flush()
     db.refresh(item)
     return item

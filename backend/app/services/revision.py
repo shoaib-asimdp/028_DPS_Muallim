@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models import RevisionItem, RevisionStatus, Student, StudentStatus, Subject, User
 from app.schemas.progress import PORTION_FIELDS
+from app.services import notifications
 from app.services.audit import record_audit
 from app.services.progress import ProgressRuleError, changed_values, check_portion
 
@@ -142,6 +143,7 @@ def schedule(
         db.flush()
         _audit(db, actor, item, "create", {"after": _audit_values(item)})
         created.append(item)
+    notifications.revision_scheduled(db, student, created)
     db.flush()
     for item in created:
         db.refresh(item)

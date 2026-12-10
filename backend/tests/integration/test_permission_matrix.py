@@ -17,7 +17,15 @@ from tests.routes import api_routes
 
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 # Self-service account routes every signed-in (or signing-in) user may call.
-SELF_SERVICE = {"/auth/login", "/auth/refresh", "/auth/logout", "/auth/change-password"}
+SELF_SERVICE = {
+    "/auth/login",
+    "/auth/refresh",
+    "/auth/logout",
+    "/auth/change-password",
+    # Your own notifications (MU-058; S4 is tested in test_notifications.py).
+    "/notifications/read-all",
+    "/notifications/{notification_id}/read",
+}
 
 
 def write_routes(app: FastAPI) -> list[tuple[str, str]]:

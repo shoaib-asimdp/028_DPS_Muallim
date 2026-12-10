@@ -144,7 +144,12 @@ export async function openAccount(role: Role) {
 export async function openSignedIn(role: Role, initialUrl: string, routes: Record<string, Route>) {
   mockSecureStore.set(ACCESS_TOKEN_KEY, 'access-token-value');
   mockSecureStore.set(REFRESH_TOKEN_KEY, 'refresh-token-value');
-  const calls = mockApi({ 'GET /auth/me': { status: 200, body: user(role) }, ...routes });
+  const calls = mockApi({
+    'GET /auth/me': { status: 200, body: user(role) },
+    // Parents and students see the unread count in the tab bar or header (MU-058).
+    'GET /notifications/unread-count': { status: 200, body: { count: 0 } },
+    ...routes,
+  });
   await renderRouter({ appDir: 'src/app', overrides: {} }, { initialUrl });
   return calls;
 }

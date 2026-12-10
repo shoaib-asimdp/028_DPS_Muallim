@@ -168,6 +168,18 @@ All are Muallim only.
 - **All or nothing:** assigning to several students checks every student first; one problem assigns nothing.
 - **Voiding and audit:** as for lessons (`create`, `update`, `void` rows on `homework`).
 
+## Notifications (MU-058)
+
+- **Created** by `services.notifications` from the progress, homework, mistakes, attendance and revision services, in the same transaction as the record (no commit of their own). See API-DESIGN §4 for the events.
+- **Recipients** (`recipients()`): active linked parents and the student's own active login; none for archived students. Text comes from fixed templates (child, subject, portion, title, dates, status), never private notes.
+- **Withdrawal:** voiding a lesson, homework or mistake deletes its notifications (`withdraw()`).
+- **Routes:**
+  - `GET /api/v1/notifications`;
+  - `GET …/unread-count`;
+  - `POST …/{id}/read`;
+  - `POST …/read-all`.
+  - These are self-service and exempt from the write-permission matrix. S4 is tested in `test_notifications.py`.
+
 ## Revision API (MU-057)
 
 - **Routes:**
@@ -212,13 +224,13 @@ app/
   core/            config (env settings), errors (standard envelope), logging, request ID,
                    passwords (policy + bcrypt), tokens (JWT access + opaque refresh)
   db/              declarative base (naming convention), engine + session dependency
-  api/v1/          routers under /api/v1 (health, auth, students, subjects + quran, parents, users, progress, audit, attendance, homework, mistakes, revision)
+  api/v1/          routers under /api/v1 (health, auth, students, subjects + quran, parents, users, progress, audit, attendance, homework, mistakes, revision, notifications)
   api/deps.py      shared dependencies: DB session, settings, current user
   schemas/         Pydantic models (APIModel forbids unknown fields)
   services/        business logic (no FastAPI imports); audit helper
   models/          SQLAlchemy models (users, audit_logs, refresh_tokens, students, parent_student_links, subjects, quran_surahs)
   cli.py           server commands: create-muallim
-alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs, 0006 progress_entries, 0007 attendance_records, 0008 homework, 0009 mistakes + corrections, 0010 revision_items
+alembic/           migrations: 0001 baseline, 0002 users + audit_logs, 0003 refresh_tokens, 0004 students + links, 0005 subjects + 114 surahs, 0006 progress_entries, 0007 attendance_records, 0008 homework, 0009 mistakes + corrections, 0010 revision_items, 0011 notifications
 tests/unit/        pure logic
 tests/integration/ real PostgreSQL, TestClient, migrations, Docker Compose
 ```

@@ -24,6 +24,7 @@ from app.models import (
     UserRole,
 )
 from app.schemas.progress import PORTION_FIELDS
+from app.services import notifications
 from app.services.audit import record_audit
 
 
@@ -176,6 +177,7 @@ def create_entry(db: Session, actor: User, student: Student, data: dict[str, Any
         entity_id=entry.id,
         changes={"after": _audit_values(entry)},
     )
+    notifications.lesson_recorded(db, student, entry)
     db.flush()
     db.refresh(entry)
     return entry
@@ -301,6 +303,7 @@ def void_entry(db: Session, actor: User, entry: ProgressEntry, *, reason: str) -
         entity_id=entry.id,
         changes={"after": {"void_reason": reason}},
     )
+    notifications.withdraw(db, "progress_entry", entry.id)
     db.flush()
     db.refresh(entry)
     return entry
