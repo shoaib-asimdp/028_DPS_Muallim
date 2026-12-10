@@ -5,18 +5,20 @@
  * see tests/theme.test.ts.
  */
 export const colors = {
-  primary: '#0F766E',
-  primaryMuted: '#CCFBF1',
+  // Brand (MU-072): deep emerald, warm gold accent, soft warm background.
+  primary: '#0B6E4F',
+  primaryMuted: '#D5F0E3',
   onPrimary: '#FFFFFF',
   secondary: '#334155',
-  secondaryMuted: '#F1F5F9',
-  accent: '#B45309',
-  background: '#F8FAF9',
+  secondaryMuted: '#EEF2EF',
+  accent: '#9A5B00',
+  accentMuted: '#FBEFD3',
+  background: '#F4F6F1',
   surface: '#FFFFFF',
-  text: '#0F172A',
-  textMuted: '#475569',
-  border: '#E2E8F0',
-  borderStrong: '#94A3B8',
+  text: '#132019',
+  textMuted: '#4A5A53',
+  border: '#DCE4DE',
+  borderStrong: '#8FA399',
   success: '#15803D',
   successMuted: '#DCFCE7',
   warning: '#B45309',
@@ -25,25 +27,33 @@ export const colors = {
   dangerMuted: '#FEE2E2',
   info: '#1D4ED8',
   infoMuted: '#DBEAFE',
+  // Revision's own colour (MU-072).
+  violet: '#6D28D9',
+  violetMuted: '#EDE5FE',
+  // The header bar and what is drawn on it.
+  header: '#0B5E44',
+  onHeader: '#FFFFFF',
+  shadow: '#0B2A1F',
 } as const;
 
 export type ColorToken = keyof typeof colors;
 export type Palette = Record<ColorToken, string>;
 
-/** The dark palette (MU-067): the same tokens, lighter accents on dark surfaces. */
+/** The dark palette (MU-067, MU-072): the same tokens, lighter accents on dark surfaces. */
 export const darkColors: Palette = {
-  primary: '#2DD4BF',
-  primaryMuted: '#134E4A',
-  onPrimary: '#042F2E',
-  secondary: '#CBD5E1',
-  secondaryMuted: '#334155',
+  primary: '#34D399',
+  primaryMuted: '#0F3D2E',
+  onPrimary: '#03241A',
+  secondary: '#CBD5CF',
+  secondaryMuted: '#22332C',
   accent: '#FBBF24',
-  background: '#0B1220',
-  surface: '#172033',
-  text: '#F1F5F9',
-  textMuted: '#A7B4C6',
-  border: '#2A3548',
-  borderStrong: '#64748B',
+  accentMuted: '#3B2A07',
+  background: '#0B1411',
+  surface: '#14211C',
+  text: '#EEF4F1',
+  textMuted: '#A5B7AF',
+  border: '#27382F',
+  borderStrong: '#5F7A6D',
   success: '#4ADE80',
   successMuted: '#123B24',
   warning: '#FBBF24',
@@ -52,6 +62,11 @@ export const darkColors: Palette = {
   dangerMuted: '#4A1414',
   info: '#93C5FD',
   infoMuted: '#1E3260',
+  violet: '#C4B5FD',
+  violetMuted: '#2E2350',
+  header: '#123A2D',
+  onHeader: '#EEF4F1',
+  shadow: '#000000',
 };
 
 export type ColorScheme = 'light' | 'dark';

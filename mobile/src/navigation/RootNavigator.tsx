@@ -4,6 +4,8 @@ import { LoadingState, Screen } from '@/components/ui';
 import { t } from '@/i18n';
 import { useSession } from '@/session';
 
+import { useHeaderOptions } from './headerOptions';
+
 /**
  * Root stack. Each role's screens live under their own URL prefix (/muallim, /parent,
  * /student) and are mounted only for that role: Stack.Protected removes the other groups,
@@ -13,6 +15,7 @@ import { useSession } from '@/session';
  */
 export function RootNavigator() {
   const session = useSession();
+  const header = useHeaderOptions();
 
   if (session.status === 'loading') {
     return (
@@ -27,7 +30,7 @@ export function RootNavigator() {
   const role = signedIn && !session.mustChangePassword ? session.role : null;
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ ...header, headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />

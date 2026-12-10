@@ -49,6 +49,17 @@ function SplashGate() {
   return <RootNavigator />;
 }
 
+/**
+ * Light status bar text over the brand header once signed in (MU-072); on the sign-in
+ * screens, which have no header, it follows the theme.
+ */
+function AppStatusBar() {
+  const { scheme } = usePreferences();
+  const session = useSession();
+  const onHeader = session.status === 'signedIn' && !session.mustChangePassword;
+  return <StatusBar style={onHeader || scheme === 'dark' ? 'light' : 'dark'} />;
+}
+
 /** Navigation colours and the status bar follow the theme; a new language redraws the screens. */
 function ThemedApp() {
   const { scheme, language } = usePreferences();
@@ -57,7 +68,7 @@ function ThemedApp() {
       <AuthProvider>
         <OutboxProvider>
           <PushProvider>
-            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+            <AppStatusBar />
             <SplashGate key={language} />
           </PushProvider>
         </OutboxProvider>

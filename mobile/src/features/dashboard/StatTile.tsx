@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Icon, type IconName } from '@/components/ui';
-import { layout, radius, spacing, useThemedStyles, type Palette } from '@/theme';
+import { AppText, Icon, IconBadge, toneOf, type IconName } from '@/components/ui';
+import { layout, radius, raised, spacing, useThemedStyles, type Palette } from '@/theme';
 
 type Props = {
   label: string;
@@ -37,7 +37,7 @@ export function StatTile({
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
       <View style={styles.head}>
-        {icon ? <Icon name={icon} size={20} color={attention ? 'danger' : 'primary'} /> : null}
+        {icon ? <IconBadge name={icon} size={32} tone={attention ? 'danger' : undefined} /> : null}
         <AppText variant="label" color="textMuted" style={styles.label}>
           {label}
         </AppText>
@@ -57,7 +57,7 @@ export function SectionTitle({ title, icon }: { title: string; icon: IconName })
   const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.section}>
-      <Icon name={icon} size={22} color="primary" />
+      <Icon name={icon} size={22} color={toneOf(icon)} />
       <AppText variant="subtitle" role="heading">
         {title}
       </AppText>
@@ -84,6 +84,7 @@ const makeStyles = (colors: Palette) =>
       gap: spacing.xs,
       minHeight: 44,
       padding: spacing.md,
+      ...raised(colors),
     },
     pressed: { opacity: 0.7 },
     head: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

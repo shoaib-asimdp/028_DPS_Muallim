@@ -3,7 +3,7 @@ export { ARABIC_FONT, ArabicText, hasArabic, startsRtl } from './ArabicText';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { Icon, ICONS, type IconName } from './Icon';
-export { IconBadge } from './IconBadge';
+export { IconBadge, toneOf, type Tone } from './IconBadge';
 export { ChoiceChips, type Choice } from './ChoiceChips';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';

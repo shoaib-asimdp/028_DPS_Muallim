@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
-import type { TextInputInstance } from 'react-native';
+import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { isApiError } from '@/api';
 import { useAuth, validateLoginForm, type LoginFormErrors } from '@/auth';
-import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, IconBadge, Screen, TextField } from '@/components/ui';
 import { t } from '@/i18n';
 import { PrivacyPolicyLink } from '@/navigation/PrivacyPolicyLink';
 import { SecureStorageError } from '@/services/secureStorage';
+import { spacing } from '@/theme';
 
 /** Maps the API's field names onto this form's fields. */
 const SERVER_FIELDS: Record<string, keyof LoginFormErrors> = {
@@ -67,7 +68,13 @@ export default function LoginScreen() {
 
   return (
     <Screen testID="login-screen">
-      <AppText variant="display">{t('app.name')}</AppText>
+      {/* Brand mark (MU-072): the app's name beside an open book in emerald. */}
+      <View style={styles.brand}>
+        <IconBadge name="lessons" size={64} />
+        <AppText variant="display" color="primary">
+          {t('app.name')}
+        </AppText>
+      </View>
       <Card>
         <AppText color="textMuted">{t('auth.subtitle')}</AppText>
         <TextField
@@ -106,6 +113,7 @@ export default function LoginScreen() {
         ) : null}
         <Button
           title={t('auth.submit')}
+          icon="password"
           loading={submitting}
           fullWidth
           onPress={() => void submit()}
@@ -115,3 +123,7 @@ export default function LoginScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  brand: { alignItems: 'center', gap: spacing.sm, marginVertical: spacing.lg },
+});

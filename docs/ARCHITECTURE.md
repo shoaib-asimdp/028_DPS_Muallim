@@ -253,16 +253,22 @@ Calm, readable, high-contrast; built for quick daily data entry by the Muallim a
 
 | Token | Value |
 |---|---|
-| `color.primary` | `#0F766E` (teal 700) — buttons, active tabs |
-| `color.primaryMuted` | `#CCFBF1` |
-| `color.accent` | `#B45309` (amber 700) — highlights, due-soon |
-| `color.bg` / `color.surface` | `#F8FAF9` / `#FFFFFF` |
-| `color.text` / `color.textMuted` | `#0F172A` / `#475569` |
-| `color.border` | `#E2E8F0` |
-| `color.success` | `#15803D` — present, completed, corrected |
+| `color.primary` | `#0B6E4F` (deep emerald, MU-072) — buttons, active tabs, lessons |
+| `color.primaryMuted` | `#D5F0E3` |
+| `color.accent` / `accentMuted` | `#9A5B00` / `#FBEFD3` (warm gold) — alerts, online classes, highlights |
+| `color.bg` / `color.surface` | `#F4F6F1` (soft warm) / `#FFFFFF` |
+| `color.text` / `color.textMuted` | `#132019` / `#4A5A53` |
+| `color.border` | `#DCE4DE` |
+| `color.header` / `onHeader` | `#0B5E44` / `#FFFFFF` — the header bar; header buttons use the `header` button variant |
+| `color.success` | `#15803D` — present, completed, corrected, attendance |
 | `color.warning` | `#B45309` — late, partial, improving |
-| `color.danger` | `#B91C1C` — absent, overdue, open/major mistake |
-| `color.info` | `#1D4ED8` — pending, scheduled |
+| `color.danger` | `#B91C1C` — absent, overdue, open/major mistake, mistakes |
+| `color.info` | `#1D4ED8` — pending, scheduled, homework |
+| `color.violet` / `violetMuted` | `#6D28D9` / `#EDE5FE` — revision |
+| `color.shadow` | `#0B2A1F` — the soft lift on cards, tiles and rows (`raised(colors)`) |
+
+Each area has a colour (`toneOf` in `IconBadge`): lessons emerald, homework blue, mistakes red, revision violet, attendance green, alerts and classes gold. Icon badges, home tiles and section headings use it; a tile that needs attention turns red. Colour is never the only signal. The dark palette has the same tokens (`#34D399` emerald on `#0B1411`). Every text/background pair used together meets WCAG AA in both themes (`tests/theme.test.ts`). Once signed in, the status bar is light over the header.
+
 | `space` | 4-point scale: 4, 8, 12, 16, 24, 32, 48 |
 | `radius` | 6 (inputs), 12 (cards), 999 (chips) |
 | `font.size` | 12 caption · 14 body-sm · 16 body · 18 subtitle · 22 title · 28 display |

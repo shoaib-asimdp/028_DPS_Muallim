@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { radius, spacing, useThemedStyles, type Palette } from '@/theme';
+import { radius, raised, spacing, useThemedStyles, type Palette } from '@/theme';
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
@@ -57,6 +57,7 @@ const makeStyles = (colors: Palette) =>
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.surface,
+      ...raised(colors),
     },
     pressed: { opacity: 0.8 },
     text: { flex: 1, gap: spacing.xs },

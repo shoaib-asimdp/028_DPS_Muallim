@@ -9,6 +9,8 @@ import { t, type StringKey } from '@/i18n';
 import type { Role } from '@/session';
 import { useColors, useThemedStyles, type Palette } from '@/theme';
 
+import { useHeaderOptions } from './headerOptions';
+
 export type TabSpec = { name: string; title: StringKey };
 
 /** Each tab's icon (MU-071). */
@@ -57,7 +59,7 @@ function ProfileButton({ role }: { role: Exclude<Role, 'muallim'> }) {
   return (
     <Button
       title={t('profile.title')}
-      variant="ghost"
+      variant="header"
       icon="profile"
       onPress={() => router.push(role === 'parent' ? '/parent/profile' : '/student/profile')}
     />
@@ -96,7 +98,7 @@ function StudentHeader({ unread }: { unread: number | undefined }) {
     <>
       <Button
         title={unread ? t('alerts.withCount', { count: unread }) : t('tabs.alerts')}
-        variant="ghost"
+        variant="header"
         icon="alerts"
         onPress={() => router.push('/student/notifications')}
       />
@@ -112,6 +114,7 @@ function StudentHeader({ unread }: { unread: number | undefined }) {
  */
 export function RoleTabs({ role }: { role: Role }) {
   const colors = useColors();
+  const header = useHeaderOptions();
   const unread = useUnreadCount(role !== 'muallim').data;
   let headerRight: (() => React.JSX.Element) | undefined;
   if (role === 'student') {
@@ -122,6 +125,7 @@ export function RoleTabs({ role }: { role: Role }) {
   return (
     <Tabs
       screenOptions={{
+        ...header,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
